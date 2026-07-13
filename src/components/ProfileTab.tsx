@@ -133,6 +133,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]
   );
 
+  const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
+  const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // Sync state if profile prop changes
@@ -162,6 +164,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomRetirement(profile.customRetirementTarget || 150000000);
     setPreferredPaymentMethods(profile.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"]);
     setPreferredFundingSources(profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]);
+    setPinLockEnabled(profile.pinLockEnabled || false);
+    setPinLockCode(profile.pinLockCode || "");
   }, [profile]);
 
   // Handle live calculation recommendations for previewing targets
@@ -178,6 +182,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const defaultTargets = calculateStageTargets(tempProfile);
 
   const handleSaveProfile = async () => {
+    if (pinLockEnabled && pinLockCode.length !== 4 && pinLockCode.length !== 6) {
+      alert("PIN harus berupa 4 atau 6 digit angka!");
+      return;
+    }
+
     const finalProfile: UserProfile = {
       id: "current",
       name: name.trim() || "Kawan Senrei",
@@ -203,6 +212,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       customAiKey: customAiKey.trim() || undefined,
       customAiModel: customAiModel.trim() || undefined,
       aiMode,
+      pinLockEnabled,
+      pinLockCode: pinLockEnabled ? pinLockCode : undefined,
     };
 
     // Update in DB
@@ -268,7 +279,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           { id: "expenses", label: "Biaya Tetap" },
           { id: "targets", label: "Target Tangga" },
           { id: "preferences", label: "Akun" },
-          { id: "custom_ai", label: "AI Endpoint" }
+          { id: "custom_ai", label: "AI Endpoint" },
+          { id: "security", label: "Kunci PIN" }
         ].map((sec) => (
           <button
             key={sec.id}
@@ -863,6 +875,70 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {activeSection === "security" && (
+          <div className="space-y-4 animate-fadeIn">
+            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-teal-400 text-xs">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-teal-400" />
+                <span>Kunci PIN Keamanan Aplikasi</span>
+              </div>
+              <p className="text-[10px] text-slate-300 leading-normal">
+                Kunci PIN melindungi catatan keuangan Anda di perangkat ini agar tidak sembarang dibuka oleh orang lain yang meminjam HP/PC Anda.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {/* Enable PIN Switch */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPinLockEnabled(!pinLockEnabled);
+                  if (pinLockEnabled) {
+                    setPinLockCode("");
+                  }
+                }}
+                className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition-all ${
+                  pinLockEnabled
+                    ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                    : "bg-slate-950/40 border-slate-850 text-slate-400"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                    pinLockEnabled ? "border-teal-500" : "border-slate-700"
+                  }`}>
+                    {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                  </div>
+                  <span className="text-xs font-bold">Aktifkan Kunci PIN</span>
+                </div>
+                <span className="text-[10px] uppercase font-mono tracking-widest">{pinLockEnabled ? "AKTIF" : "NONAKTIF"}</span>
+              </button>
+
+              {pinLockEnabled && (
+                <div className="space-y-2 pt-2 border-t border-slate-850 animate-slideDown">
+                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Buat / Masukkan PIN Baru (4 atau 6 Digit Angka)</label>
+                  <input
+                    type="password"
+                    maxLength={6}
+                    pattern="[0-9]*"
+                    inputMode="numeric"
+                    placeholder="Masukkan PIN Anda"
+                    value={pinLockCode}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/[^0-9]/g, "");
+                      setPinLockCode(val);
+                    }}
+                    className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                  <span className="text-[9px] text-slate-500 block leading-normal">
+                    *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

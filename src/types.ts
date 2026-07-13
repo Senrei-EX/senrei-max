@@ -48,6 +48,8 @@ export interface UserProfile {
   customAiKey?: string;               // Custom AI endpoint API Key
   customAiModel?: string;             // Custom AI endpoint model name
   aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input: gemini, custom endpoint, or local offline
+  pinLockEnabled?: boolean;           // Apakah kunci PIN aktif
+  pinLockCode?: string;               // Kode PIN (string 4-6 digit)
 }
 
 export interface Transaction {
