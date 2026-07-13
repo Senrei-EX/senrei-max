@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Custom global styles for mobile-first PWA look and feel */
+html, body {
+  font-family: var(--font-sans);
+  background-color: #0f172a; /* Slate 900 by default for an eye-safe dark theme or soft light theme depending on selection, but let's go with a premium high-contrast warm light/dark look. Let's make it beautiful. */
+  color: #f8fafc; /* Slate 50 */
+  overflow-x: hidden;
+  height: 100%;
+}
+
+#root {
+  height: 100%;
+}
+
+/* Disable hover effects on touch devices to avoid sticky hover states */
+@media (hover: none) {
+  .hover\:scale-105:hover {
+    transform: none !important;
+  }
+}

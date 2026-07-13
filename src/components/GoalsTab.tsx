@@ -1,0 +1,600 @@
+import React, { useState } from "react";
+import { Goal, TransactionCategory, PaymentMethod } from "../types";
+import { db, syncStagesProgress } from "../lib/db";
+import { 
+  Target, 
+  CalendarDays, 
+  TrendingUp, 
+  Trash2, 
+  Plus, 
+  CheckCircle2, 
+  AlertTriangle, 
+  Coins, 
+  PiggyBank, 
+  Info,
+  Sparkles,
+  ChevronRight,
+  ShieldAlert,
+  ArrowRight,
+  Edit2
+} from "lucide-react";
+
+interface GoalsTabProps {
+  goals: Goal[];
+  incomeMonthly: number;
+}
+
+export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [newGoalName, setNewGoalName] = useState("");
+  const [newGoalTarget, setNewGoalTarget] = useState("");
+  const [newGoalDate, setNewGoalDate] = useState("");
+
+  // Quick Nabung State per Goal ID
+  const [activeDepositGoalId, setActiveDepositGoalId] = useState<number | null>(null);
+  const [depositAmount, setDepositAmount] = useState("");
+  const [depositPayment, setDepositPayment] = useState<PaymentMethod>(PaymentMethod.Cash);
+  const [depositSubCategory, setDepositSubCategory] = useState<"cash" | "investasi">("cash");
+  const [depositInvestType, setDepositInvestType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
+
+  const formatIDR = (num: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+
+  // Edit Goal State
+  const [editingGoalId, setEditingGoalId] = useState<number | null>(null);
+  const [editGoalName, setEditGoalName] = useState("");
+  const [editGoalTarget, setEditGoalTarget] = useState("");
+  const [editGoalDate, setEditGoalDate] = useState("");
+
+  const handleStartEdit = (goal: Goal) => {
+    if (!goal.id) return;
+    setEditingGoalId(goal.id);
+    setEditGoalName(goal.name);
+    setEditGoalTarget(formatIDR(goal.targetAmount));
+    setEditGoalDate(goal.targetDate || "");
+  };
+
+  const handleSaveEdit = async (id: number) => {
+    if (!editGoalName.trim() || !editGoalTarget) return;
+    const targetNum = parseFloat(editGoalTarget.replace(/[^0-9]/g, ""));
+    if (isNaN(targetNum) || targetNum <= 0) return;
+
+    await db.goals.update(id, {
+      name: editGoalName.trim(),
+      targetAmount: targetNum,
+      targetDate: editGoalDate || undefined,
+    });
+    await syncStagesProgress();
+    setEditingGoalId(null);
+  };
+
+  const handleAddGoalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newGoalName.trim() || !newGoalTarget) return;
+
+    const targetNum = parseFloat(newGoalTarget.replace(/[^0-9]/g, ""));
+    if (isNaN(targetNum) || targetNum <= 0) return;
+
+    const newGoal: Goal = {
+      name: newGoalName.trim(),
+      targetAmount: targetNum,
+      currentAmount: 0,
+      targetDate: newGoalDate || undefined,
+      fundingSources: {
+        cashContribution: 0,
+        investmentContribution: 0,
+      },
+      status: "active",
+    };
+
+    await db.goals.add(newGoal);
+    await syncStagesProgress();
+
+    // Reset Form
+    setNewGoalName("");
+    setNewGoalTarget("");
+    setNewGoalDate("");
+    setShowAddGoal(false);
+  };
+
+  const handleDeleteGoal = async (id?: number) => {
+    if (!id) return;
+    if (confirm("Apakah kamu yakin ingin menghapus target tabungan ini? Riwayat tabungan yang sudah masuk ke target ini akan tetap tersimpan di riwayat umum.")) {
+      await db.goals.delete(id);
+      // Clean up goalLinks on transactions
+      await db.transactions.where("goalLink").equals(id).modify({ goalLink: undefined });
+      await syncStagesProgress();
+    }
+  };
+
+  const handleQuickDepositSubmit = async (goal: Goal) => {
+    if (!goal.id) return;
+    const amountNum = parseFloat(depositAmount.replace(/[^0-9]/g, ""));
+    if (isNaN(amountNum) || amountNum <= 0) return;
+
+    // Save transaction
+    await db.transactions.add({
+      amount: amountNum,
+      category: TransactionCategory.Tabungan,
+      subCategory: depositSubCategory,
+      investmentType: depositSubCategory === "investasi" ? depositInvestType : undefined,
+      description: `Nabung: ${goal.name}`,
+      goalLink: goal.id,
+      timestamp: Date.now(),
+      paymentMethod: depositPayment,
+      source: "manual",
+    });
+
+    await syncStagesProgress();
+
+    // Reset Deposit State
+    setDepositAmount("");
+    setActiveDepositGoalId(null);
+  };
+
+  // Savings advisor calculator ("Hitung Cara Terbaik Nabungnya")
+  const getSavingsRecommendation = (goal: Goal) => {
+    const needed = Math.max(0, goal.targetAmount - goal.currentAmount);
+    
+    if (needed === 0) {
+      return {
+        status: "success",
+        headline: "Target Tercapai! 🎉",
+        details: `Selamat, target finansial Anda untuk "${goal.name}" sudah terpenuhi sepenuhnya. Dana siap digunakan!`,
+        recommendation: "Pertahankan kebiasaan menabung yang luar biasa ini untuk target-target Anda selanjutnya."
+      };
+    }
+
+    if (goal.targetDate) {
+      const today = new Date();
+      const target = new Date(goal.targetDate);
+      const diffMs = target.getTime() - today.getTime();
+      const diffDays = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+      const months = Math.max(1, Math.ceil(diffDays / 30.4));
+      
+      const monthlySaving = Math.round(needed / months);
+      const isOverBudget = monthlySaving > incomeMonthly * 0.3;
+
+      let instrument = "";
+      let rationale = "";
+
+      if (months <= 6) {
+        instrument = "Tabungan Bank Biasa / Deposito Berjangka Likuid";
+        rationale = "Dikarenakan jangka waktu sangat pendek (< 6 Bulan), Anda wajib memprioritaskan keamanan modal mutlak agar dana tidak berkurang ketika ingin dibelanjakan.";
+      } else if (months <= 18) {
+        instrument = "Reksa Dana Pasar Uang (RDPU)";
+        rationale = "Sangat ideal untuk jangka pendek (6 - 18 Bulan). RDPU memberikan imbal hasil di atas bunga bank biasa (sekitar 4-6% p.a.) dengan tingkat fluktuasi hampir nol.";
+      } else if (months <= 36) {
+        instrument = "Emas Fisik/Digital & Reksa Dana Pendapatan Tetap (RDPT)";
+        rationale = "Durasi menengah (1.5 - 3 Tahun) cocok untuk kombinasi RDPT berbasis surat utang negara (SBN) serta emas sebagai lindung nilai inflasi.";
+      } else {
+        instrument = "Reksa Dana Saham / Saham Blue-Chip / SBN Negara";
+        rationale = "Jangka waktu panjang (> 3 Tahun) memberi Anda kesempatan memanfaatkan potensi pertumbuhan tinggi pasar modal. Risiko jangka pendek diredam oleh lamanya horizon investasi.";
+      }
+
+      return {
+        status: isOverBudget ? "warning" : "info",
+        headline: `${formatIDR(monthlySaving)} / bulan selama ${months} bulan`,
+        details: rationale,
+        recommendation: `Instrumen Terbaik: ${instrument}`,
+        isOverBudget,
+        monthlySaving
+      };
+    } else {
+      // No specific date - Recommend timeline alternatives
+      const aggSaving = Math.round(incomeMonthly * 0.2);
+      const aggMonths = aggSaving > 0 ? Math.ceil(needed / aggSaving) : 1;
+
+      const consSaving = Math.round(incomeMonthly * 0.1);
+      const consMonths = consSaving > 0 ? Math.ceil(needed / consSaving) : 1;
+
+      const easySaving = Math.round(incomeMonthly * 0.05);
+      const easyMonths = easySaving > 0 ? Math.ceil(needed / easySaving) : 1;
+
+      let bestPath = "";
+      if (consMonths <= 6) {
+        bestPath = "Ambil jalur santai (5%) menggunakan Reksa Dana Pasar Uang.";
+      } else if (consMonths <= 18) {
+        bestPath = "Ambil jalur konsisten (10%) lalu simpan di Deposito / RDPU.";
+      } else {
+        bestPath = "Gunakan jalur agresif (20%) dengan instrumen Reksa Dana Pendapatan Tetap / SBN.";
+      }
+
+      return {
+        status: "info",
+        headline: "Tidak ada tenggat waktu spesifik",
+        details: `Rekomendasi Jalur Nabung dari Pendapatan Anda (${formatIDR(incomeMonthly)}):
+- Agresif (20%): ${formatIDR(aggSaving)}/bln — Tercapai dlm ± ${aggMonths} bln
+- Konsisten (10%): ${formatIDR(consSaving)}/bln — Tercapai dlm ± ${consMonths} bln
+- Santai (5%): ${formatIDR(easySaving)}/bln — Tercapai dlm ± ${easyMonths} bln`,
+        recommendation: `Strategi Terbaik: ${bestPath}`,
+        isOverBudget: false
+      };
+    }
+  };
+
+  return (
+    <div className="space-y-4.5">
+      {/* HEADER SECTION */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-display text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <Target className="h-5 w-5 text-teal-400" />
+            Target Tabungan Kustom
+          </h3>
+          <p className="text-xs text-slate-400">
+            Kelola tujuan menabung personal Anda di luar Tangga Prioritas primer
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowAddGoal(!showAddGoal)}
+          className="p-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-teal-500/10"
+        >
+          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Target</>}
+        </button>
+      </div>
+
+      {/* CREATE NEW GOAL CONTAINER */}
+      {showAddGoal && (
+        <form 
+          onSubmit={handleAddGoalSubmit}
+          className="p-5 rounded-3xl bg-slate-900/60 border border-teal-500/20 backdrop-blur-md space-y-4 animate-scaleIn"
+        >
+          <h4 className="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4" /> Form Target Tabungan Baru
+          </h4>
+
+          <div className="space-y-3">
+            <div>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nama Target</label>
+              <input
+                type="text"
+                required
+                placeholder="Contoh: Motor NMax Baru, Liburan ke Bali"
+                value={newGoalName}
+                onChange={(e) => setNewGoalName(e.target.value)}
+                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nominal Target (Rp)</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Rp 20.000.000"
+                  value={newGoalTarget}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                    setNewGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
+                  }}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Tanggal Target (Opsional)</label>
+                <input
+                  type="date"
+                  value={newGoalDate}
+                  onChange={(e) => setNewGoalDate(e.target.value)}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 font-sans"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs tracking-wider uppercase transition-all shadow-lg active:scale-95 cursor-pointer"
+          >
+            Simpan Target Tabungan
+          </button>
+        </form>
+      )}
+
+      {/* GOALS LIST */}
+      <div className="space-y-4">
+        {goals.length === 0 ? (
+          <div className="p-8 rounded-3xl bg-slate-900/10 border border-slate-900 text-center space-y-3">
+            <div className="h-12 w-12 rounded-full bg-slate-900 flex items-center justify-center text-slate-600 mx-auto">
+              <Target className="h-6 w-6 stroke-[1.5]" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-slate-400">Belum ada target personal</p>
+              <p className="text-[10px] text-slate-600 max-w-[240px] mx-auto leading-normal">
+                Beli gawai, liburan, atau kendaraan impian? Buat target kustom sekarang dan dapatkan saran instrumen finansial terbaik.
+              </p>
+            </div>
+          </div>
+        ) : (
+          goals.map((g) => {
+            const pct = g.targetAmount > 0 ? Math.min(Math.round((g.currentAmount / g.targetAmount) * 100), 100) : 0;
+            const strategy = getSavingsRecommendation(g);
+            const isCompleted = g.status === "completed" || pct >= 100;
+
+            return (
+              <div 
+                key={g.id}
+                className={`p-5 rounded-3xl bg-slate-900/30 border backdrop-blur-md space-y-4 relative overflow-hidden transition-all duration-300 ${
+                  isCompleted 
+                    ? "border-emerald-500/20 bg-emerald-950/5" 
+                    : "border-slate-800/80"
+                }`}
+              >
+                {editingGoalId === g.id ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Edit2 className="h-4 w-4 text-teal-400 animate-pulse" />
+                      <span className="text-xs font-bold text-white font-mono uppercase tracking-wider">
+                        Edit Target Tabungan
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block mb-1">Nama Target</label>
+                        <input
+                          type="text"
+                          value={editGoalName}
+                          onChange={(e) => setEditGoalName(e.target.value)}
+                          placeholder="Nama Target (misal: Beli Laptop)"
+                          className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-sans focus:outline-none focus:ring-1 focus:ring-teal-500"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block mb-1">Nominal Target</label>
+                          <input
+                            type="text"
+                            value={editGoalTarget}
+                            onChange={(e) => {
+                              const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                              setEditGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
+                            }}
+                            placeholder="Nominal Target"
+                            className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-mono focus:outline-none focus:ring-1 focus:ring-teal-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block mb-1">Tanggal Target (Opsional)</label>
+                          <input
+                            type="date"
+                            value={editGoalDate}
+                            onChange={(e) => setEditGoalDate(e.target.value)}
+                            className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-sans focus:outline-none focus:ring-1 focus:ring-teal-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => handleSaveEdit(g.id!)}
+                        className="flex-1 py-2 rounded-xl bg-[#bef264] hover:bg-[#bef264]/90 text-slate-950 font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        onClick={() => setEditingGoalId(null)}
+                        className="flex-1 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-400 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Header info */}
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-mono font-bold text-slate-500 tracking-wider flex items-center gap-1.5">
+                          <Coins className="h-3 w-3 text-teal-400" />
+                          {isCompleted ? "Tercapai 🎉" : "Target Aktif"}
+                        </span>
+                        <h4 className="text-base font-black tracking-tight text-white">
+                          {g.name}
+                        </h4>
+                        {g.targetDate && (
+                          <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-1">
+                            <CalendarDays className="h-3.5 w-3.5 text-teal-500/80" />
+                            Target: {new Date(g.targetDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-mono font-bold border ${
+                          isCompleted 
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" 
+                            : "bg-teal-500/10 text-teal-400 border-teal-500/20"
+                        }`}>
+                          {pct}%
+                        </div>
+                        <button
+                          onClick={() => handleStartEdit(g)}
+                          className="p-2 rounded-lg bg-slate-950/40 border border-slate-900/60 hover:bg-[#bef264]/10 text-slate-600 hover:text-[#bef264] transition-colors cursor-pointer"
+                          title="Edit Target"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteGoal(g.id)}
+                          className="p-2 rounded-lg bg-slate-950/40 border border-slate-900/60 hover:bg-rose-500/10 text-slate-600 hover:text-rose-400 transition-colors cursor-pointer"
+                          title="Hapus Target"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Progress bar */}
+                    <div className="space-y-1">
+                      <div className="h-2 w-full bg-slate-950/80 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full rounded-full transition-all duration-700 ${isCompleted ? "bg-emerald-400" : "bg-teal-400"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                        <span>{formatIDR(g.currentAmount)}</span>
+                        <span className="text-slate-500">Target: {formatIDR(g.targetAmount)}</span>
+                      </div>
+                    </div>
+
+                    {/* Contribution details */}
+                    <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-900/40">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                        <span>Cash: <strong className="text-slate-300 font-mono font-medium">{formatIDR(g.fundingSources?.cashContribution || 0)}</strong></span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                        <span>Investasi: <strong className="text-slate-300 font-mono font-medium">{formatIDR(g.fundingSources?.investmentContribution || 0)}</strong></span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* SAVINGS ADVISOR REPORT ("cara terbaik nabungnya") */}
+                <div className={`p-3 rounded-2xl border text-[10px] leading-relaxed space-y-1.5 ${
+                  isCompleted 
+                    ? "bg-emerald-950/30 border-emerald-500/10 text-emerald-300/80" 
+                    : strategy.isOverBudget 
+                      ? "bg-rose-950/10 border-rose-500/10 text-rose-300/80" 
+                      : "bg-slate-950/50 border-slate-900/80 text-slate-300/90"
+                }`}>
+                  <div className="flex items-center gap-1.5 font-bold text-teal-400">
+                    <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+                    <span>Analisis Strategi Menabung</span>
+                  </div>
+                  <div className="font-sans font-bold text-white text-xs flex items-center gap-1">
+                    {strategy.isOverBudget && <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />}
+                    {strategy.headline}
+                  </div>
+                  <p className="whitespace-pre-line text-slate-400">{strategy.details}</p>
+                  <p className="font-bold text-teal-300">{strategy.recommendation}</p>
+
+                  {strategy.isOverBudget && (
+                    <div className="mt-2 p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 font-medium">
+                      Peringatan: Nominal bulanan ini menyerap &gt;30% gaji bulanan Anda. Sebaiknya geser target tanggal lebih jauh ke depan agar cashflow Anda tetap aman!
+                    </div>
+                  )}
+                </div>
+
+                {/* QUICK TABUNGAN ENTRY */}
+                {!isCompleted && (
+                  <div className="border-t border-slate-900/40 pt-3">
+                    {activeDepositGoalId === g.id ? (
+                      <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-900 space-y-3 animate-fadeIn">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] uppercase font-bold text-teal-400">Catat Tabungan ke Target Ini</span>
+                          <button 
+                            type="button"
+                            onClick={() => setActiveDepositGoalId(null)}
+                            className="text-[10px] text-slate-500 hover:text-slate-300 underline"
+                          >
+                            Batal
+                          </button>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div>
+                            <label className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Nominal (Rp)</label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="Rp 500.000"
+                              value={depositAmount}
+                              onChange={(e) => {
+                                const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                                setDepositAmount(cleaned ? formatIDR(parseInt(cleaned)) : "");
+                              }}
+                              className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-bold"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Metode</label>
+                              <select
+                                value={depositPayment}
+                                onChange={(e) => setDepositPayment(e.target.value as PaymentMethod)}
+                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                              >
+                                <option value="cash">Cash 💵</option>
+                                <option value="transfer">Transfer Bank 🏦</option>
+                                <option value="e-wallet">E-Wallet 📱</option>
+                                <option value="QRIS">QRIS 📲</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
+                              <select
+                                value={depositSubCategory}
+                                onChange={(e) => setDepositSubCategory(e.target.value as "cash" | "investasi")}
+                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                              >
+                                <option value="cash">Tabungan Cash</option>
+                                <option value="investasi">Investasi / Portofolio</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {depositSubCategory === "investasi" && (
+                            <div className="space-y-1 animate-scaleIn">
+                              <label className="text-[9px] text-cyan-400 uppercase tracking-wider font-bold">Instrumen Investasi</label>
+                              <select
+                                value={depositInvestType}
+                                onChange={(e) => setDepositInvestType(e.target.value as any)}
+                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-cyan-800/30 p-2 text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                              >
+                                <option value="reksadana">Reksa Dana</option>
+                                <option value="saham">Saham</option>
+                                <option value="obligasi">Obligasi Negara / SBN</option>
+                                <option value="emas">Emas Fisik/Digital</option>
+                              </select>
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleQuickDepositSubmit(g)}
+                            className="w-full py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-[10px] tracking-wider uppercase transition-all shadow-md cursor-pointer"
+                          >
+                            Setor Tabungan Sekarang
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setActiveDepositGoalId(g.id || null);
+                          setDepositAmount("");
+                        }}
+                        className="w-full py-2.5 rounded-2xl bg-slate-900/80 hover:bg-slate-850 text-teal-300 border border-teal-500/10 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                      >
+                        <PiggyBank className="h-4 w-4 text-teal-400" />
+                        Nabung Sekarang
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

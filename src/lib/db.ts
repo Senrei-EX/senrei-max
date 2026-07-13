@@ -1,0 +1,301 @@
+import Dexie, { Table } from "dexie";
+import { Transaction, Stage, UserProfile, TransactionCategory, Goal } from "../types";
+
+class SenreiDatabase extends Dexie {
+  transactions!: Table<Transaction, number>;
+  stages!: Table<Stage, string>;
+  userProfile!: Table<UserProfile, string>;
+  goals!: Table<Goal, number>;
+
+  constructor() {
+    super("SenreiFinanceDB");
+    this.version(2).stores({
+      transactions: "++id, category, stageLink, goalLink, timestamp",
+      stages: "id, order, status",
+      userProfile: "id",
+      goals: "++id, status",
+    });
+  }
+}
+
+export const db = new SenreiDatabase();
+
+// Default Cities data for Macro Context in Indonesia
+export const MACRO_CONTEXTS: Record<string, { umr: number; costOfLiving: number }> = {
+  Jakarta: { umr: 5067381, costOfLiving: 4500000 },
+  Surabaya: { umr: 4725479, costOfLiving: 3800000 },
+  Bandung: { umr: 4209309, costOfLiving: 3500000 },
+  Medan: { umr: 3769082, costOfLiving: 3200000 },
+  Makassar: { umr: 3645000, costOfLiving: 3100000 },
+  Yogyakarta: { umr: 2125814, costOfLiving: 2000000 },
+  Lainnya: { umr: 3000000, costOfLiving: 2500000 },
+};
+
+export const INITIAL_STAGES: Omit<Stage, "targetAmount" | "currentAmount" | "fundingSources">[] = [
+  {
+    id: "dana_darurat",
+    order: 1,
+    status: "active",
+    name: "Dana Darurat (Tahap 1)",
+    unlockRule: "Terkumpul 100% dari target dana darurat sebelum membuka dana tempat tinggal.",
+  },
+  {
+    id: "tempat_tinggal",
+    order: 2,
+    status: "locked",
+    name: "Tempat Tinggal (Tahap 2)",
+    unlockRule: "Terkumpul DP rumah / sewa aman sebelum melanjutkan ke dana masa depan anak.",
+  },
+  {
+    id: "dana_anak",
+    order: 3,
+    status: "locked",
+    name: "Dana Masa Depan Anak (Tahap 3)",
+    unlockRule: "Terkumpul jaminan biaya pendidikan dasar anak sebelum dana pensiun hari tua.",
+  },
+  {
+    id: "dana_pensiun",
+    order: 4,
+    status: "locked",
+    name: "Dana Pensiun (Tahap 4)",
+    unlockRule: "Mencapai kemandirian finansial sejati tanpa membebani generasi penerus.",
+  },
+];
+
+/**
+ * Calculates target amounts based on user profile or manual custom input
+ */
+export function calculateStageTargets(profile: UserProfile): Record<string, number> {
+  const cityData = MACRO_CONTEXTS[profile.city] || MACRO_CONTEXTS["Lainnya"];
+  
+  // 1. Dana Darurat Target (Default: 3x-6x pengeluaran bulanan)
+  // Let's assume default monthly expense is 60% of monthly income or at least local UMR.
+  const estimatedExpense = Math.max(profile.incomeMonthly * 0.6, cityData.costOfLiving);
+  const kidsMultiplier = profile.maritalStatus === "married_with_kids" ? 1.5 : profile.maritalStatus === "married" ? 1.2 : 1.0;
+  const recommendedEmergency = Math.round(estimatedExpense * 3 * kidsMultiplier);
+  const emergencyTarget = profile.customEmergencyTarget !== undefined 
+    ? profile.customEmergencyTarget 
+    : recommendedEmergency;
+
+  // 2. Tempat Tinggal (Default: 6x income bulanan untuk DP/sewa, atau custom)
+  const recommendedHousing = Math.round(profile.incomeMonthly * 6);
+  const housingTarget = profile.customHousingTarget !== undefined
+    ? profile.customHousingTarget
+    : recommendedHousing;
+
+  // 3. Dana Anak (Default: Rp 40.000.000 per anak, atau custom)
+  const numChildren = profile.numChildren || 0;
+  const recommendedChildFund = numChildren > 0 ? numChildren * 35000000 : 0;
+  const childTarget = profile.customChildTarget !== undefined
+    ? profile.customChildTarget
+    : recommendedChildFund;
+
+  // 4. Dana Pensiun (Default: 120x estimatedExpense, atau custom)
+  const recommendedRetirement = Math.round(estimatedExpense * 100);
+  const retirementTarget = profile.customRetirementTarget !== undefined
+    ? profile.customRetirementTarget
+    : recommendedRetirement;
+
+  return {
+    dana_darurat: emergencyTarget,
+    tempat_tinggal: housingTarget,
+    dana_anak: childTarget,
+    dana_pensiun: retirementTarget,
+  };
+}
+
+/**
+ * Recalculates current saved amounts for each stage and updates progress & statuses
+ */
+export async function syncStagesProgress() {
+  const profile = await db.userProfile.get("current");
+  if (!profile) return;
+
+  const targets = calculateStageTargets(profile);
+  
+  // Get all tabungan transactions grouped by stageLink and subCategory
+  const transactions = await db.transactions.toArray();
+  const savingsCashByStage: Record<string, number> = {
+    dana_darurat: 0,
+    tempat_tinggal: 0,
+    dana_anak: 0,
+    dana_pensiun: 0,
+  };
+  const savingsInvestByStage: Record<string, number> = {
+    dana_darurat: 0,
+    tempat_tinggal: 0,
+    dana_anak: 0,
+    dana_pensiun: 0,
+  };
+
+  // Get all custom goals
+  const goalsList = await db.goals.toArray();
+  const savingsCashByGoal: Record<number, number> = {};
+  const savingsInvestByGoal: Record<number, number> = {};
+
+  goalsList.forEach((g) => {
+    if (g.id !== undefined) {
+      savingsCashByGoal[g.id] = 0;
+      savingsInvestByGoal[g.id] = 0;
+    }
+  });
+
+  transactions.forEach((tx) => {
+    if (tx.category === TransactionCategory.Tabungan) {
+      if (tx.stageLink) {
+        if (tx.stageLink === "dana_darurat") {
+          // Rule 3c: Dana Darurat TIDAK BOLEH menerima kontribusi investasi — wajib cash likuid
+          savingsCashByStage.dana_darurat += tx.amount;
+        } else if (tx.stageLink === "dana_anak") {
+          // Child fund is cash only as per Revision 3.1: "funding_sources — BARU — hanya untuk Tempat Tinggal & Dana Pensiun"
+          savingsCashByStage.dana_anak += tx.amount;
+        } else {
+          // tempat_tinggal or dana_pensiun
+          if (tx.subCategory === "investasi") {
+            savingsInvestByStage[tx.stageLink] += tx.amount;
+          } else {
+            savingsCashByStage[tx.stageLink] += tx.amount;
+          }
+        }
+      } else if (tx.goalLink !== undefined) {
+        if (savingsCashByGoal[tx.goalLink] !== undefined) {
+          if (tx.subCategory === "investasi") {
+            savingsInvestByGoal[tx.goalLink] += tx.amount;
+          } else {
+            savingsCashByGoal[tx.goalLink] += tx.amount;
+          }
+        }
+      }
+    }
+  });
+
+  // Calculate new statuses based on sequential rules
+  const stageUpdates: Stage[] = [];
+  let previousCompleted = true;
+
+  for (const stgRef of INITIAL_STAGES) {
+    const target = targets[stgRef.id] || 0;
+    const cash = savingsCashByStage[stgRef.id] || 0;
+    const invest = savingsInvestByStage[stgRef.id] || 0;
+    const current = cash + invest;
+    
+    let status: "locked" | "active" | "completed" | "skipped" = "locked";
+    
+    if (stgRef.id === "dana_anak" && profile.maritalStatus !== "married_with_kids") {
+      // Rule 3b: Dana Anak is conditional. If not married_with_kids, skipped!
+      status = "skipped";
+    } else if (current >= target && target > 0) {
+      status = "completed";
+    } else if (previousCompleted) {
+      status = "active";
+      previousCompleted = false;
+    } else {
+      status = "locked";
+    }
+
+    stageUpdates.push({
+      id: stgRef.id,
+      order: stgRef.order,
+      name: stgRef.name,
+      targetAmount: target,
+      currentAmount: current,
+      status,
+      unlockRule: stgRef.unlockRule,
+      fundingSources: {
+        cashContribution: cash,
+        investmentContribution: invest,
+        investmentLinked: invest > 0,
+      }
+    });
+  }
+
+  // Save the updated stages back to IndexedDB
+  await db.stages.bulkPut(stageUpdates);
+
+  // Save goals updates back to IndexedDB
+  const goalUpdates: Goal[] = [];
+  for (const g of goalsList) {
+    if (g.id === undefined) continue;
+    const cash = savingsCashByGoal[g.id] || 0;
+    const invest = savingsInvestByGoal[g.id] || 0;
+    const current = cash + invest;
+    const status = current >= g.targetAmount ? "completed" : "active";
+
+    goalUpdates.push({
+      ...g,
+      currentAmount: current,
+      fundingSources: {
+        cashContribution: cash,
+        investmentContribution: invest,
+      },
+      status,
+    });
+  }
+  if (goalUpdates.length > 0) {
+    await db.goals.bulkPut(goalUpdates);
+  }
+}
+
+/**
+ * Quick access helpers for dashboard statistics
+ */
+export async function getDashboardStats() {
+  const profile = await db.userProfile.get("current");
+  if (!profile) return null;
+
+  const stages = await db.stages.orderBy("order").toArray();
+  const transactions = await db.transactions.toArray();
+  
+  // Calculate cycle info
+  // Define cycle as monthly, e.g. from 1st day of month or a specified payday.
+  // For simplicity, let's calculate days elapsed in the current month
+  const today = new Date();
+  const cycleDay = today.getDate();
+  const totalDaysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+
+  // Calculate spent in current month for Kebutuhan & Keinginan
+  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+  
+  let spentKebutuhan = 0;
+  let spentKeinginan = 0;
+  let savedTabungan = 0;
+
+  transactions.forEach((tx) => {
+    if (tx.timestamp >= firstOfMonth) {
+      if (tx.category === TransactionCategory.Kebutuhan) spentKebutuhan += tx.amount;
+      else if (tx.category === TransactionCategory.Keinginan) spentKeinginan += tx.amount;
+      else if (tx.category === TransactionCategory.Tabungan) savedTabungan += tx.amount;
+    }
+  });
+
+  // Allocations (e.g. standard rule 50-30-20 of income)
+  const allocatedKebutuhan = Math.round(profile.incomeMonthly * 0.5);
+  const allocatedKeinginan = Math.round(profile.incomeMonthly * 0.3);
+  const allocatedTabungan = Math.round(profile.incomeMonthly * 0.2);
+
+  // Active stage
+  const activeStage = stages.find((s) => s.status === "active") || stages[0];
+
+  return {
+    profile,
+    stages,
+    cycleDay,
+    cycleLength: totalDaysInMonth,
+    categories: {
+      kebutuhan: {
+        spent: spentKebutuhan,
+        allocated: allocatedKebutuhan,
+      },
+      keinginan: {
+        spent: spentKeinginan,
+        allocated: allocatedKeinginan,
+      },
+      tabungan: {
+        spent: savedTabungan,
+        allocated: allocatedTabungan,
+        activeStageId: activeStage?.id || "dana_darurat",
+        activeStageName: activeStage?.name || "Dana Darurat",
+      }
+    }
+  };
+}

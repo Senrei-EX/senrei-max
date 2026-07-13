@@ -1,0 +1,188 @@
+import React, { useState } from "react";
+import { motion } from "motion/react";
+import { Sparkles, ArrowRight, ArrowLeft, Shield, Award, AlertCircle, TrendingUp } from "lucide-react";
+import { MoneyPersonality } from "../types";
+
+interface Question {
+  id: number;
+  text: string;
+  options: {
+    text: string;
+    type: MoneyPersonality;
+  }[];
+}
+
+const QUESTIONS: Question[] = [
+  {
+    id: 1,
+    text: "Bagaimana perasaanmu ketika membuka aplikasi m-banking atau e-wallet?",
+    options: [
+      { text: "Cemas, kadang sengaja menunda melihat saldo karena takut.", type: MoneyPersonality.Avoider },
+      { text: "Tenang karena saya selalu mencatat dan menghemat pengeluaran.", type: MoneyPersonality.Vigilance },
+      { text: "Bersemangat memikirkan apa yang bisa saya beli atau checkout.", type: MoneyPersonality.Status },
+      { text: "Biasa saja, karena saya sudah membagi anggaran sesuai porsinya.", type: MoneyPersonality.Focus },
+    ],
+  },
+  {
+    id: 2,
+    text: "Ketika mendapat bonus kerja atau THR, tindakan pertamamu adalah...",
+    options: [
+      { text: "Bingung, uangnya menguap begitu saja tanpa saya sadari.", type: MoneyPersonality.Avoider },
+      { text: "Langsung simpan penuh ke tabungan esensial karena takut habis.", type: MoneyPersonality.Vigilance },
+      { text: "Membeli barang incaran yang bisa meningkatkan performa gaya hidup.", type: MoneyPersonality.Status },
+      { text: "Membagi rata: melunasi tangga aktif, kebutuhan esensial, & self-reward.", type: MoneyPersonality.Focus },
+    ],
+  },
+  {
+    id: 3,
+    text: "Apa ketakutan terbesar kamu seputar masa depan keuangan?",
+    options: [
+      { text: "Mengurus keuangan, rasanya rumit sekali dan bikin pusing.", type: MoneyPersonality.Avoider },
+      { text: "Tidak punya dana darurat yang cukup saat krisis menimpa.", type: MoneyPersonality.Vigilance },
+      { text: "Dianggap tidak sukses atau tertinggal dibanding circle sosial.", type: MoneyPersonality.Status },
+      { text: "Salah mengambil keputusan investasi jangka panjang.", type: MoneyPersonality.Focus },
+    ],
+  },
+  {
+    id: 4,
+    text: "Bagaimana caramu memandang barang mewah atau bermerek?",
+    options: [
+      { text: "Bagus saja, tapi saya jarang merencanakannya.", type: MoneyPersonality.Avoider },
+      { text: "Pemborosan! Banyak alternatif murah yang fungsinya sama.", type: MoneyPersonality.Vigilance },
+      { text: "Simbol kerja keras dan penting untuk menunjang citra diri.", type: MoneyPersonality.Status },
+      { text: "Boleh dibeli jika alokasi dana khusus 'keinginan' mencukupi.", type: MoneyPersonality.Focus },
+    ],
+  },
+  {
+    id: 5,
+    text: "Bagaimana kebiasaan menabungmu selama ini?",
+    options: [
+      { text: "Sangat jarang, hampir selalu habis di tengah bulan.", type: MoneyPersonality.Avoider },
+      { text: "Sangat ketat, kadang merasa bersalah kalau harus jajan enak.", type: MoneyPersonality.Vigilance },
+      { text: "Nabung kalau sisa saja, tapi sering ditarik kembali.", type: MoneyPersonality.Status },
+      { text: "Disiplin menyisihkan di awal bulan secara otomatis.", type: MoneyPersonality.Focus },
+    ],
+  },
+];
+
+interface MoneyPersonalityQuizProps {
+  onComplete: (personality: MoneyPersonality) => void;
+}
+
+export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQuizProps) {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [answers, setAnswers] = useState<MoneyPersonality[]>([]);
+
+  const handleAnswerSelect = (type: MoneyPersonality) => {
+    const updatedAnswers = [...answers];
+    updatedAnswers[currentStep] = type;
+    setAnswers(updatedAnswers);
+
+    if (currentStep < QUESTIONS.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      // Calculate dominant personality type
+      const counts: Record<MoneyPersonality, number> = {
+        [MoneyPersonality.Avoider]: 0,
+        [MoneyPersonality.Vigilance]: 0,
+        [MoneyPersonality.Status]: 0,
+        [MoneyPersonality.Focus]: 0,
+      };
+
+      updatedAnswers.forEach((ans) => {
+        counts[ans] = (counts[ans] || 0) + 1;
+      });
+
+      // Find the key with the highest count
+      let dominant: MoneyPersonality = MoneyPersonality.Focus;
+      let maxCount = -1;
+
+      Object.entries(counts).forEach(([key, val]) => {
+        if (val > maxCount) {
+          maxCount = val;
+          dominant = key as MoneyPersonality;
+        }
+      });
+
+      onComplete(dominant);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const q = QUESTIONS[currentStep];
+  const progressPercent = Math.round(((currentStep + 1) / QUESTIONS.length) * 100);
+
+  // Helper to describe selected option style if answered before
+  const getSelectedType = () => answers[currentStep];
+
+  return (
+    <div className="w-full max-w-lg mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+      {/* Quiz Progress Header */}
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1">
+          <Sparkles className="h-3.5 w-3.5 animate-pulse" /> Money Personality Quiz
+        </span>
+        <span className="text-xs font-mono text-slate-500">
+          Pertanyaan {currentStep + 1} dari {QUESTIONS.length}
+        </span>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mb-6">
+        <div 
+          className="h-full bg-teal-400 rounded-full transition-all duration-300" 
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+
+      {/* Question Text */}
+      <div className="mb-6">
+        <h3 className="font-display text-xl font-bold text-white tracking-tight leading-snug">
+          {q.text}
+        </h3>
+      </div>
+
+      {/* Options List */}
+      <div className="flex flex-col gap-3">
+        {q.options.map((opt, idx) => {
+          const isSelected = getSelectedType() === opt.type;
+          return (
+            <button
+              key={idx}
+              onClick={() => handleAnswerSelect(opt.type)}
+              className={`w-full p-4 rounded-2xl text-left text-sm font-sans border transition-all duration-150 flex items-center justify-between group cursor-pointer ${
+                isSelected
+                  ? "bg-teal-500/10 border-teal-400 text-teal-300 shadow-md shadow-teal-500/5"
+                  : "bg-slate-950/40 border-slate-800/80 text-slate-300 hover:bg-slate-950/80 hover:border-slate-700 hover:text-white"
+              }`}
+            >
+              <span className="leading-relaxed pr-3">{opt.text}</span>
+              <ArrowRight className={`h-4 w-4 shrink-0 transition-transform ${
+                isSelected ? "text-teal-400 translate-x-1" : "text-slate-600 group-hover:text-slate-400"
+              }`} />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Navigation Footer */}
+      <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-800/60">
+        <button
+          onClick={handlePrev}
+          disabled={currentStep === 0}
+          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-0 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Kembali
+        </button>
+        <span className="text-[10px] text-slate-500 italic">
+          Hasil kuis akan mempersonalisasi saran microcopy asisten Senrei Anda.
+        </span>
+      </div>
+    </div>
+  );
+}

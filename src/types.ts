@@ -1,0 +1,112 @@
+export enum TransactionCategory {
+  Kebutuhan = "kebutuhan",
+  Keinginan = "keinginan",
+  Tabungan = "tabungan"
+}
+
+export enum PaymentMethod {
+  QRIS = "QRIS",
+  EWallet = "e-wallet",
+  BNPL = "BNPL",
+  Pinjol = "pinjol",
+  Cash = "cash",
+  Transfer = "transfer"
+}
+
+export enum MoneyPersonality {
+  Avoider = "Avoider", // Menghindari uang, sering cemas
+  Vigilance = "Vigilance", // Hemat berlebih, butuh rasa tenang
+  Status = "Status", // Konsumtif untuk status sosial, butuh pencapaian
+  Focus = "Focus" // Seimbang dan terarah
+}
+
+export interface UserProfile {
+  id?: string;
+  name: string;
+  incomeMonthly: number;
+  city: string;
+  maritalStatus: "single" | "married" | "married_with_kids";
+  numChildren: number;
+  moneyPersonality: MoneyPersonality;
+  currencyPreference: string;
+  // Custom manual targets if set by user
+  customEmergencyTarget?: number;
+  customHousingTarget?: number;
+  customChildTarget?: number;
+  customRetirementTarget?: number;
+  isOnboarded: boolean;
+  staircaseDisplayModeOverride?: "locked_visible" | "locked_collapsed"; // New display mode setting override
+  // Fixed monthly expenses (Revisi 4.0)
+  fixedRentAmount?: number;      // Biaya kos / sewa
+  fixedElectricityAmount?: number; // Biaya listrik & air
+  fixedLaundryAmount?: number;   // Biaya laundry
+  fixedOthersAmount?: number;    // Pengeluaran wajib lainnya
+  preferredPaymentMethods?: string[]; // Custom list of payment methods
+  preferredFundingSources?: string[]; // Custom list of funding sources
+  avatarUrl?: string;                 // Custom profile picture URL or base64 string
+  customAiEndpoint?: string;          // OpenAI-compatible custom AI endpoint (e.g. Ollama, OpenRouter)
+  customAiKey?: string;               // Custom AI endpoint API Key
+  customAiModel?: string;             // Custom AI endpoint model name
+  aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input: gemini, custom endpoint, or local offline
+}
+
+export interface Transaction {
+  id?: number;
+  amount: number;
+  category: TransactionCategory;
+  subCategory?: "cash" | "investasi"; // For tabungan category (Revisi 3.4)
+  investmentType?: "reksadana" | "saham" | "obligasi" | "emas"; // For savings instrument type
+  description: string;
+  stageLink?: string; // Menyambungkan ke Stage ID jika kategori = tabungan
+  goalLink?: number;  // Menyambungkan ke Goal ID jika kategori = tabungan untuk Goal kustom
+  timestamp: number; // EPOCH ms
+  paymentMethod: PaymentMethod;
+  source: "manual" | "ai_parsed";
+  rawInput?: string; // Input teks mentah jika dari AI
+  aiDetails?: {
+    activity?: string;    // e.g., "makan", "beli", "nabung"
+    item?: string;        // e.g., "nasi padang", "kopi", "reksadana"
+    location?: string;    // e.g., "RM Sederhana", "Starbucks", "Bibit"
+    explanation?: string; // e.g., "Kategori keinginan karena jajan kopi non-esensial"
+    paymentMethodDetail?: string; // e.g., "QRIS", "Cash", "Debit Card", etc.
+    fundingSource?: string;       // e.g., "BCA", "GoPay", "Cash Wallet", etc.
+    merchantChannel?: string;     // e.g., "Offline Store", "Online Store", etc.
+    merchant?: string;            // e.g., "RM Sederhana", "Starbucks", etc.
+    merchantCategory?: string;    // e.g., "Makanan & Minuman", "Gaya Hidup", etc.
+  };
+}
+
+export interface Goal {
+  id?: number;
+  name: string;              // "Motor baru", "Liburan ke Bali", dll
+  targetAmount: number;
+  currentAmount: number;
+  targetDate?: string;       // YYYY-MM-DD (OPSIONAL)
+  fundingSources: {
+    cashContribution: number;
+    investmentContribution: number;
+  };
+  status: "active" | "completed";
+}
+
+export interface Stage {
+  id: string; // 'dana_darurat' | 'tempat_tinggal' | 'dana_anak' | 'dana_pensiun'
+  order: number; // 1-4
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  status: "locked" | "active" | "completed" | "skipped";
+  unlockRule: string;
+  fundingSources: {
+    cashContribution: number;
+    investmentContribution: number;
+    investmentLinked: boolean;
+  };
+}
+
+export interface MacroContext {
+  city: string;
+  umrLocal: number;
+  inflationRate: number;
+  avgCostOfLiving: number;
+}

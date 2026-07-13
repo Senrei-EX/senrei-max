@@ -1,0 +1,904 @@
+import React, { useState, useEffect } from "react";
+import { UserProfile, MoneyPersonality } from "../types";
+import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
+import { 
+  User, 
+  Wallet, 
+  MapPin, 
+  Users, 
+  Settings, 
+  TrendingUp, 
+  AlertTriangle,
+  RotateCcw,
+  Check,
+  ShieldCheck,
+  ChevronRight,
+  Sparkles,
+  Info,
+  Upload,
+  Brain,
+  Eye,
+  EyeOff
+} from "lucide-react";
+
+interface ProfileTabProps {
+  profile: UserProfile;
+  onResetApp: () => void;
+  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai";
+}
+
+const ALL_PAYMENT_METHODS = [
+  { id: "Cash", label: "💵 Cash / Tunai" },
+  { id: "QRIS", label: "📱 QRIS Scan" },
+  { id: "Bank Transfer", label: "🏦 Bank Transfer" },
+  { id: "Debit Card", label: "💳 Debit Card" },
+  { id: "Credit Card", label: "💳 Credit Card" },
+  { id: "E-Wallet", label: "📲 E-Wallet" },
+  { id: "PayLater", label: "💸 PayLater / BNPL" },
+  { id: "Voucher / Gift Card", label: "🎁 Voucher" },
+  { id: "Balance", label: "🪙 Saldo Akun" },
+  { id: "Auto Debit", label: "🧾 Auto Debit" },
+  { id: "Paid by Someone Else", label: "👤 Dibayarin Teman" },
+  { id: "Unpaid / Debt", label: "⏳ Utang / Bon" }
+];
+
+const ALL_FUNDING_SOURCES = [
+  { id: "Cash Wallet", label: "💵 Dompet Tunai", category: "Tunai / Kas Kecil" },
+  { id: "Petty Cash", label: "🪙 Petty Cash / Laci", category: "Tunai / Kas Kecil" },
+  { id: "BCA", label: "🏦 BCA", category: "Bank Account" },
+  { id: "Mandiri", label: "🏦 Mandiri", category: "Bank Account" },
+  { id: "BNI", label: "🏦 BNI", category: "Bank Account" },
+  { id: "BRI", label: "🏦 BRI", category: "Bank Account" },
+  { id: "CIMB Niaga", label: "🏦 CIMB Niaga", category: "Bank Account" },
+  { id: "Permata", label: "🏦 Permata", category: "Bank Account" },
+  { id: "Danamon", label: "🏦 Danamon", category: "Bank Account" },
+  { id: "OCBC", label: "🏦 OCBC", category: "Bank Account" },
+  { id: "Maybank", label: "🏦 Maybank", category: "Bank Account" },
+  { id: "Jago", label: "🏦 Bank Jago", category: "Bank Account" },
+  { id: "SeaBank", label: "🏦 SeaBank", category: "Bank Account" },
+  { id: "blu by BCA Digital", label: "🏦 blu by BCA Digital", category: "Bank Account" },
+  { id: "Bank Neo Commerce", label: "🏦 Bank Neo Commerce", category: "Bank Account" },
+  { id: "Bank Syariah Indonesia", label: "🕌 Bank Syariah Indonesia", category: "Bank Account" },
+  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
+  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
+  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
+  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
+  { id: "GoPay", label: "📲 GoPay", category: "E-Wallet" },
+  { id: "OVO", label: "📲 OVO", category: "E-Wallet" },
+  { id: "DANA", label: "📲 DANA", category: "E-Wallet" },
+  { id: "ShopeePay", label: "📲 ShopeePay", category: "E-Wallet" },
+  { id: "LinkAja", label: "📲 LinkAja", category: "E-Wallet" },
+  { id: "AstraPay", label: "📲 AstraPay", category: "E-Wallet" },
+  { id: "Sakuku", label: "📲 Sakuku", category: "E-Wallet" },
+  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
+  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
+  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
+  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
+  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
+  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
+  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
+];
+
+export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
+  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai">(initialSection as any);
+
+  // Sync initialSection prop
+  useEffect(() => {
+    if (initialSection) {
+      setActiveSection(initialSection as any);
+    }
+  }, [initialSection]);
+
+  const [name, setName] = useState(profile.name);
+  const [incomeMonthly, setIncomeMonthly] = useState<number>(profile.incomeMonthly);
+  const [city, setCity] = useState(profile.city);
+  const [maritalStatus, setMaritalStatus] = useState<"single" | "married" | "married_with_kids">(profile.maritalStatus);
+  const [numChildren, setNumChildren] = useState<number>(profile.numChildren || 0);
+  const [moneyPersonality, setMoneyPersonality] = useState<MoneyPersonality>(profile.moneyPersonality);
+  
+  // Custom Profile Photo
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
+
+  // Custom AI Endpoint Config
+  const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
+  const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
+  const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
+  const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "gemini");
+  const [showAiKey, setShowAiKey] = useState(false);
+
+  // Fixed Monthly Expenses
+  const [fixedRent, setFixedRent] = useState<number>(profile.fixedRentAmount || 0);
+  const [fixedElectricity, setFixedElectricity] = useState<number>(profile.fixedElectricityAmount || 0);
+  const [fixedLaundry, setFixedLaundry] = useState<number>(profile.fixedLaundryAmount || 0);
+  const [fixedOthers, setFixedOthers] = useState<number>(profile.fixedOthersAmount || 0);
+
+  // Custom Targets Toggles & Manual Inputs
+  const [isEmergencyManual, setIsEmergencyManual] = useState(profile.customEmergencyTarget !== undefined);
+  const [customEmergency, setCustomEmergency] = useState<number>(profile.customEmergencyTarget || 15000000);
+
+  const [isHousingManual, setIsHousingManual] = useState(profile.customHousingTarget !== undefined);
+  const [customHousing, setCustomHousing] = useState<number>(profile.customHousingTarget || 30000000);
+
+  const [isChildManual, setIsChildManual] = useState(profile.customChildTarget !== undefined);
+  const [customChild, setCustomChild] = useState<number>(profile.customChildTarget || 40000000);
+
+  const [isRetirementManual, setIsRetirementManual] = useState(profile.customRetirementTarget !== undefined);
+  const [customRetirement, setCustomRetirement] = useState<number>(profile.customRetirementTarget || 150000000);
+
+  // Preferences
+  const [preferredPaymentMethods, setPreferredPaymentMethods] = useState<string[]>(
+    profile.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"]
+  );
+  const [preferredFundingSources, setPreferredFundingSources] = useState<string[]>(
+    profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]
+  );
+
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Sync state if profile prop changes
+  useEffect(() => {
+    setName(profile.name);
+    setIncomeMonthly(profile.incomeMonthly);
+    setCity(profile.city);
+    setMaritalStatus(profile.maritalStatus);
+    setNumChildren(profile.numChildren || 0);
+    setMoneyPersonality(profile.moneyPersonality);
+    setAvatarUrl(profile.avatarUrl);
+    setCustomAiEndpoint(profile.customAiEndpoint || "");
+    setCustomAiKey(profile.customAiKey || "");
+    setCustomAiModel(profile.customAiModel || "");
+    setAiMode(profile.aiMode || "gemini");
+    setFixedRent(profile.fixedRentAmount || 0);
+    setFixedElectricity(profile.fixedElectricityAmount || 0);
+    setFixedLaundry(profile.fixedLaundryAmount || 0);
+    setFixedOthers(profile.fixedOthersAmount || 0);
+    setIsEmergencyManual(profile.customEmergencyTarget !== undefined);
+    setCustomEmergency(profile.customEmergencyTarget || 15000000);
+    setIsHousingManual(profile.customHousingTarget !== undefined);
+    setCustomHousing(profile.customHousingTarget || 30000000);
+    setIsChildManual(profile.customChildTarget !== undefined);
+    setCustomChild(profile.customChildTarget || 40000000);
+    setIsRetirementManual(profile.customRetirementTarget !== undefined);
+    setCustomRetirement(profile.customRetirementTarget || 150000000);
+    setPreferredPaymentMethods(profile.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"]);
+    setPreferredFundingSources(profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]);
+  }, [profile]);
+
+  // Handle live calculation recommendations for previewing targets
+  const tempProfile: UserProfile = {
+    name,
+    incomeMonthly,
+    city,
+    maritalStatus,
+    numChildren,
+    moneyPersonality,
+    currencyPreference: "IDR",
+    isOnboarded: true,
+  };
+  const defaultTargets = calculateStageTargets(tempProfile);
+
+  const handleSaveProfile = async () => {
+    const finalProfile: UserProfile = {
+      id: "current",
+      name: name.trim() || "Kawan Senrei",
+      incomeMonthly,
+      city,
+      maritalStatus,
+      numChildren: maritalStatus === "married_with_kids" ? numChildren : 0,
+      moneyPersonality,
+      currencyPreference: "IDR",
+      customEmergencyTarget: isEmergencyManual ? customEmergency : undefined,
+      customHousingTarget: isHousingManual ? customHousing : undefined,
+      customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
+      customRetirementTarget: isRetirementManual ? customRetirement : undefined,
+      isOnboarded: true,
+      fixedRentAmount: fixedRent,
+      fixedElectricityAmount: fixedElectricity,
+      fixedLaundryAmount: fixedLaundry,
+      fixedOthersAmount: fixedOthers,
+      preferredPaymentMethods,
+      preferredFundingSources,
+      avatarUrl,
+      customAiEndpoint: customAiEndpoint.trim() || undefined,
+      customAiKey: customAiKey.trim() || undefined,
+      customAiModel: customAiModel.trim() || undefined,
+      aiMode,
+    };
+
+    // Update in DB
+    await db.userProfile.put(finalProfile);
+
+    // Dynamic targets update
+    const targets = calculateStageTargets(finalProfile);
+    const existingStages = await db.stages.orderBy("order").toArray();
+    
+    // Update stage targets directly
+    const updatedStages = existingStages.map((stg) => {
+      const target = targets[stg.id] || 0;
+      let status = stg.status;
+      // If we skipped the child fund stage due to marital status change
+      if (stg.id === "dana_anak") {
+        if (maritalStatus !== "married_with_kids") {
+          status = "skipped";
+        } else if (status === "skipped") {
+          status = "locked";
+        }
+      }
+      return {
+        ...stg,
+        targetAmount: target,
+        status,
+      };
+    });
+
+    await db.stages.bulkPut(updatedStages);
+    await syncStagesProgress();
+
+    setSaveSuccess(true);
+    setTimeout(() => setSaveSuccess(false), 3000);
+  };
+
+  const formatIDR = (num: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+
+  return (
+    <div className="space-y-4 animate-fadeIn pb-8">
+      {/* HEADER */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-slate-100 flex items-center gap-2">
+            <Settings className="h-5 w-5 text-teal-400" /> Profil & Pengaturan
+          </h2>
+          <p className="text-xs text-slate-400">
+            Kustomisasi foto profil, target tangga prioritas, & custom AI endpoint Anda.
+          </p>
+        </div>
+      </div>
+
+      {/* SECTIONS TABS */}
+      <div className="flex gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto scrollbar-none">
+        {[
+          { id: "profil", label: "Identitas" },
+          { id: "expenses", label: "Biaya Tetap" },
+          { id: "targets", label: "Target Tangga" },
+          { id: "preferences", label: "Akun" },
+          { id: "custom_ai", label: "AI Endpoint" }
+        ].map((sec) => (
+          <button
+            key={sec.id}
+            onClick={() => setActiveSection(sec.id as any)}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer ${
+              activeSection === sec.id
+                ? "bg-teal-500 text-slate-950 shadow-md"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {sec.label}
+          </button>
+        ))}
+      </div>
+
+      {/* MAIN CONTENT AREA */}
+      <div className="bg-slate-900 border border-slate-800/80 rounded-3xl p-5 shadow-xl space-y-4">
+        
+        {activeSection === "profil" && (
+          <div className="space-y-4 animate-fadeIn">
+            
+            {/* AVATAR SELECTOR & UPLOADER */}
+            <div className="flex flex-col items-center justify-center p-4 bg-slate-950/40 rounded-3xl border border-slate-800/50 gap-3.5 relative overflow-hidden">
+              <div className="relative shrink-0">
+                <div className="w-20 h-20 rounded-full border-2 border-teal-500 overflow-hidden flex items-center justify-center bg-slate-900 shadow-[0_0_15px_rgba(20,184,166,0.3)] aspect-square shrink-0">
+                  <img
+                    src={avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
+                    alt="User Avatar Preview"
+                    className="w-full h-full object-cover aspect-square shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <label className="cursor-pointer bg-slate-900 hover:bg-slate-800 text-teal-400 border border-slate-800 hover:border-teal-500/30 px-3.5 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
+                  <Upload className="h-3 w-3" />
+                  <span>Ganti Foto Profil</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setAvatarUrl(reader.result as string);
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                <p className="text-[8.5px] text-slate-500 font-sans text-center mt-1">Saran: foto persegi 1:1, max 1MB. Tersimpan otomatis di browser.</p>
+              </div>
+            </div>
+
+            {/* Name Input */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Nama Panggilan</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+              />
+            </div>
+
+            {/* Income Input */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Penghasilan Bulanan (IDR)</label>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <input
+                  type="number"
+                  value={incomeMonthly}
+                  onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                />
+              </div>
+            </div>
+
+            {/* City Input */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Kota Tinggal (Penyesuaian Makro)</label>
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium cursor-pointer"
+              >
+                {Object.keys(MACRO_CONTEXTS).map((cityName) => (
+                  <option key={cityName} value={cityName}>{cityName}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Marital Status */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Status Hubungan</label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: "single", label: "Single" },
+                  { id: "married", label: "Menikah" },
+                  { id: "married_with_kids", label: "Punya Anak" }
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setMaritalStatus(item.id as any)}
+                    className={`py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                      maritalStatus === item.id 
+                        ? "bg-teal-500/10 border-teal-500 text-teal-300" 
+                        : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-300"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Number of kids */}
+            {maritalStatus === "married_with_kids" && (
+              <div className="space-y-1 animate-slideDown">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Jumlah Anak</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min="1"
+                    max="6"
+                    value={numChildren}
+                    onChange={(e) => setNumChildren(parseInt(e.target.value, 10))}
+                    className="flex-1 accent-teal-500 cursor-pointer"
+                  />
+                  <span className="font-mono text-xs font-bold text-teal-400 bg-teal-950/40 px-3 py-1 rounded-lg border border-teal-800/40 shrink-0">
+                    {numChildren} Anak
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Money Personality */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Karakter Finansial Anda</label>
+              <select
+                value={moneyPersonality}
+                onChange={(e) => setMoneyPersonality(e.target.value as MoneyPersonality)}
+                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium cursor-pointer"
+              >
+                <option value={MoneyPersonality.Focus}>⚖️ Focus (Seimbang & Rasional)</option>
+                <option value={MoneyPersonality.Vigilance}>🛡️ Vigilance (Sangat Hemat / Cemas)</option>
+                <option value={MoneyPersonality.Status}>💎 Status (Konsumtif / Gengsi Sosial)</option>
+                <option value={MoneyPersonality.Avoider}>🙈 Avoider (Menghindari Urusan Uang)</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {activeSection === "expenses" && (
+          <div className="space-y-4 animate-fadeIn">
+            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
+              <p className="text-[10px] text-slate-300 leading-normal flex items-start gap-1.5">
+                <Info className="h-3.5 w-3.5 text-teal-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Biaya Wajib Bulanan</strong>: Membantu memproyeksikan target <strong>Dana Darurat</strong> dan biaya hidup riil Anda secara akurat.
+                </span>
+              </p>
+            </div>
+
+            {/* 1. Rent */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Biaya Kos / Sewa Tempat Tinggal</label>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <input
+                  type="number"
+                  value={fixedRent}
+                  onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                />
+              </div>
+            </div>
+
+            {/* 2. Electricity */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Listrik, Air & Internet</label>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <input
+                  type="number"
+                  value={fixedElectricity}
+                  onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                />
+              </div>
+            </div>
+
+            {/* 3. Laundry */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Laundry & Kebersihan</label>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <input
+                  type="number"
+                  value={fixedLaundry}
+                  onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                />
+              </div>
+            </div>
+
+            {/* 4. Others */}
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Pengeluaran Wajib Bulanan Lainnya</label>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <input
+                  type="number"
+                  value={fixedOthers}
+                  onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeSection === "targets" && (
+          <div className="space-y-4 animate-fadeIn max-h-[380px] overflow-y-auto pr-1">
+            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
+              <p className="text-[10px] text-slate-300 leading-normal">
+                🛡️ Secara bawaan, Senrei menghitung target berdasarkan formula aman (Macro & UMR). Namun, Anda bisa **menimpa target** tersebut di sini jika memiliki nominal kustom yang Anda incar!
+              </p>
+            </div>
+
+            {/* 1. Dana Darurat */}
+            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 1: Dana Darurat</span>
+                  <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_darurat)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsEmergencyManual(!isEmergencyManual)}
+                  className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
+                    isEmergencyManual 
+                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                      : "bg-slate-900 border-slate-800 text-slate-400"
+                  }`}
+                >
+                  {isEmergencyManual ? "Kustom ✓" : "Rekomendasi"}
+                </button>
+              </div>
+
+              {isEmergencyManual && (
+                <div className="relative animate-slideDown">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <input
+                    type="number"
+                    value={customEmergency}
+                    onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 2. Tempat Tinggal */}
+            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 2: Tempat Tinggal</span>
+                  <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.tempat_tinggal)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsHousingManual(!isHousingManual)}
+                  className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
+                    isHousingManual 
+                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                      : "bg-slate-900 border-slate-800 text-slate-400"
+                  }`}
+                >
+                  {isHousingManual ? "Kustom ✓" : "Rekomendasi"}
+                </button>
+              </div>
+
+              {isHousingManual && (
+                <div className="relative animate-slideDown">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <input
+                    type="number"
+                    value={customHousing}
+                    onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 3. Dana Anak */}
+            {maritalStatus === "married_with_kids" && (
+              <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[11px] font-bold text-slate-200 block">Tahap 3: Dana Pendidikan Anak</span>
+                    <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_anak)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsChildManual(!isChildManual)}
+                    className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
+                      isChildManual 
+                        ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                        : "bg-slate-900 border-slate-800 text-slate-400"
+                    }`}
+                  >
+                    {isChildManual ? "Kustom ✓" : "Rekomendasi"}
+                  </button>
+                </div>
+
+                {isChildManual && (
+                  <div className="relative animate-slideDown">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                    <input
+                      type="number"
+                      value={customChild}
+                      onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 4. Dana Pensiun */}
+            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 4: Dana Pensiun</span>
+                  <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_pensiun)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsRetirementManual(!isRetirementManual)}
+                  className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
+                    isRetirementManual 
+                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                      : "bg-slate-900 border-slate-800 text-slate-400"
+                  }`}
+                >
+                  {isRetirementManual ? "Kustom ✓" : "Rekomendasi"}
+                </button>
+              </div>
+
+              {isRetirementManual && (
+                <div className="relative animate-slideDown">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <input
+                    type="number"
+                    value={customRetirement}
+                    onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeSection === "preferences" && (
+          <div className="space-y-4 animate-fadeIn max-h-[380px] overflow-y-auto pr-1">
+            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
+              <p className="text-[10px] text-slate-300 leading-normal">
+                ⚙️ Checklist cara bayar & rekening yang biasa Anda gunakan. Opsi input manual akan menyaring pilihan Anda agar proses pencatatan tidak terganggu opsi tak penting!
+              </p>
+            </div>
+
+            {/* 1. Preferred Payment Methods */}
+            <div className="space-y-2">
+              <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Cara Pembayaran Aktif</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ALL_PAYMENT_METHODS.map((item) => {
+                  const isChecked = preferredPaymentMethods.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (isChecked) {
+                          if (preferredPaymentMethods.length > 1) {
+                            setPreferredPaymentMethods(preferredPaymentMethods.filter((x) => x !== item.id));
+                          }
+                        } else {
+                          setPreferredPaymentMethods([...preferredPaymentMethods, item.id]);
+                        }
+                      }}
+                      className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                        isChecked 
+                          ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
+                          : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                      }`}
+                    >
+                      <span className="truncate mr-1">{item.label}</span>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-850"}`}>
+                        {isChecked && "✓"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Preferred Funding Sources */}
+            <div className="space-y-2 pt-2 border-t border-slate-850">
+              <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Daftar Rekening & Dompet Digital</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ALL_FUNDING_SOURCES.map((item) => {
+                  const isChecked = preferredFundingSources.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (isChecked) {
+                          if (preferredFundingSources.length > 1) {
+                            setPreferredFundingSources(preferredFundingSources.filter((x) => x !== item.id));
+                          }
+                        } else {
+                          setPreferredFundingSources([...preferredFundingSources, item.id]);
+                        }
+                      }}
+                      className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                        isChecked 
+                          ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
+                          : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                      }`}
+                    >
+                      <span className="truncate mr-1">{item.label}</span>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-850"}`}>
+                        {isChecked && "✓"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* CUSTOM AI ENDPOINT TAB */}
+        {activeSection === "custom_ai" && (
+          <div className="space-y-4 animate-fadeIn">
+            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-teal-400 text-xs">
+                <Brain className="h-4 w-4 shrink-0" />
+                <span>Custom AI & Pengaturan Mesin Input</span>
+              </div>
+              <p className="text-[10px] text-slate-300 leading-normal">
+                Senrei mendukung penguraian transaksi berbasis AI (baik Gemini bawaan maupun custom endpoint Anda seperti Ollama/DeepSeek), serta opsi pengurai offline lokal untuk privasi penuh.
+              </p>
+            </div>
+
+            {/* AI Processing Mode Selection */}
+            <div className="space-y-2">
+              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-extrabold block">
+                Pilih Mesin Pengurai Teks:
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {[
+                  {
+                    id: "gemini",
+                    title: "🤖 Gemini Cloud (Bawaan)",
+                    desc: "Menggunakan model Google Gemini di cloud server. Sangat akurat & dinamis."
+                  },
+                  {
+                    id: "custom",
+                    title: "🔌 Custom AI Endpoint (Mandiri)",
+                    desc: "Hubungkan ke server API OpenAI-compatible Anda (Ollama, LM Studio, DeepSeek, dll)."
+                  },
+                  {
+                    id: "local",
+                    title: "🔒 Mode Lokal Offline (Tanpa AI)",
+                    desc: "Pencatatan cerdas instan langsung di browser HP menggunakan aturan pola (RegEx). Aman & privat."
+                  }
+                ].map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setAiMode(mode.id as any)}
+                    className={`p-3 text-left rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
+                      aiMode === mode.id
+                        ? "bg-teal-500/10 border-teal-500 text-teal-300"
+                        : "bg-slate-950/40 border-slate-850 hover:border-slate-800 text-slate-300"
+                    }`}
+                  >
+                    <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      aiMode === mode.id ? "border-teal-500" : "border-slate-700"
+                    }`}>
+                      {aiMode === mode.id && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold block">{mode.title}</span>
+                      <span className="text-[10px] text-slate-400 mt-0.5 block leading-normal">{mode.desc}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* CONDITIONAL INFO & FIELDS */}
+            {aiMode === "gemini" && (
+              <div className="p-3 bg-teal-950/10 border border-teal-900/20 rounded-2xl space-y-1 animate-slideDown">
+                <span className="text-[10px] font-bold text-teal-400 block">ℹ️ Catatan Mode Gemini Cloud</span>
+                <p className="text-[10px] text-slate-400 leading-normal">
+                  Mode ini aktif secara default dan mengirim teks transaksi ke server Gemini untuk diuraikan secara cerdas. Cocok untuk penggunaan standar tanpa instalasi lokal tambahan.
+                </p>
+              </div>
+            )}
+
+            {aiMode === "local" && (
+              <div className="p-3 bg-amber-950/10 border border-amber-800/15 rounded-2xl space-y-1 animate-slideDown">
+                <span className="text-[10px] font-bold text-amber-400 block">🔒 Catatan Mode Lokal Offline</span>
+                <p className="text-[10px] text-slate-400 leading-normal">
+                  Sempurna untuk dijalankan sebagai aplikasi lokal (PWA) di browser HP Anda secara privat! Teks transaksi akan diproses instan 100% offline langsung di perangkat Anda menggunakan pencocokan kata kunci pintar (RegEx) tanpa mengirim data ke server manapun. Sangat aman dan bebas dari backdoor!
+                </p>
+              </div>
+            )}
+
+            {aiMode === "custom" && (
+              <div className="space-y-4 pt-2 border-t border-slate-850 animate-slideDown">
+                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Konfigurasi Endpoint Kustom</span>
+                
+                {/* Custom AI Endpoint URL */}
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Base URL / Endpoint</label>
+                    <span className="text-[9px] text-slate-500 italic">Harus sesuai server lokal / cloud Anda</span>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g., http://localhost:11434/v1 atau https://api.deepseek.com/v1"
+                    value={customAiEndpoint}
+                    onChange={(e) => setCustomAiEndpoint(e.target.value)}
+                    className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                </div>
+
+                {/* Custom API Key */}
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">API Key Mandiri</label>
+                  <div className="relative">
+                    <input
+                      type={showAiKey ? "text" : "password"}
+                      placeholder={customAiEndpoint.includes("localhost") || customAiEndpoint.includes("127.0.0.1") ? "Opsional untuk server lokal" : "Masukkan API Key Anda"}
+                      value={customAiKey}
+                      onChange={(e) => setCustomAiKey(e.target.value)}
+                      className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 pr-10 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAiKey(!showAiKey)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1"
+                    >
+                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Custom AI Model name */}
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Nama Model</label>
+                    <span className="text-[9px] text-slate-500 italic">Default: gpt-4o-mini</span>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g., llama3, qwen2.5, deepseek-chat, mistral"
+                    value={customAiModel}
+                    onChange={(e) => setCustomAiModel(e.target.value)}
+                    className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                </div>
+
+                {/* Quick Presets Guide */}
+                <div className="bg-slate-950/30 p-2.5 rounded-xl border border-slate-850/50 text-[9px] text-slate-500 space-y-1 font-sans">
+                  <p className="font-bold text-slate-400 text-[9.5px]">💡 Petunjuk Singkat Setup Lokal:</p>
+                  <p>• **Ollama (Lokal)**: Set Base URL ke `http://localhost:11434/v1`, biarkan API Key kosong, set Model ke `llama3` atau `mistral` (pastikan Ollama sudah berjalan dan model telah di-pull).</p>
+                  <p>• **LM Studio**: Set Base URL ke `http://localhost:1234/v1`, biarkan API Key kosong, biarkan Model sesuai yang di-load.</p>
+                  <p>• **DeepSeek**: Set Base URL ke `https://api.deepseek.com/v1`, masukkan API Key DeepSeek Anda, set Model ke `deepseek-chat`.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SAVE BUTTON */}
+        <div className="pt-2">
+          <button
+            onClick={handleSaveProfile}
+            disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Check className="h-4 w-4" /> Simpan Perubahan
+          </button>
+
+          {saveSuccess && (
+            <p className="text-center text-[10px] text-teal-400 font-bold tracking-wide mt-2 animate-pulse">
+              🎉 Profil & Target Tangga berhasil diperbarui & disinkronisasi!
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* DANGEROUS SECTION: RESET */}
+      <div className="bg-rose-950/15 border border-rose-500/20 rounded-3xl p-4 space-y-2">
+        <h3 className="text-xs font-bold text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
+          <AlertTriangle className="h-4 w-4" /> Zona Berbahaya
+        </h3>
+        <p className="text-[10px] text-slate-400 leading-normal">
+          Mengulang aplikasi akan menghapus seluruh catatan transaksi, kemajuan tahapan tangga prioritas, dan data kustom dari memori browser Anda.
+        </p>
+        <button
+          onClick={onResetApp}
+          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 hover:bg-rose-500/10 text-rose-300 font-bold text-[10px] transition-all cursor-pointer"
+        >
+          <RotateCcw className="h-3 w-3" /> Mengulang Dari Awal
+        </button>
+      </div>
+    </div>
+  );
+}

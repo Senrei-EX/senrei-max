@@ -1,0 +1,641 @@
+import React, { useState, useEffect } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../lib/db";
+import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
+import { 
+  PlusCircle, 
+  Wallet, 
+  ShoppingBag, 
+  PiggyBank, 
+  AlertTriangle, 
+  CreditCard, 
+  Layers, 
+  Compass, 
+  HelpCircle,
+  Tag,
+  Settings,
+  Sliders,
+  Check
+} from "lucide-react";
+
+interface TransactionFormProps {
+  stages: Stage[];
+  goals?: Goal[];
+  activeStageId: string;
+  onSubmit: (transaction: {
+    amount: number;
+    category: TransactionCategory;
+    subCategory?: "cash" | "investasi";
+    investmentType?: "reksadana" | "saham" | "obligasi" | "emas";
+    description: string;
+    paymentMethod: PaymentMethod;
+    stageLink?: string;
+    goalLink?: number;
+    aiDetails?: {
+      activity?: string;
+      item?: string;
+      location?: string;
+      explanation?: string;
+      paymentMethodDetail?: string;
+      fundingSource?: string;
+      merchantChannel?: string;
+      merchant?: string;
+      merchantCategory?: string;
+    };
+  }) => void;
+}
+
+const ALL_PAYMENT_METHODS = [
+  { id: "Cash", label: "💵 Cash / Tunai" },
+  { id: "QRIS", label: "📱 QRIS Scan" },
+  { id: "Bank Transfer", label: "🏦 Bank Transfer" },
+  { id: "Debit Card", label: "💳 Debit Card" },
+  { id: "Credit Card", label: "💳 Credit Card" },
+  { id: "E-Wallet", label: "📲 E-Wallet" },
+  { id: "PayLater", label: "💸 PayLater / BNPL" },
+  { id: "Voucher / Gift Card", label: "🎁 Voucher" },
+  { id: "Balance", label: "🪙 Saldo Akun" },
+  { id: "Auto Debit", label: "🧾 Auto Debit" },
+  { id: "Paid by Someone Else", label: "👤 Dibayarin Teman" },
+  { id: "Unpaid / Debt", label: "⏳ Utang / Bon" }
+];
+
+const ALL_FUNDING_SOURCES = [
+  { id: "Cash Wallet", label: "💵 Dompet Tunai", category: "Tunai / Kas Kecil" },
+  { id: "Petty Cash", label: "🪙 Petty Cash / Laci", category: "Tunai / Kas Kecil" },
+  { id: "BCA", label: "🏦 BCA", category: "Bank Account" },
+  { id: "Mandiri", label: "🏦 Mandiri", category: "Bank Account" },
+  { id: "BNI", label: "🏦 BNI", category: "Bank Account" },
+  { id: "BRI", label: "🏦 BRI", category: "Bank Account" },
+  { id: "CIMB Niaga", label: "🏦 CIMB Niaga", category: "Bank Account" },
+  { id: "Permata", label: "🏦 Permata", category: "Bank Account" },
+  { id: "Danamon", label: "🏦 Danamon", category: "Bank Account" },
+  { id: "OCBC", label: "🏦 OCBC", category: "Bank Account" },
+  { id: "Maybank", label: "🏦 Maybank", category: "Bank Account" },
+  { id: "Jago", label: "🏦 Bank Jago", category: "Bank Account" },
+  { id: "SeaBank", label: "🏦 SeaBank", category: "Bank Account" },
+  { id: "blu by BCA Digital", label: "🏦 blu by BCA Digital", category: "Bank Account" },
+  { id: "Bank Neo Commerce", label: "🏦 Bank Neo Commerce", category: "Bank Account" },
+  { id: "Bank Syariah Indonesia", label: "🕌 Bank Syariah Indonesia", category: "Bank Account" },
+  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
+  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
+  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
+  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
+  { id: "GoPay", label: "📲 GoPay", category: "E-Wallet" },
+  { id: "OVO", label: "📲 OVO", category: "E-Wallet" },
+  { id: "DANA", label: "📲 DANA", category: "E-Wallet" },
+  { id: "ShopeePay", label: "📲 ShopeePay", category: "E-Wallet" },
+  { id: "LinkAja", label: "📲 LinkAja", category: "E-Wallet" },
+  { id: "AstraPay", label: "📲 AstraPay", category: "E-Wallet" },
+  { id: "Sakuku", label: "📲 Sakuku", category: "E-Wallet" },
+  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
+  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
+  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
+  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
+  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
+  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
+  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
+];
+
+export default function TransactionForm({ stages, goals = [], activeStageId, onSubmit }: TransactionFormProps) {
+  const profile = useLiveQuery(() => db.userProfile.get("current"));
+  const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
+  const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
+
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState<number | "">("");
+  const [category, setCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
+  
+  // Advanced manual fields aligning with AI Deep Semantics schema
+  const [paymentMethodDetail, setPaymentMethodDetail] = useState<string>("QRIS");
+  const [fundingSource, setFundingSource] = useState<string>("BCA");
+  const [merchantChannel, setMerchantChannel] = useState<string>("Offline Store");
+  const [merchant, setMerchant] = useState<string>("");
+  const [merchantCategory, setMerchantCategory] = useState<string>("Umum");
+
+  const [allocationLink, setAllocationLink] = useState<string>(`stage:${activeStageId}`);
+  const [subCategory, setSubCategory] = useState<"cash" | "investasi">("cash");
+  const [investmentType, setInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
+
+  const [isPersonalizing, setIsPersonalizing] = useState(false);
+
+  // Sync default primary paymentMethod and fundingSource depending on category
+  const [showAdvanced, setShowAdvanced] = useState(true);
+
+  // Ensure current selections are valid preferred options
+  useEffect(() => {
+    if (preferredPaymentMethods.length > 0 && !preferredPaymentMethods.includes(paymentMethodDetail)) {
+      setPaymentMethodDetail(preferredPaymentMethods[0]);
+    }
+  }, [preferredPaymentMethods]);
+
+  useEffect(() => {
+    if (preferredFundingSources.length > 0 && !preferredFundingSources.includes(fundingSource)) {
+      setFundingSource(preferredFundingSources[0]);
+    }
+  }, [preferredFundingSources]);
+
+  // Auto-deduce smart defaults when description or category changes to assist manual logger
+  useEffect(() => {
+    const descLower = description.toLowerCase();
+    
+    // Auto category suggestion
+    if (descLower.includes("makan") || descLower.includes("kopi") || descLower.includes("jajan") || descLower.includes("boba") || descLower.includes("bintang") || descLower.includes("cafe")) {
+      setMerchantCategory("Makanan & Minuman");
+      if (descLower.includes("kopi") || descLower.includes("boba") || descLower.includes("cafe") || descLower.includes("starbucks")) {
+        setCategory(TransactionCategory.Keinginan);
+      } else {
+        setCategory(TransactionCategory.Kebutuhan);
+      }
+    } else if (descLower.includes("nonton") || descLower.includes("netflix") || descLower.includes("spotify") || descLower.includes("bioskop") || descLower.includes("game") || descLower.includes("steam")) {
+      setCategory(TransactionCategory.Keinginan);
+      setMerchantCategory("Gaya Hidup");
+      if (descLower.includes("netflix") || descLower.includes("spotify")) {
+        setMerchantChannel("Subscription");
+      }
+    } else if (descLower.includes("bensin") || descLower.includes("gojek") || descLower.includes("grab") || descLower.includes("ojek") || descLower.includes("parkir") || descLower.includes("mrt")) {
+      setCategory(TransactionCategory.Kebutuhan);
+      setMerchantCategory("Transportasi");
+    } else if (descLower.includes("listrik") || descLower.includes("air") || descLower.includes("wifi") || descLower.includes("token") || descLower.includes("tagihan")) {
+      setCategory(TransactionCategory.Kebutuhan);
+      setMerchantCategory("Tagihan Bulanan");
+    } else if (descLower.includes("reksadana") || descLower.includes("saham") || descLower.includes("emas") || descLower.includes("invest") || descLower.includes("tabung")) {
+      setCategory(TransactionCategory.Tabungan);
+      setMerchantCategory("Investasi");
+    }
+
+    // Auto payment details suggestion
+    if (descLower.includes("qris") || descLower.includes("scan")) {
+      setPaymentMethodDetail("QRIS");
+    } else if (descLower.includes("cash") || descLower.includes("tunai") || descLower.includes("kembalian")) {
+      setPaymentMethodDetail("Cash");
+      setFundingSource("Cash Wallet");
+    } else if (descLower.includes("transfer") || descLower.includes("tf") || descLower.includes("atm")) {
+      setPaymentMethodDetail("Bank Transfer");
+    } else if (descLower.includes("paylater") || descLower.includes("spaylater") || descLower.includes("kredivo")) {
+      setPaymentMethodDetail("PayLater");
+      if (descLower.includes("spaylater")) setFundingSource("SPayLater");
+      if (descLower.includes("kredivo")) setFundingSource("Kredivo");
+    }
+
+    // Auto merchant suggestion
+    const matchMerchant = description.match(/(?:di|at|ke|beli)\s+([A-Z][a-zA-Z0-9\s]+)/);
+    if (matchMerchant && matchMerchant[1]) {
+      setMerchant(matchMerchant[1].trim());
+    }
+  }, [description]);
+
+  // Adjust funding source choices dynamically based on payment method for sanity pre-fills
+  useEffect(() => {
+    if (paymentMethodDetail === "Cash") {
+      setFundingSource("Cash Wallet");
+    } else if (paymentMethodDetail === "QRIS" || paymentMethodDetail === "E-Wallet") {
+      if (fundingSource === "Cash Wallet" || fundingSource === "Petty Cash") {
+        setFundingSource("GoPay");
+      }
+    } else if (paymentMethodDetail === "PayLater") {
+      if (!["SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana"].includes(fundingSource)) {
+        setFundingSource("Kredivo");
+      }
+    }
+  }, [paymentMethodDetail]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!description.trim() || !amount) return;
+
+    const isTabungan = category === TransactionCategory.Tabungan;
+    
+    let finalStageLink: string | undefined = undefined;
+    let finalGoalLink: number | undefined = undefined;
+
+    if (isTabungan) {
+      if (allocationLink.startsWith("stage:")) {
+        finalStageLink = allocationLink.replace("stage:", "");
+      } else if (allocationLink.startsWith("goal:")) {
+        finalGoalLink = parseInt(allocationLink.replace("goal:", ""), 10);
+      }
+    }
+
+    // Force cash if stage is dana_darurat as per Rule 3c
+    const finalSubCategory = isTabungan && finalStageLink === "dana_darurat" ? "cash" : subCategory;
+
+    // Map high-level simplified PaymentMethod based on new precise detail
+    let primaryPaymentMethod = PaymentMethod.QRIS;
+    if (paymentMethodDetail === "Cash") primaryPaymentMethod = PaymentMethod.Cash;
+    else if (paymentMethodDetail === "Bank Transfer") primaryPaymentMethod = PaymentMethod.Transfer;
+    else if (paymentMethodDetail === "Debit Card") primaryPaymentMethod = PaymentMethod.Transfer;
+    else if (paymentMethodDetail === "Credit Card") primaryPaymentMethod = PaymentMethod.Transfer;
+    else if (paymentMethodDetail === "E-Wallet") primaryPaymentMethod = PaymentMethod.EWallet;
+    else if (paymentMethodDetail === "PayLater") primaryPaymentMethod = PaymentMethod.BNPL;
+    else if (paymentMethodDetail === "Unpaid / Debt") primaryPaymentMethod = PaymentMethod.Pinjol;
+
+    // Deduce activity
+    const activity = category === TransactionCategory.Tabungan ? "Nabung" : 
+                     merchantCategory === "Makanan & Minuman" ? "Makan" : "Bayar";
+
+    onSubmit({
+      description: description.trim(),
+      amount: Number(amount),
+      category,
+      paymentMethod: primaryPaymentMethod,
+      stageLink: finalStageLink,
+      goalLink: finalGoalLink,
+      subCategory: isTabungan ? finalSubCategory : undefined,
+      investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
+      aiDetails: {
+        activity,
+        item: description.trim(),
+        location: merchant.trim() || null,
+        explanation: `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
+        paymentMethodDetail,
+        fundingSource,
+        merchantChannel: merchantChannel === "Tidak Ada" ? null : merchantChannel,
+        merchant: merchant.trim() || null,
+        merchantCategory
+      }
+    });
+
+    // Reset Form
+    setDescription("");
+    setAmount("");
+    setCategory(TransactionCategory.Kebutuhan);
+    setPaymentMethodDetail("QRIS");
+    setFundingSource("BCA");
+    setMerchantChannel("Offline Store");
+    setMerchant("");
+    setMerchantCategory("Umum");
+    setAllocationLink(`stage:${activeStageId}`);
+    setSubCategory("cash");
+    setInvestmentType("reksadana");
+  };
+
+  const validStagesForSaving = stages.filter((stg) => stg.status !== "skipped");
+  const isLeapfrogging = category === TransactionCategory.Tabungan && allocationLink.startsWith("stage:") && allocationLink !== `stage:${activeStageId}`;
+  const targetStageId = allocationLink.startsWith("stage:") ? allocationLink.replace("stage:", "") : undefined;
+  const targetStage = targetStageId ? stages.find((s) => s.id === targetStageId) : undefined;
+  const isDanaDaruratSelected = allocationLink === "stage:dana_darurat";
+
+  return (
+    <div className="p-5 bg-slate-900/40 rounded-3xl border border-slate-800/80 backdrop-blur-md">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+            <PlusCircle className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="font-display text-lg font-bold text-slate-100 tracking-tight">
+              Catat Transaksi Manual
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Input data finansial multi-dimensi secara akurat
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Basic Information section */}
+        <div className="grid grid-cols-2 gap-3.5">
+          <div className="col-span-2 space-y-1">
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Deskripsi</label>
+            <input
+              type="text"
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Misal: Makan sate di RM Sederhana"
+              className="w-full text-xs rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 text-[16px]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Nominal</label>
+            <div className="relative">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500 font-bold">Rp</span>
+              <input
+                type="number"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value, 10)))}
+                placeholder="0"
+                className="w-full text-xs font-mono rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 pl-8 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 text-[16px]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Kategori Utama</label>
+            <select
+              value={category}
+              onChange={(e) => {
+                const cat = e.target.value as TransactionCategory;
+                setCategory(cat);
+                if (cat === TransactionCategory.Tabungan) {
+                  setAllocationLink(`stage:${activeStageId}`);
+                  setMerchantCategory("Investasi");
+                } else {
+                  setMerchantCategory("Umum");
+                }
+              }}
+              className="w-full text-xs rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+            >
+              <option value={TransactionCategory.Kebutuhan}>Kebutuhan (Needs)</option>
+              <option value={TransactionCategory.Keinginan}>Keinginan (Wants)</option>
+              <option value={TransactionCategory.Tabungan}>Tabungan (Savings)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Deep Semantics - Integrated Advanced Section */}
+        <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/60 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-900 pb-2">
+            <span className="text-[10px] text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1">
+              <Layers className="h-3.5 w-3.5" />
+              Detail Aliran Keuangan (Kriteria Pengisian)
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsPersonalizing(!isPersonalizing)}
+              className="text-[10px] flex items-center gap-1 text-teal-450 hover:text-teal-400 font-bold underline cursor-pointer"
+            >
+              <Settings className="h-3 w-3" />
+              {isPersonalizing ? "Selesai Edit" : "⚙️ Atur Pilihan"}
+            </button>
+          </div>
+
+          {isPersonalizing ? (
+            <div className="space-y-4 p-3 rounded-xl bg-slate-950 border border-slate-800 animate-fadeIn text-[11px]">
+              <div>
+                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block mb-1.5">Edit Cara Pembayaran Aktif</span>
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                  {ALL_PAYMENT_METHODS.map((item) => {
+                    const isChecked = preferredPaymentMethods.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={async () => {
+                          const nextMethods = isChecked
+                            ? preferredPaymentMethods.filter((x) => x !== item.id)
+                            : [...preferredPaymentMethods, item.id];
+                          if (nextMethods.length > 0) {
+                            await db.userProfile.update("current", { preferredPaymentMethods: nextMethods });
+                          }
+                        }}
+                        className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                          isChecked 
+                            ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
+                            : "bg-slate-900/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                        }`}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-800"}`}>
+                          {isChecked && "✓"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-900">
+                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block mb-1.5">Edit Bank & E-Wallet Aktif</span>
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                  {ALL_FUNDING_SOURCES.map((item) => {
+                    const isChecked = preferredFundingSources.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={async () => {
+                          const nextSources = isChecked
+                            ? preferredFundingSources.filter((x) => x !== item.id)
+                            : [...preferredFundingSources, item.id];
+                          if (nextSources.length > 0) {
+                            await db.userProfile.update("current", { preferredFundingSources: nextSources });
+                          }
+                        }}
+                        className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                          isChecked 
+                            ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
+                            : "bg-slate-900/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                        }`}
+                      >
+                        <span className="truncate mr-1">{item.label}</span>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-800"}`}>
+                          {isChecked && "✓"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsPersonalizing(false)}
+                  className="px-2.5 py-1.5 rounded-lg bg-teal-500 text-slate-950 font-bold text-[10px] hover:bg-teal-400 transition-all cursor-pointer"
+                >
+                  Selesai Atur
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              {/* 1. paymentMethodDetail (Cara Bayar) */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Cara Bayar</label>
+                <select
+                  value={paymentMethodDetail}
+                  onChange={(e) => setPaymentMethodDetail(e.target.value)}
+                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                >
+                  {ALL_PAYMENT_METHODS.filter(m => preferredPaymentMethods.includes(m.id)).map(m => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 2. fundingSource (Sumber Dana) */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Sumber Dana</label>
+                <select
+                  value={fundingSource}
+                  onChange={(e) => setFundingSource(e.target.value)}
+                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                >
+                  {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map(catName => {
+                    const sourcesInCat = ALL_FUNDING_SOURCES.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
+                    if (sourcesInCat.length === 0) return null;
+                    return (
+                      <optgroup key={catName} label={catName}>
+                        {sourcesInCat.map(s => (
+                          <option key={s.id} value={s.id}>{s.label}</option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* 3. merchantChannel */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Channel Merchant</label>
+                <select
+                  value={merchantChannel}
+                  onChange={(e) => setMerchantChannel(e.target.value)}
+                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                >
+                  <option value="Offline Store">🏪 Offline Store</option>
+                  <option value="Online Store">🌐 Online Store / App</option>
+                  <option value="Marketplace">🛍️ Marketplace</option>
+                  <option value="Subscription">🔁 Subscription / Bulanan</option>
+                  <option value="Tidak Ada">Tidak Ada</option>
+                </select>
+              </div>
+
+              {/* 4. merchantCategory */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Kategori Merchant</label>
+                <select
+                  value={merchantCategory}
+                  onChange={(e) => setMerchantCategory(e.target.value)}
+                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                >
+                  <option value="Umum">Umum</option>
+                  <option value="Makanan & Minuman">Makanan & Minuman</option>
+                  <option value="Gaya Hidup">Gaya Hidup / Hiburan</option>
+                  <option value="Transportasi">Transportasi / Ojek</option>
+                  <option value="Tagihan Bulanan">Tagihan Bulanan</option>
+                  <option value="Belanja Harian">Belanja Harian</option>
+                  <option value="Investasi">Investasi / Tabungan</option>
+                  <option value="Kesehatan">Kesehatan</option>
+                  <option value="Pendidikan">Pendidikan</option>
+                  <option value="Layanan Digital">Layanan Digital</option>
+                </select>
+              </div>
+
+              {/* 5. merchant (Nama Merchant) */}
+              <div className="col-span-2 space-y-1">
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Nama Merchant / Toko (Opsional)</label>
+                <input
+                  type="text"
+                  value={merchant}
+                  onChange={(e) => setMerchant(e.target.value)}
+                  placeholder="Misal: RM Sederhana, Starbucks, Tokopedia, Netflix"
+                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 placeholder:text-slate-650"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Allocation Selection (Only visible if category is Tabungan) */}
+        {category === TransactionCategory.Tabungan && (
+          <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-teal-950/20 border border-teal-500/10 text-xs">
+            <div className="space-y-1">
+              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-bold">Target Alokasi</label>
+              <select
+                value={allocationLink}
+                onChange={(e) => {
+                  const nextLink = e.target.value;
+                  setAllocationLink(nextLink);
+                  if (nextLink === "stage:dana_darurat") {
+                    setSubCategory("cash");
+                  }
+                }}
+                className="w-full text-xs rounded-xl bg-slate-950/80 border border-teal-500/20 p-2.5 text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+              >
+                <optgroup label="Tangga Prioritas">
+                  {validStagesForSaving.map((stg) => (
+                    <option key={stg.id} value={`stage:${stg.id}`}>
+                      Tangga {stg.order}: {stg.name.split(" (")[0]}
+                    </option>
+                  ))}
+                </optgroup>
+                {goals && goals.length > 0 && (
+                  <optgroup label="Target Kustom">
+                    {goals.map((g) => (
+                      <option key={g.id} value={`goal:${g.id}`}>
+                        Target: {g.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
+              {isDanaDaruratSelected ? (
+                <div className="w-full text-xs rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5 text-slate-400 font-medium select-none">
+                  Cash Likuid 🏦
+                </div>
+              ) : (
+                <select
+                  value={subCategory}
+                  onChange={(e) => setSubCategory(e.target.value as "cash" | "investasi")}
+                  className="w-full text-xs rounded-xl bg-slate-950/80 border border-teal-500/20 p-2.5 text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                >
+                  <option value="cash">Tabungan Cash</option>
+                  <option value="investasi">Investasi / Portofolio</option>
+                </select>
+              )}
+            </div>
+
+            {/* Investment Instrument Type (Only if subCategory is investasi and not Dana Darurat) */}
+            {!isDanaDaruratSelected && subCategory === "investasi" && (
+              <div className="col-span-2 space-y-1 animate-scaleIn">
+                <label className="text-[10px] text-cyan-400 uppercase tracking-wider font-bold">Instrumen Investasi</label>
+                <select
+                  value={investmentType}
+                  onChange={(e) => setInvestmentType(e.target.value as any)}
+                  className="w-full text-xs rounded-xl bg-slate-950/80 border border-cyan-500/20 p-2.5 text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                >
+                  <option value="reksadana">Reksa Dana</option>
+                  <option value="saham">Saham</option>
+                  <option value="obligasi">Obligasi Negara / SBN</option>
+                  <option value="emas">Emas Fisik / Digital</option>
+                </select>
+              </div>
+            )}
+
+            {isDanaDaruratSelected && (
+              <div className="col-span-2 p-2 rounded-xl bg-teal-500/5 border border-teal-500/10 text-[9px] text-teal-400 flex items-center gap-1.5 animate-fadeIn">
+                💡 Dana Darurat (Tahap 1) wajib disimpan dalam cash likuid (tabungan/deposito) demi keamanan mutlak.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Dynamic warning if leapfrogging */}
+        {isLeapfrogging && targetStage && (
+          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300 flex items-start gap-2 animate-scaleIn">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            <div>
+              <strong className="block font-semibold">Peringatan: Melompati Anak Tangga!</strong>
+              Kamu sedang menabung ke <strong className="text-amber-200">{targetStage.name}</strong> yang saat ini berstatus <span className="uppercase text-[9px] font-bold px-1 py-0.2 bg-slate-950 rounded text-slate-400 border border-slate-800">{targetStage.status}</span>.
+            </div>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={!description.trim() || !amount}
+          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-slate-700/60"
+        >
+          {category === TransactionCategory.Kebutuhan ? (
+            <Wallet className="h-4 w-4 text-amber-400" />
+          ) : category === TransactionCategory.Keinginan ? (
+            <ShoppingBag className="h-4 w-4 text-rose-400" />
+          ) : (
+            <PiggyBank className="h-4 w-4 text-teal-400" />
+          )}
+          Simpan Transaksi Manual
+        </button>
+      </form>
+    </div>
+  );
+}
