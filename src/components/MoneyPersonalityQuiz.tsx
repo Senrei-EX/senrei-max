@@ -121,10 +121,10 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
   const getSelectedType = () => answers[currentStep];
 
   return (
-    <div className="w-full max-w-lg mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+    <div className="w-full max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       {/* Quiz Progress Header */}
       <div className="flex items-center justify-between mb-4">
-        <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1">
+        <span className="text-xs font-mono text-emerald-800 font-bold uppercase tracking-wider flex items-center gap-1">
           <Sparkles className="h-3.5 w-3.5 animate-pulse" /> Money Personality Quiz
         </span>
         <span className="text-xs font-mono text-slate-500">
@@ -133,16 +133,16 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mb-6">
+      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-6">
         <div 
-          className="h-full bg-teal-400 rounded-full transition-all duration-300" 
+          className="h-full bg-emerald-800 rounded-full transition-all duration-300" 
           style={{ width: `${progressPercent}%` }}
         />
       </div>
 
       {/* Question Text */}
       <div className="mb-6">
-        <h3 className="font-display text-xl font-bold text-white tracking-tight leading-snug">
+        <h3 className="font-display text-xl font-bold text-slate-900 tracking-tight leading-snug">
           {q.text}
         </h3>
       </div>
@@ -157,13 +157,13 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
               onClick={() => handleAnswerSelect(opt.type)}
               className={`w-full p-4 rounded-2xl text-left text-sm font-sans border transition-all duration-150 flex items-center justify-between group cursor-pointer ${
                 isSelected
-                  ? "bg-teal-500/10 border-teal-400 text-teal-300 shadow-md shadow-teal-500/5"
-                  : "bg-slate-950/40 border-slate-800/80 text-slate-300 hover:bg-slate-950/80 hover:border-slate-700 hover:text-white"
+                  ? "bg-emerald-50 border-emerald-700 text-emerald-800 shadow-md shadow-teal-500/5"
+                  : "bg-slate-100/40 border-slate-800/80 text-slate-700 hover:bg-slate-100/80 hover:border-slate-700 hover:text-slate-900"
               }`}
             >
               <span className="leading-relaxed pr-3">{opt.text}</span>
               <ArrowRight className={`h-4 w-4 shrink-0 transition-transform ${
-                isSelected ? "text-teal-400 translate-x-1" : "text-slate-600 group-hover:text-slate-400"
+                isSelected ? "text-emerald-800 translate-x-1" : "text-slate-600 group-hover:text-slate-400"
               }`} />
             </button>
           );
@@ -171,11 +171,11 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
       </div>
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-800/60">
+      <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
         <button
           onClick={handlePrev}
           disabled={currentStep === 0}
-          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-0 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 disabled:opacity-0 disabled:cursor-not-allowed transition-opacity cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Kembali
         </button>

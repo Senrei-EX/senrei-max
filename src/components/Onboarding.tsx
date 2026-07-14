@@ -102,11 +102,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center py-10 px-4">
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center py-10 px-4">
       {/* Title Logo Accent */}
       <div className="mb-8 text-center">
-        <h1 className="font-display text-3xl font-black tracking-tight text-white flex items-center gap-2 justify-center">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-400">Senrei</span> Finance
+        <h1 className="font-display text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2 justify-center">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-800 to-emerald-800">Senrei</span> Finance
         </h1>
         <p className="text-xs text-slate-500 font-sans tracking-wide mt-1">
           Tangga Prioritas Finansial • Offline-First PWA
@@ -115,12 +115,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === 1 && (
         /* STEP 1: Basic Identity & Income */
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-fadeIn">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-100 flex items-center gap-2">
-              <User className="h-5 w-5 text-teal-400" /> Profil Finansialmu
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <User className="h-5 w-5 text-emerald-800" /> Profil Finansialmu
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Kenalkan dirimu agar Senrei dapat memetakan rencana keuangan terbaik.
             </p>
           </div>
@@ -128,41 +128,41 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-4">
             {/* Name Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Nama Panggilan</label>
+              <label className="text-xs font-semibold text-slate-600">Nama Panggilan</label>
               <div className="relative">
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Misal: Andi"
-                  className="w-full text-sm rounded-2xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500/40 text-[16px]"
+                  className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
               </div>
             </div>
 
             {/* Income Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400">Penghasilan Bulanan (IDR)</label>
+              <label className="text-xs font-semibold text-slate-600">Penghasilan Bulanan (IDR)</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
                 <input
                   type="number"
                   value={incomeMonthly}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-sm font-mono rounded-2xl bg-slate-950 border border-slate-800 p-3 pl-9 text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 text-[16px]"
+                  className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
               </div>
             </div>
 
             {/* City Selection */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-400 flex items-center gap-1">
+              <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-slate-500" /> Kota Domisili
               </label>
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full text-sm rounded-2xl bg-slate-950 border border-slate-800 p-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer"
+                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
@@ -174,65 +174,65 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </div>
 
             {/* Pengeluaran Tetap Wajib Bulanan (Revisi 4.0) */}
-            <div className="border-t border-slate-800/80 pt-4 mt-2 space-y-3">
+            <div className="border-t border-slate-100 pt-4 mt-2 space-y-3">
               <div>
-                <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider flex items-center gap-1">
+                <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1">
                   <Wallet className="h-3.5 w-3.5" /> Pengeluaran Tetap Wajib (Bulanan)
                 </h3>
-                <p className="text-[10px] text-slate-400 leading-relaxed mt-0.5">
+                <p className="text-[10px] text-slate-600 leading-relaxed mt-0.5">
                   Uang kos, listrik, laundry, dll. akan otomatis memotong alokasi <strong>Kebutuhan (50%)</strong> sebelum menghitung batas belanja harian agar aman!
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 font-medium">Uang Kos / Sewa</span>
+                  <span className="text-[10px] text-slate-600 font-medium">Uang Kos / Sewa</span>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
                     <input
                       type="number"
                       value={fixedRent}
                       onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-950 border border-slate-800 p-2 pl-7 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 font-medium">Uang Listrik / Air</span>
+                  <span className="text-[10px] text-slate-600 font-medium">Uang Listrik / Air</span>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
                     <input
                       type="number"
                       value={fixedElectricity}
                       onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-950 border border-slate-800 p-2 pl-7 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 font-medium">Uang Laundry</span>
+                  <span className="text-[10px] text-slate-600 font-medium">Uang Laundry</span>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
                     <input
                       type="number"
                       value={fixedLaundry}
                       onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-950 border border-slate-800 p-2 pl-7 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 font-medium">Kewajiban Lainnya</span>
+                  <span className="text-[10px] text-slate-600 font-medium">Kewajiban Lainnya</span>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
                     <input
                       type="number"
                       value={fixedOthers}
                       onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-950 border border-slate-800 p-2 pl-7 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                     />
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <button
             onClick={handleNextStep}
             disabled={!name.trim()}
-            className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             Lanjut <ArrowRight className="h-4 w-4" />
           </button>
@@ -252,30 +252,30 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === 2 && (
         /* STEP 2: Marital & Family status */
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-fadeIn">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-100 flex items-center gap-2">
-              <Users className="h-5 w-5 text-teal-400" /> Status Rumah Tangga
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Users className="h-5 w-5 text-emerald-800" /> Status Rumah Tangga
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Tangga dana anak hanya aktif jika kamu sudah berkeluarga & memiliki anak.
             </p>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400">Status Pernikahan</label>
+              <label className="text-xs font-semibold text-slate-600">Status Pernikahan</label>
               <div className="grid grid-cols-1 gap-2.5">
                 <button
                   onClick={() => { setMaritalStatus("single"); setNumChildren(0); }}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "single"
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-950/40 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-700 text-emerald-800"
+                      : "bg-[#FAF8F5]/40 border-slate-200 text-slate-600"
                   }`}
                 >
                   <div>
-                    <span className="font-bold block text-slate-200">Lajang (Single)</span>
+                    <span className="font-bold block text-slate-800">Lajang (Single)</span>
                     <span className="text-[10px] text-slate-500">Fokus utama: Dana darurat diri & investasi mandiri.</span>
                   </div>
                 </button>
@@ -284,12 +284,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => { setMaritalStatus("married"); setNumChildren(0); }}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "married"
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-950/40 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-700 text-emerald-800"
+                      : "bg-[#FAF8F5]/40 border-slate-200 text-slate-600"
                   }`}
                 >
                   <div>
-                    <span className="font-bold block text-slate-200">Menikah (Tanpa Anak)</span>
+                    <span className="font-bold block text-slate-800">Menikah (Tanpa Anak)</span>
                     <span className="text-[10px] text-slate-500">Fokus: Dana darurat bersama & persiapan tempat tinggal.</span>
                   </div>
                 </button>
@@ -298,12 +298,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => setMaritalStatus("married_with_kids")}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "married_with_kids"
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-950/40 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-700 text-emerald-800"
+                      : "bg-[#FAF8F5]/40 border-slate-200 text-slate-600"
                   }`}
                 >
                   <div>
-                    <span className="font-bold block text-slate-200">Menikah & Punya Anak</span>
+                    <span className="font-bold block text-slate-800">Menikah & Punya Anak</span>
                     <span className="text-[10px] text-slate-500">Membuka tangga Dana Masa Depan Anak (Tahap 3).</span>
                   </div>
                 </button>
@@ -312,20 +312,20 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
             {maritalStatus === "married_with_kids" && (
               <div className="space-y-1.5 animate-scaleIn">
-                <label className="text-xs font-semibold text-slate-400">Jumlah Anak</label>
+                <label className="text-xs font-semibold text-slate-600">Jumlah Anak</label>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setNumChildren(Math.max(1, numChildren - 1))}
-                    className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 flex items-center justify-center font-bold text-lg active:scale-90"
+                    className="w-10 h-10 rounded-xl bg-[#FAF8F5] border border-slate-200 text-slate-650 flex items-center justify-center font-bold text-lg active:scale-90"
                   >
                     -
                   </button>
-                  <span className="font-mono text-lg font-bold text-white w-8 text-center">
+                  <span className="font-mono text-lg font-bold text-slate-900 w-8 text-center">
                     {numChildren || 1}
                   </span>
                   <button
                     onClick={() => setNumChildren((numChildren || 1) + 1)}
-                    className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 flex items-center justify-center font-bold text-lg active:scale-90"
+                    className="w-10 h-10 rounded-xl bg-[#FAF8F5] border border-slate-200 text-slate-650 flex items-center justify-center font-bold text-lg active:scale-90"
                   >
                     +
                   </button>
@@ -337,13 +337,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-slate-800 text-slate-400 text-xs font-bold hover:bg-slate-900 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
             >
               Kembali
             </button>
             <button
               onClick={handleNextStep}
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 transition-all cursor-pointer"
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
             >
               Lanjut <ArrowRight className="h-4 w-4" />
             </button>
@@ -365,21 +365,21 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === 4 && (
         /* STEP 4: Review recommended targets & customizable options */
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-fadeIn">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-100 flex items-center gap-2">
-              <Settings className="h-5 w-5 text-teal-400" /> Atur Sasaran Tangga
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Settings className="h-5 w-5 text-emerald-800" /> Atur Sasaran Tangga
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Sesuaikan target dana di tiap anak tangga finansial Anda (otomatis vs kustom manual).
             </p>
           </div>
 
           <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
             {/* 1. Dana Darurat Target */}
-            <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-200">1. Dana Darurat</span>
+                <span className="text-xs font-bold text-slate-800">1. Dana Darurat</span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -388,15 +388,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       setIsEmergencyManual(e.target.checked);
                       if (e.target.checked) setCustomEmergency(defaultTargets.dana_darurat);
                     }}
-                    className="rounded text-teal-500 focus:ring-teal-500/40"
+                    className="rounded text-teal-500 focus:ring-emerald-800/40"
                   />
-                  <span className="text-[10px] text-teal-400 font-semibold font-mono">Set Manual</span>
+                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
                 </label>
               </div>
 
               {!isEmergencyManual ? (
-                <div className="text-xs text-slate-400 font-mono">
-                  Rekomendasi otomatis: <strong className="text-teal-400 font-bold">{formatIDR(defaultTargets.dana_darurat)}</strong>
+                <div className="text-xs text-slate-600 font-mono">
+                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_darurat)}</strong>
                 </div>
               ) : (
                 <div className="relative">
@@ -405,16 +405,16 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="number"
                     value={customEmergency}
                     onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-900 border border-slate-800 p-2 pl-8 text-slate-100"
+                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                   />
                 </div>
               )}
             </div>
 
             {/* 2. Tempat Tinggal Target */}
-            <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-200">2. Tempat Tinggal</span>
+                <span className="text-xs font-bold text-slate-800">2. Tempat Tinggal</span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -423,15 +423,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       setIsHousingManual(e.target.checked);
                       if (e.target.checked) setCustomHousing(defaultTargets.tempat_tinggal);
                     }}
-                    className="rounded text-teal-500 focus:ring-teal-500/40"
+                    className="rounded text-teal-500 focus:ring-emerald-800/40"
                   />
-                  <span className="text-[10px] text-teal-400 font-semibold font-mono">Set Manual</span>
+                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
                 </label>
               </div>
 
               {!isHousingManual ? (
-                <div className="text-xs text-slate-400 font-mono">
-                  Rekomendasi otomatis: <strong className="text-teal-400 font-bold">{formatIDR(defaultTargets.tempat_tinggal)}</strong>
+                <div className="text-xs text-slate-600 font-mono">
+                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.tempat_tinggal)}</strong>
                 </div>
               ) : (
                 <div className="relative">
@@ -440,7 +440,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="number"
                     value={customHousing}
                     onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-900 border border-slate-800 p-2 pl-8 text-slate-100"
+                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                   />
                 </div>
               )}
@@ -448,9 +448,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
             {/* 3. Dana Anak Target */}
             {maritalStatus === "married_with_kids" && (
-              <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-200">3. Dana Pendidikan Anak</span>
+                  <span className="text-xs font-bold text-slate-800">3. Dana Pendidikan Anak</span>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -459,15 +459,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                         setIsChildManual(e.target.checked);
                         if (e.target.checked) setCustomChild(defaultTargets.dana_anak);
                       }}
-                      className="rounded text-teal-500 focus:ring-teal-500/40"
+                      className="rounded text-teal-500 focus:ring-emerald-800/40"
                     />
-                    <span className="text-[10px] text-teal-400 font-semibold font-mono">Set Manual</span>
+                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
                   </label>
                 </div>
 
                 {!isChildManual ? (
-                  <div className="text-xs text-slate-400 font-mono">
-                    Rekomendasi otomatis: <strong className="text-teal-400 font-bold">{formatIDR(defaultTargets.dana_anak)}</strong>
+                  <div className="text-xs text-slate-600 font-mono">
+                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_anak)}</strong>
                   </div>
                 ) : (
                   <div className="relative">
@@ -476,7 +476,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       type="number"
                       value={customChild}
                       onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-900 border border-slate-800 p-2 pl-8 text-slate-100"
+                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
                 )}
@@ -484,9 +484,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             )}
 
             {/* 4. Dana Pensiun Target */}
-            <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-200">4. Dana Pensiun Hari Tua</span>
+                <span className="text-xs font-bold text-slate-800">4. Dana Pensiun Hari Tua</span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -495,15 +495,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       setIsRetirementManual(e.target.checked);
                       if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
                     }}
-                    className="rounded text-teal-500 focus:ring-teal-500/40"
+                    className="rounded text-teal-500 focus:ring-emerald-800/40"
                   />
-                  <span className="text-[10px] text-teal-400 font-semibold font-mono">Set Manual</span>
+                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
                 </label>
               </div>
 
               {!isRetirementManual ? (
-                <div className="text-xs text-slate-400 font-mono">
-                  Rekomendasi otomatis: <strong className="text-teal-400 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
+                <div className="text-xs text-slate-600 font-mono">
+                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
                 </div>
               ) : (
                 <div className="relative">
@@ -512,19 +512,19 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="number"
                     value={customRetirement}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-900 border border-slate-800 p-2 pl-8 text-slate-100"
+                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                   />
                 </div>
               )}
             </div>
           </div>
 
-          <div className="p-3 rounded-2xl bg-teal-950/20 border border-teal-500/20 text-slate-300 space-y-1.5">
-            <span className="text-[10px] uppercase font-black tracking-wider text-teal-400 block">Personalitas Terdeteksi:</span>
-            <p className="text-xs font-bold flex items-center gap-1 text-white">
+          <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-700/20 text-slate-650 space-y-1.5">
+            <span className="text-[10px] uppercase font-black tracking-wider text-emerald-800 block">Personalitas Terdeteksi:</span>
+            <p className="text-xs font-bold flex items-center gap-1 text-slate-900">
               👑 {moneyPersonality} Personality
             </p>
-            <p className="text-[10px] text-slate-400 leading-normal">
+            <p className="text-[10px] text-slate-600 leading-normal">
               {moneyPersonality === "Vigilance" && "Senrei akan menyajikan data dengan nada yang menenangkan dan hati-hati agar Anda merasa aman."}
               {moneyPersonality === "Status" && "Senrei akan memfokuskan dashboard Anda pada peningkatan level kemandirian finansial dan perayaan prestasi."}
               {moneyPersonality === "Avoider" && "Senrei akan menyederhanakan pelacakan harian Anda dengan kuis santai & asisten AI yang tidak mendikte."}
@@ -535,13 +535,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-slate-800 text-slate-400 text-xs font-bold hover:bg-slate-900 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
             >
               Kembali
             </button>
             <button
               onClick={handleNextStep}
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 transition-all cursor-pointer"
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
             >
               Lanjut Personalize <ArrowRight className="h-4 w-4" />
             </button>
@@ -551,12 +551,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === 5 && (
         /* STEP 5: Personalized Accounts & Payment Methods Selection */
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-fadeIn">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-100 flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-teal-400" /> Akun & Cara Bayar
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-emerald-800" /> Akun & Cara Bayar
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Checklist cara bayar & rekening yang biasa Anda pakai. Input manual akan menyesuaikan secara personalized agar Anda tidak terganggu pilihan yang tidak perlu!
             </p>
           </div>
@@ -564,7 +564,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
             {/* 1. Preferred Payment Methods */}
             <div className="space-y-2">
-              <span className="text-xs font-bold text-teal-400 uppercase tracking-wider block">1. Cara Pembayaran Aktif</span>
+              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">1. Cara Pembayaran Aktif</span>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: "Cash", label: "💵 Cash / Tunai" },
@@ -589,12 +589,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       }}
                       className={`p-2 rounded-xl text-left border text-xs transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-teal-500/10 border-teal-500 text-teal-300" 
-                          : "bg-slate-950/40 border-slate-800 text-slate-500 hover:text-slate-300"
+                          ? "bg-emerald-50 border-emerald-700 text-emerald-800" 
+                          : "bg-[#FAF8F5]/40 border-slate-200 text-slate-500 hover:text-slate-650"
                       }`}
                     >
                       <span>{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-700"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-emerald-800 border-teal-400 text-white" : "border-slate-300"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -604,8 +604,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </div>
 
             {/* 2. Preferred Funding Sources */}
-            <div className="space-y-2 pt-2 border-t border-slate-850">
-              <span className="text-xs font-bold text-teal-400 uppercase tracking-wider block">2. Bank & E-Wallet Anda</span>
+            <div className="space-y-2 pt-2 border-t border-slate-200">
+              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">2. Bank & E-Wallet Anda</span>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: "Cash Wallet", label: "💵 Dompet Tunai" },
@@ -640,12 +640,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       }}
                       className={`p-2 rounded-xl text-left border text-[11px] transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-teal-500/10 border-teal-500 text-teal-300" 
-                          : "bg-slate-950/40 border-slate-800 text-slate-500 hover:text-slate-300"
+                          ? "bg-emerald-50 border-emerald-700 text-emerald-800" 
+                          : "bg-[#FAF8F5]/40 border-slate-200 text-slate-500 hover:text-slate-650"
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-700"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-800 border-teal-400 text-white" : "border-slate-300"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -658,16 +658,16 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-slate-800 text-slate-400 text-xs font-bold hover:bg-slate-900 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
             >
               Kembali
             </button>
             <button
               onClick={handleFinish}
               disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
-              Selesai & Masuk Dasbor <Sparkles className="h-4 w-4 fill-slate-950 text-slate-950" />
+              Selesai & Masuk Dasbor <Sparkles className="h-4 w-4 fill-white text-white" />
             </button>
           </div>
         </div>
