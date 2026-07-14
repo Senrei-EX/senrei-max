@@ -51,7 +51,7 @@ export default function App() {
   const [goalsSubTab, setGoalsSubTab] = useState<"target" | "edukasi">("target");
   const [showLimitBreakdown, setShowLimitBreakdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences">("profil");
+  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security">("profil");
   
   // Install PWA Prompt State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -489,6 +489,22 @@ export default function App() {
                 >
                   <Settings className="h-3.5 w-3.5 text-emerald-700" />
                   <span>Setting</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActiveTab("profil");
+                    setProfileSubSection("custom_ai");
+                    setShowUserMenu(false);
+                  }}
+                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                    activeTab === "profil" && profileSubSection === "custom_ai"
+                      ? "bg-emerald-50 text-emerald-800"
+                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>AI Endpoint</span>
                 </button>
 
                 <div className="h-px bg-slate-100 my-1" />

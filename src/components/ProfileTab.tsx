@@ -24,7 +24,7 @@ import {
 interface ProfileTabProps {
   profile: UserProfile;
   onResetApp: () => void;
-  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai";
+  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security";
 }
 
 const ALL_PAYMENT_METHODS = [
@@ -80,7 +80,7 @@ const ALL_FUNDING_SOURCES = [
 ];
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
-  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai">(initialSection as any);
+  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
   // Sync initialSection prop only when it actually changes from the parent
