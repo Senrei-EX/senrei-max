@@ -30,6 +30,7 @@ import {
   Calculator,
   ShieldCheck,
   PiggyBank,
+  ShoppingBag,
   User,
   Settings,
   LayoutGrid,
