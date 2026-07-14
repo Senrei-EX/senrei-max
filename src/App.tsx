@@ -105,24 +105,29 @@ export default function App() {
       currentStateMap[s.id] = s.status;
     });
 
-    // Check if any stage transitioned to "completed" from "active" or "locked"
-    if (Object.keys(previousStagesState).length > 0) {
-      stages.forEach((s) => {
-        const prevStatus = previousStagesState[s.id];
-        if (s.status === "completed" && prevStatus && prevStatus !== "completed") {
-          // Yay! Celebrations!
-          const nextIdx = s.order; // next order matches s.order because index starts at 0, order is 1-indexed
-          const nextStg = stages.find((stg) => stg.order === s.order + 1) || null;
-          
-          setCompletedStage(s);
-          setNextStage(nextStg);
-          setUnlockModalOpen(true);
-        }
-      });
-    }
+    // Check if the states are actually different from the previous state
+    const isDifferent = Object.keys(currentStateMap).some(
+      (key) => currentStateMap[key] !== previousStagesState[key]
+    );
 
-    setPreviousStagesState(currentStateMap);
-  }, [stages]);
+    if (isDifferent) {
+      // Check if any stage transitioned to "completed" from "active" or "locked"
+      if (Object.keys(previousStagesState).length > 0) {
+        stages.forEach((s) => {
+          const prevStatus = previousStagesState[s.id];
+          if (s.status === "completed" && prevStatus && prevStatus !== "completed") {
+            // Yay! Celebrations!
+            const nextStg = stages.find((stg) => stg.order === s.order + 1) || null;
+            
+            setCompletedStage(s);
+            setNextStage(nextStg);
+            setUnlockModalOpen(true);
+          }
+        });
+      }
+      setPreviousStagesState(currentStateMap);
+    }
+  }, [stages, previousStagesState]);
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
