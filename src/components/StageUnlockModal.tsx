@@ -53,7 +53,7 @@ export default function StageUnlockModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
+          className="absolute inset-0 bg-slate-900/40 backdrop-blur-md"
         />
 
         {/* Modal Card */}
@@ -61,15 +61,15 @@ export default function StageUnlockModal({
           initial={{ scale: 0.9, y: 20, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           exit={{ scale: 0.9, y: 20, opacity: 0 }}
-          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-slate-900 border border-teal-500/30 p-6 shadow-2xl z-10"
+          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white border border-slate-200 p-6 shadow-xl z-10 rounded-2xl"
         >
           {/* Confetti decoration */}
-          <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-teal-500 via-slate-900 to-slate-950" />
+          <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-50 via-white to-white" />
 
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 p-1 rounded-full bg-slate-950/40 text-slate-400 hover:text-slate-100 border border-slate-800"
+            className="absolute right-4 top-4 p-1 rounded-full bg-slate-50 text-slate-600 hover:text-slate-655 border border-slate-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -79,25 +79,25 @@ export default function StageUnlockModal({
             <motion.div
               animate={{ rotate: [0, -10, 10, -10, 10, 0] }}
               transition={{ repeat: Infinity, duration: 3, repeatDelay: 1 }}
-              className="p-4 rounded-full bg-teal-500/10 border-2 border-teal-400/30 text-teal-400 mb-4"
+              className="p-4 rounded-full bg-emerald-50 border-2 border-emerald-100 text-emerald-800 mb-4"
             >
-              <Award className="h-10 w-10 fill-teal-500/20" />
+              <Award className="h-10 w-10 fill-emerald-100" />
             </motion.div>
 
-            <h2 className="font-display text-2xl font-black tracking-tight text-white flex items-center gap-1.5">
-              <Sparkles className="h-5 w-5 text-teal-400 animate-spin" />
+            <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
+              <Sparkles className="h-5 w-5 text-emerald-800 animate-spin" />
               Tangga Selesai!
             </h2>
-            <p className="text-xs font-mono text-teal-400 mt-1 uppercase tracking-widest">
+            <p className="text-xs font-mono text-emerald-800 mt-1 uppercase tracking-widest">
               {completedStage.name}
             </p>
           </div>
 
-          <div className="my-5 bg-slate-950/40 p-4 rounded-2xl border border-slate-800/80 text-center">
-            <p className="text-xs text-slate-400 leading-relaxed italic">
+          <div className="my-5 bg-slate-50 p-4 rounded-2xl border border-slate-150 text-center">
+            <p className="text-xs text-slate-600 leading-relaxed italic">
               "{getCongratulationText()}"
             </p>
-            <p className="text-sm font-mono font-bold text-slate-200 mt-2.5">
+            <p className="text-sm font-mono font-bold text-slate-900 font-extrabold mt-2.5">
               Total Terkumpul: {formatIDR(completedStage.currentAmount)}
             </p>
           </div>
@@ -105,39 +105,39 @@ export default function StageUnlockModal({
           {/* Milestone Information / Next Stage */}
           {nextStage ? (
             <div className="space-y-3.5 mb-6">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-450">
                 Tahap Selanjutnya:
               </span>
-              <div className="flex items-center gap-3 bg-slate-800/40 p-3 rounded-2xl border border-slate-700/50">
-                <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center font-bold">
+              <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-150">
+                <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-emerald-800 flex items-center justify-center font-bold">
                   {nextStage.order}
                 </div>
                 <div className="flex-1 text-left min-w-0">
-                  <h4 className="text-sm font-bold text-slate-100 truncate">{nextStage.name}</h4>
-                  <p className="text-[10px] text-slate-400 truncate">Target: {formatIDR(nextStage.targetAmount)}</p>
+                  <h4 className="text-sm font-bold text-slate-800 truncate">{nextStage.name}</h4>
+                  <p className="text-[10px] text-slate-600 truncate">Target: {formatIDR(nextStage.targetAmount)}</p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-teal-400 shrink-0" />
+                <ArrowRight className="h-4 w-4 text-emerald-800 shrink-0" />
               </div>
             </div>
           ) : (
             <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/30 text-center mb-6">
-              <p className="text-xs font-bold text-teal-400">🎉 SELAMAT! MANDIRI FINANSIAL SEJATI 🎉</p>
-              <p className="text-[10px] text-slate-400 mt-1">Kamu telah menyelesaikan seluruh 4 tingkat Tangga Prioritas Keuangan!</p>
+              <p className="text-xs font-bold text-emerald-800">🎉 SELAMAT! MANDIRI FINANSIAL SEJATI 🎉</p>
+              <p className="text-[10px] text-slate-600 mt-1">Kamu telah menyelesaikan seluruh 4 tingkat Tangga Prioritas Keuangan!</p>
             </div>
           )}
 
           {/* Unmeshment Check / Prita Ghozie Guardrail Alert */}
           {completedStage.id === "dana_anak" && (
-            <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30 space-y-2 mb-6 text-left">
-              <h4 className="text-xs font-bold text-amber-400 flex items-center gap-1.5 uppercase tracking-wider">
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 space-y-2 mb-6 text-left">
+              <h4 className="text-xs font-bold text-amber-805 flex items-center gap-1.5 uppercase tracking-wider">
                 <ShieldCheck className="h-4 w-4" /> Financial Unmeshment Guardrail
               </h4>
-              <p className="text-[10px] text-slate-300 leading-relaxed">
+              <p className="text-[10px] text-slate-650 leading-relaxed">
                 <strong>Ingat saran Prita Ghozie:</strong> Masa depan pendidikan anak memang penting, tetapi 
                 <strong> JANGAN mengorbankan dana pensiun hari tuamu sendiri</strong> demi membiayai anak secara berlebihan. 
                 Sebab anak bisa mengajukan beasiswa, sedangkan kamu tidak bisa mengajukan beasiswa untuk masa pensiunmu!
               </p>
-              <p className="text-[9px] text-slate-500 flex items-center gap-1">
+              <p className="text-[9px] text-slate-450 flex items-center gap-1">
                 <Heart className="h-3 w-3 text-rose-500 fill-rose-500" /> Lindungi dirimu agar tidak melahirkan sandwich generation baru.
               </p>
             </div>
@@ -146,7 +146,7 @@ export default function StageUnlockModal({
           {/* Action Button */}
           <button
             onClick={onClose}
-            className="w-full h-11 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-teal-400 transition-colors cursor-pointer"
+            className="w-full h-11 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-teal-400 transition-colors cursor-pointer"
           >
             Lanjut Naik Tangga
           </button>

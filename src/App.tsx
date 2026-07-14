@@ -221,18 +221,18 @@ export default function App() {
   // If PIN lock is enabled and not yet verified in this session, show the PIN Gate screen
   if (profile.pinLockEnabled && profile.pinLockCode && !pinVerified) {
     return (
-      <div className="w-full max-w-md mx-auto h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100 font-sans p-6 shadow-2xl relative border-x border-slate-900 overflow-hidden">
+      <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center text-slate-800 font-sans p-6 shadow-2xl relative border-x border-slate-200 overflow-hidden">
         {/* Glow */}
-        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-teal-500/10 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-emerald-500/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
         <div className="w-full space-y-8 text-center max-w-[280px]">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-16 w-16 bg-teal-500/10 border border-teal-500/20 rounded-3xl flex items-center justify-center shadow-lg shadow-teal-500/5 animate-pulse">
-              <Lock className="h-7 w-7 text-teal-400" />
+            <div className="h-16 w-16 bg-emerald-50 border border-emerald-100 rounded-3xl flex items-center justify-center shadow-sm animate-pulse">
+              <Lock className="h-7 w-7 text-emerald-800" />
             </div>
             <div>
-              <h1 className="text-lg font-black tracking-tight text-white mt-2">Aplikasi Terkunci</h1>
-              <p className="text-xs text-slate-400 mt-1">Masukkan PIN untuk mengakses Senrei Finance</p>
+              <h1 className="text-lg font-black tracking-tight text-slate-900 mt-2">Aplikasi Terkunci</h1>
+              <p className="text-xs text-slate-500 mt-1">Masukkan PIN untuk mengakses Senrei Finance</p>
             </div>
           </div>
 
@@ -244,7 +244,7 @@ export default function App() {
               inputMode="numeric"
               autoFocus
               placeholder="Masukkan PIN"
-              className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-slate-900 border border-slate-800 p-4 text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono shadow-inner"
+              className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-white border border-slate-200 p-4 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
               onChange={(e) => {
                 const val = e.target.value.replace(/[^0-9]/g, "");
                 if (val.length === profile.pinLockCode?.length) {
@@ -258,7 +258,6 @@ export default function App() {
               }}
             />
           </div>
-
           <p className="text-[10px] text-slate-500 leading-normal">
             Data Anda disimpan secara privat di penyimpanan lokal browser Anda.
           </p>

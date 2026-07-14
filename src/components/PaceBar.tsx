@@ -36,24 +36,24 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
     let status: "safe" | "warn" | "over" = "safe";
     let statusText = "Masih Aman";
     let statusDesc = "Pengeluaran seimbang dengan waktu berjalan.";
-    let icon = <CheckCircle2 className="h-4 w-4 text-emerald-400" />;
-    let colorClass = "bg-emerald-500";
-    let textClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+    let icon = <CheckCircle2 className="h-4 w-4 text-emerald-700" />;
+    let colorClass = "bg-emerald-800";
+    let textClass = "text-emerald-700 bg-emerald-50 border-emerald-100 text-emerald-800";
 
     if (spent > allocated) {
       status = "over";
       statusText = "Kelebihan";
       statusDesc = "Anggaran terlampaui! Kurangi belanja kategori ini.";
-      icon = <AlertOctagon className="h-4 w-4 text-rose-400" />;
-      colorClass = "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]";
-      textClass = "text-rose-400 bg-rose-500/10 border-rose-500/20";
+      icon = <AlertOctagon className="h-4 w-4 text-rose-600" />;
+      colorClass = "bg-rose-600";
+      textClass = "text-rose-600 bg-rose-50 border-rose-100 text-rose-700";
     } else if (spent > expectedPace) {
       status = "warn";
       statusText = "Perlu Direm";
       statusDesc = "Pengeluaran lebih cepat dari sisa hari siklus.";
-      icon = <AlertTriangle className="h-4 w-4 text-amber-400" />;
-      colorClass = "bg-amber-500";
-      textClass = "text-amber-400 bg-amber-500/10 border-amber-500/20";
+      icon = <AlertTriangle className="h-4 w-4 text-amber-700" />;
+      colorClass = "bg-amber-600";
+      textClass = "text-amber-700 bg-amber-50 border-amber-100 text-amber-800";
     }
 
     const percentage = allocated > 0 ? Math.min(Math.round((spent / allocated) * 100), 100) : 0;
@@ -70,23 +70,23 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
     : 0;
 
   return (
-    <div className="flex flex-col gap-5 p-5 bg-slate-900/40 rounded-3xl border border-slate-800/80 backdrop-blur-md">
+    <div className="flex flex-col gap-5 p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
       <div>
-        <h3 className="font-display text-lg font-bold text-slate-100 tracking-tight">
+        <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight">
           Alokasi & Kecepatan Harian
         </h3>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <p className="text-xs text-slate-550 mt-0.5">
           Pace tracking pengeluaran bulan ini agar tabungan tetap aman
         </p>
       </div>
 
       <div className="flex flex-col gap-4">
         {/* Kategori 1: Kebutuhan */}
-        <div className="bg-slate-950/20 p-3.5 rounded-2xl border border-slate-800/40">
+        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-100">Kebutuhan (50%)</h4>
-              <p className="text-[10px] text-slate-400">Belanja wajib, makan rutin, tagihan, bensin</p>
+              <h4 className="text-sm font-semibold text-slate-900">Kebutuhan (50%)</h4>
+              <p className="text-[10px] text-slate-550">Belanja wajib, makan rutin, tagihan, bensin</p>
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${kPace.textClass}`}>
               {kPace.icon}
@@ -95,11 +95,11 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-300 font-semibold">{formatIDR(categories.kebutuhan.spent)}</span>
+            <span className="text-slate-700 font-semibold">{formatIDR(categories.kebutuhan.spent)}</span>
             <span className="text-slate-500">dari {formatIDR(categories.kebutuhan.allocated)} ({kPace.percentage}%)</span>
           </div>
 
-          <div className="relative w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800/50">
+          <div className="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
             {/* Draw a subtle indicator line for the expected cycle day pace */}
             <div 
               style={{ left: `${(cycleDay / cycleLength) * 100}%` }} 
@@ -117,11 +117,11 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
         </div>
 
         {/* Kategori 2: Keinginan */}
-        <div className="bg-slate-950/20 p-3.5 rounded-2xl border border-slate-800/40">
+        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-100">Keinginan (30%)</h4>
-              <p className="text-[10px] text-slate-400">Gaya hidup, ngopi, jajan, nonton bioskop, jajan</p>
+              <h4 className="text-sm font-semibold text-slate-900">Keinginan (30%)</h4>
+              <p className="text-[10px] text-slate-550">Gaya hidup, ngopi, jajan, nonton bioskop, jajan</p>
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${wPace.textClass}`}>
               {wPace.icon}
@@ -130,11 +130,11 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-300 font-semibold">{formatIDR(categories.keinginan.spent)}</span>
+            <span className="text-slate-700 font-semibold">{formatIDR(categories.keinginan.spent)}</span>
             <span className="text-slate-500">dari {formatIDR(categories.keinginan.allocated)} ({wPace.percentage}%)</span>
           </div>
 
-          <div className="relative w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800/50">
+          <div className="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
             <div 
               style={{ left: `${(cycleDay / cycleLength) * 100}%` }} 
               className="absolute top-0 bottom-0 w-0.5 bg-slate-600/80 z-10"
@@ -151,38 +151,38 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
         </div>
 
         {/* Kategori 3: Tabungan Aktif (Terikat ke Tangga Prioritas Aktif) */}
-        <div className="bg-teal-950/10 p-3.5 rounded-2xl border border-teal-500/15">
+        <div className="bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-150">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h4 className="text-sm font-bold text-teal-300 flex items-center gap-1">
+              <h4 className="text-sm font-bold text-emerald-800 flex items-center gap-1">
                 Tabungan Aktif (20%)
               </h4>
-              <p className="text-[10px] text-slate-400">
-                Disalurkan langsung ke: <strong className="text-teal-400 font-medium">{categories.tabungan.activeStageName}</strong>
+              <p className="text-[10px] text-slate-550">
+                Disalurkan langsung ke: <strong className="text-emerald-800 font-medium">{categories.tabungan.activeStageName}</strong>
               </p>
             </div>
-            <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/20 shrink-0">
+            <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-emerald-800 border border-teal-500/20 shrink-0">
               <TrendingDown className="h-3 w-3 rotate-180" /> Prioritas
             </div>
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-teal-300 font-bold">{formatIDR(categories.tabungan.spent)}</span>
+            <span className="text-emerald-800 font-bold">{formatIDR(categories.tabungan.spent)}</span>
             <span className="text-slate-500">Target Alokasi: {formatIDR(categories.tabungan.allocated)}</span>
           </div>
 
-          <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800/50">
+          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-teal-500 to-cyan-400 shadow-[0_0_6px_rgba(20,184,166,0.3)]"
+              className="h-full rounded-full bg-emerald-800"
               initial={{ width: 0 }}
               animate={{ width: `${sPercentage}%` }}
               transition={{ duration: 0.8 }}
             />
           </div>
-          <div className="flex justify-between items-center mt-1.5 text-[9px] text-slate-400">
-            <span>Progress alokasi tabungan bulan ini: <strong className="text-teal-300 font-mono font-bold">{sPercentage}%</strong></span>
+          <div className="flex justify-between items-center mt-1.5 text-[9px] text-slate-550">
+            <span>Progress alokasi tabungan bulan ini: <strong className="text-emerald-800 font-mono font-bold">{sPercentage}%</strong></span>
             {sPercentage >= 100 ? (
-              <span className="text-emerald-400 font-bold">🎯 Target Bulanan Tercapai!</span>
+              <span className="text-emerald-700 font-bold">🎯 Target Bulanan Tercapai!</span>
             ) : (
               <span>Rekomendasi sisihkan {formatIDR(Math.max(categories.tabungan.allocated - categories.tabungan.spent, 0))} lagi</span>
             )}

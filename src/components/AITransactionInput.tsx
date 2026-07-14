@@ -191,7 +191,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
       {!parsedResult ? (
         <form onSubmit={handleParse} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-[11px] uppercase font-extrabold tracking-widest text-[#bef264] block font-mono">
+            <label className="text-[11px] uppercase font-extrabold tracking-widest text-emerald-800 block font-mono">
               Tulis pengeluaranmu disini:
             </label>
             <textarea
@@ -199,7 +199,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Contoh: kopi susu 25ribu pakai qris, atau beli bensin 30rb cash"
-              className="w-full text-sm rounded-2xl bg-slate-950/80 border border-slate-800/80 p-3.5 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#bef264]/30 focus:border-[#bef264]/30 resize-none font-sans text-[16px]"
+              className="w-full text-sm rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-slate-900 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#065f46]/30 focus:border-[#065f46]/30 resize-none font-sans text-[16px]"
               disabled={isLoading}
             />
           </div>
@@ -209,7 +209,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
           <button
             type="submit"
             disabled={isLoading || !inputText.trim()}
-            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-[#bef264] text-slate-950 font-black text-xs uppercase tracking-wider hover:bg-[#bef264]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-[#065f46] text-white font-black text-xs uppercase tracking-wider hover:bg-[#065f46]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             {isLoading ? (
               <>
@@ -218,7 +218,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 fill-slate-950 text-slate-950" />
+                <Sparkles className="h-4 w-4 fill-white text-white" />
                 Proses dengan AI
               </>
             )}
@@ -226,9 +226,9 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
         </form>
       ) : (
         /* Review Parsed Result form */
-        <div className="space-y-4 bg-slate-950/40 p-4 rounded-2xl border border-teal-500/10 animate-scaleIn">
+        <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm animate-scaleIn">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-teal-400 flex items-center gap-1 bg-teal-500/10 px-2 py-0.5 rounded-md border border-teal-500/20">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-850 flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
               <CheckCircle2 className="h-3 w-3" /> Hasil Uraian AI
             </span>
             {parsedResult.isFallback && (
@@ -241,32 +241,32 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
           <div className="grid grid-cols-2 gap-3.5">
             {/* Description */}
             <div className="col-span-2">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Deskripsi</label>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Deskripsi</label>
               <input
                 type="text"
                 value={parsedResult.description}
                 onChange={(e) => setParsedResult({ ...parsedResult, description: e.target.value })}
-                className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
               />
             </div>
 
             {/* Amount */}
             <div>
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nominal</label>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Nominal</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 font-bold">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-505 font-bold">Rp</span>
                 <input
                   type="number"
                   value={parsedResult.amount}
                   onChange={(e) => setParsedResult({ ...parsedResult, amount: parseInt(e.target.value, 10) || 0 })}
-                  className="w-full text-xs font-mono rounded-xl bg-slate-900 border border-slate-800 p-2.5 pl-8 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-xs font-mono rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 pl-8 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
                 />
               </div>
             </div>
 
             {/* Category */}
             <div>
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kategori</label>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Kategori</label>
               <select
                 value={parsedResult.category}
                 onChange={(e) => {
@@ -278,7 +278,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                     stageLink: cat === TransactionCategory.Tabungan ? activeStageId : undefined
                   });
                 }}
-                className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
               >
                 <option value={TransactionCategory.Kebutuhan}>Kebutuhan</option>
                 <option value={TransactionCategory.Keinginan}>Keinginan</option>
@@ -288,11 +288,11 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
 
             {/* Payment Method */}
             <div>
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Metode Bayar</label>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Metode Bayar</label>
               <select
                 value={parsedResult.paymentMethod}
                 onChange={(e) => setParsedResult({ ...parsedResult, paymentMethod: e.target.value as PaymentMethod })}
-                className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
               >
                 {Object.values(PaymentMethod).map((method) => (
                   <option key={method} value={method}>{method}</option>
@@ -304,7 +304,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
             {parsedResult.category === TransactionCategory.Tabungan && (
               <>
                 <div>
-                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Target Tangga</label>
+                  <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Target Tangga</label>
                   <select
                     value={parsedResult.stageLink || ""}
                     onChange={(e) => {
@@ -317,7 +317,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                         investmentType: nextLink === "dana_darurat" ? undefined : parsedResult.investmentType,
                       });
                     }}
-                    className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                    className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40 cursor-pointer"
                   >
                     <option value="dana_darurat">Dana Darurat (1)</option>
                     <option value="tempat_tinggal">Tempat Tinggal (2)</option>
@@ -328,9 +328,9 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
 
                 {/* Subcategory choice: Cash vs Investasi */}
                 <div>
-                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
+                  <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
                   {parsedResult.stageLink === "dana_darurat" ? (
-                    <div className="w-full text-xs rounded-xl bg-slate-900/60 border border-slate-800 p-2.5 text-slate-400 select-none font-medium">
+                    <div className="w-full text-xs rounded-xl bg-slate-900/60 border border-slate-800 p-2.5 text-slate-600 select-none font-medium">
                       Cash Likuid 🏦
                     </div>
                   ) : (
@@ -344,7 +344,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                           investmentType: subCat === "investasi" ? (parsedResult.investmentType || "reksadana") : undefined
                         });
                       }}
-                      className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                      className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40 cursor-pointer"
                     >
                       <option value="cash">Tabungan Cash</option>
                       <option value="investasi">Investasi / Portofolio</option>
@@ -359,7 +359,7 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                     <select
                       value={parsedResult.investmentType || "reksadana"}
                       onChange={(e) => setParsedResult({ ...parsedResult, investmentType: e.target.value as any })}
-                      className="w-full text-xs rounded-xl bg-slate-900 border border-cyan-800/30 p-2.5 text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                      className="w-full text-xs rounded-xl bg-slate-900 border border-cyan-800/30 p-2.5 text-cyan-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
                     >
                       <option value="reksadana">Reksa Dana</option>
                       <option value="saham">Saham</option>
@@ -374,21 +374,21 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
 
           {/* Warning if leapfrogging the staircase logic */}
           {parsedResult.category === TransactionCategory.Tabungan && parsedResult.stageLink !== activeStageId && (
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300">
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-805">
               ⚠️ Kamu memilih menabung untuk tahap locked. Sistem memperbolehkan, tapi disarankan fokus menyelesaikan tahap aktif terlebih dahulu ({activeStageId.replace("_", " ")}).
             </div>
           )}
 
           {/* AI Deep Semantics Breakdown Visualizer (Revisi 4.0) */}
           {parsedResult.aiDetails && (
-            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5 animate-scaleIn text-xs">
-              <div className="flex items-center justify-between border-b border-slate-900 pb-2">
-                <div className="flex items-center gap-1.5 text-teal-400 font-bold">
+            <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-3.5 animate-scaleIn text-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div className="flex items-center gap-1.5 text-emerald-855 font-bold">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Analisis Struktur Kalimat AI</span>
                 </div>
                 {parsedResult.aiDetails.merchantCategory && (
-                  <span className="px-2 py-0.5 rounded-full bg-teal-500/10 border border-teal-500/20 text-[9px] text-teal-400 font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-[9px] text-emerald-855 font-bold">
                     {parsedResult.aiDetails.merchantCategory}
                   </span>
                 )}
@@ -396,25 +396,25 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
 
               {/* Grid 1: Basic Structure */}
               <div className="space-y-1">
-                <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">Struktur Dasar</span>
+                <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider mb-1">Struktur Dasar</span>
                 <div className="grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                    <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Kegiatan</span>
-                    <span className="font-semibold text-teal-300 flex items-center gap-1 mt-0.5">
-                      <Info className="h-3 w-3 text-teal-400 shrink-0" />
+                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                    <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Kegiatan</span>
+                    <span className="font-semibold text-emerald-800 flex items-center gap-1 mt-0.5">
+                      <Info className="h-3 w-3 text-emerald-855 shrink-0" />
                       {parsedResult.aiDetails.activity || "-"}
                     </span>
                   </div>
-                  <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                    <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Objek / Menu</span>
-                    <span className="font-semibold text-slate-200 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.item || undefined}>
-                      <ShoppingBag className="h-3 w-3 text-slate-400 shrink-0" />
+                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                    <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Objek / Menu</span>
+                    <span className="font-semibold text-slate-800 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.item || undefined}>
+                      <ShoppingBag className="h-3 w-3 text-slate-600 shrink-0" />
                       {parsedResult.aiDetails.item || "-"}
                     </span>
                   </div>
-                  <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                    <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Lokasi / Toko</span>
-                    <span className="font-semibold text-cyan-300 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.location || undefined}>
+                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                    <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Lokasi / Toko</span>
+                    <span className="font-semibold text-cyan-800 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.location || undefined}>
                       <MapPin className="h-3 w-3 text-cyan-400 shrink-0" />
                       {parsedResult.aiDetails.location || "Umum"}
                     </span>
@@ -425,12 +425,12 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               {/* Grid 2: Semantic Dimensions */}
               {(parsedResult.aiDetails.paymentMethodDetail || parsedResult.aiDetails.fundingSource || parsedResult.aiDetails.merchantChannel) && (
                 <div className="space-y-1 pt-1 border-t border-slate-900/60">
-                  <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">Dimensi Aliran Keuangan</span>
+                  <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider mb-1">Dimensi Aliran Keuangan</span>
                   <div className="grid grid-cols-3 gap-2 text-[11px]">
                     {parsedResult.aiDetails.paymentMethodDetail && (
-                      <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                        <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Cara Bayar</span>
-                        <span className="font-semibold text-amber-300 flex items-center gap-1 mt-0.5 truncate">
+                      <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                        <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Cara Bayar</span>
+                        <span className="font-semibold text-amber-800 flex items-center gap-1 mt-0.5 truncate">
                           <CreditCard className="h-3 w-3 text-amber-400 shrink-0" />
                           {(() => {
                             const m = parsedResult.aiDetails.paymentMethodDetail;
@@ -452,18 +452,18 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                       </div>
                     )}
                     {parsedResult.aiDetails.fundingSource && (
-                      <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                        <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Sumber Dana</span>
-                        <span className="font-semibold text-emerald-300 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.fundingSource}>
+                      <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                        <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Sumber Dana</span>
+                        <span className="font-semibold text-emerald-800 flex items-center gap-1 mt-0.5 truncate" title={parsedResult.aiDetails.fundingSource}>
                           <Wallet className="h-3 w-3 text-emerald-400 shrink-0" />
                           {parsedResult.aiDetails.fundingSource}
                         </span>
                       </div>
                     )}
                     {parsedResult.aiDetails.merchantChannel && (
-                      <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/50">
-                        <span className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider">Channel Toko</span>
-                        <span className="font-semibold text-fuchsia-300 flex items-center gap-1 mt-0.5 truncate">
+                      <div className="bg-slate-50 p-2 rounded-xl border border-slate-150">
+                        <span className="block text-[9px] text-slate-600 font-bold uppercase tracking-wider">Channel Toko</span>
+                        <span className="font-semibold text-fuchsia-800 flex items-center gap-1 mt-0.5 truncate">
                           <Store className="h-3 w-3 text-fuchsia-400 shrink-0" />
                           {(() => {
                             const c = parsedResult.aiDetails.merchantChannel;
@@ -481,10 +481,10 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               )}
 
               {parsedResult.aiDetails.explanation && (
-                <div className="p-2.5 rounded-xl bg-slate-900/40 border border-slate-800/30 text-[10px] leading-relaxed text-slate-400 flex gap-2">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 text-[10px] leading-relaxed text-slate-600 flex gap-2">
                   <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-slate-300 block mb-0.5">Alasan Kategori:</span>
+                    <span className="font-bold text-slate-700 block mb-0.5">Alasan Kategori:</span>
                     {parsedResult.aiDetails.explanation}
                   </div>
                 </div>
@@ -495,13 +495,13 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
           <div className="flex gap-2.5">
             <button
               onClick={handleReset}
-              className="flex-1 h-9 rounded-xl border border-slate-700 hover:bg-slate-900/60 text-xs text-slate-300 font-medium flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-1 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs text-slate-700 font-medium flex items-center justify-center gap-1 cursor-pointer"
             >
               <RefreshCw className="h-3 w-3" /> Ulangi
             </button>
             <button
               onClick={handleConfirm}
-              className="flex-[2] h-9 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400 flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-[2] h-9 rounded-xl bg-emerald-800 text-white font-bold text-xs hover:bg-emerald-700 flex items-center justify-center gap-1 cursor-pointer"
             >
               Simpan Transaksi
             </button>
