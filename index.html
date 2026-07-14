@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FAF8F5" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Senrei Finance — Tangga Prioritas</title>
@@ -11,6 +12,24 @@
     <link rel="shortcut icon" href="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=128&h=128&fit=crop&q=80" />
   </head>
   <body class="bg-[#FAF8F5] text-slate-800 selection:bg-emerald-100 selection:text-emerald-950 antialiased">
+    <div id="error-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#FAF8F5; color:#e11d48; padding:24px; z-index:999999; font-family:monospace; overflow:auto; box-sizing:border-box;">
+      <h3 style="margin-top:0; font-size:18px; font-weight:bold; border-bottom:2px solid #fecdd3; padding-bottom:8px;">Fatal Startup Error</h3>
+      <pre id="error-log" style="white-space:pre-wrap; word-break:break-all; font-size:12px; line-height:1.5; background:#fff; border:1px solid #fecdd3; padding:16px; border-radius:12px; color:#9f1239; box-shadow:inset 0 1px 2px rgba(0,0,0,0.05);"></pre>
+      <div style="margin-top:20px; display:flex; gap:12px;">
+        <button onclick="location.reload();" style="flex:1; padding:10px 16px; background:#e2e8f0; color:#475569; border:none; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">Muat Ulang</button>
+        <button onclick="if(confirm('Hapus seluruh database lokal dan reset?')){localStorage.clear(); indexedDB.deleteDatabase('SenreiFinanceDB'); location.reload();}" style="flex:1; padding:10px 16px; background:#e11d48; color:white; border:none; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">Reset Total</button>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('error', function(e) {
+        document.getElementById('error-overlay').style.display = 'block';
+        document.getElementById('error-log').textContent += '\n' + e.message + ' at ' + e.filename + ':' + e.lineno + ':' + e.colno + '\n' + (e.error ? e.error.stack : '');
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        document.getElementById('error-overlay').style.display = 'block';
+        document.getElementById('error-log').textContent += '\nUnhandled Promise Rejection: ' + e.reason + (e.reason && e.reason.stack ? '\n' + e.reason.stack : '');
+      });
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
