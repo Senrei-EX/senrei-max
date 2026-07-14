@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
 import { 
@@ -81,11 +81,13 @@ const ALL_FUNDING_SOURCES = [
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
   const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai">(initialSection as any);
+  const prevInitialSectionRef = useRef(initialSection);
 
-  // Sync initialSection prop
+  // Sync initialSection prop only when it actually changes from the parent
   useEffect(() => {
-    if (initialSection) {
+    if (initialSection && prevInitialSectionRef.current !== initialSection) {
       setActiveSection(initialSection as any);
+      prevInitialSectionRef.current = initialSection;
     }
   }, [initialSection]);
 
