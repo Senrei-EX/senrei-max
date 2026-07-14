@@ -7,11 +7,10 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Custom global styles for mobile-first PWA look and feel */
 html, body {
   font-family: var(--font-sans);
-  background-color: #0f172a; /* Slate 900 by default for an eye-safe dark theme or soft light theme depending on selection, but let's go with a premium high-contrast warm light/dark look. Let's make it beautiful. */
-  color: #f8fafc; /* Slate 50 */
+  background-color: #FAF8F5;
+  color: #1e293b;
   overflow-x: hidden;
   height: 100%;
 }

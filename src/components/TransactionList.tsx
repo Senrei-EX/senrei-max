@@ -105,26 +105,26 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const sortedTxs = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
-    <div className="p-5 bg-slate-900/40 rounded-3xl border border-slate-800/80 backdrop-blur-md relative">
+    <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-display text-lg font-bold text-slate-100 tracking-tight flex items-center gap-1.5">
+          <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
             Riwayat Transaksi
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Daftar pengeluaran dan tabungan yang telah tercatat
           </p>
         </div>
-        <span className="text-[10px] uppercase font-bold tracking-wider font-mono text-slate-500 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
+        <span className="text-[10px] uppercase font-bold tracking-wider font-mono text-slate-650 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
           Total: {sortedTxs.length}
         </span>
       </div>
 
       {sortedTxs.length === 0 ? (
-        <div className="text-center py-8 bg-slate-950/20 rounded-2xl border border-slate-800/40 border-dashed">
-          <Calendar className="h-8 w-8 text-slate-600 mx-auto mb-2.5" />
-          <p className="text-xs text-slate-400">Belum ada transaksi tercatat bulan ini.</p>
-          <p className="text-[10px] text-slate-600 mt-0.5 font-sans">
+        <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
+          <Calendar className="h-8 w-8 text-slate-400 mx-auto mb-2.5" />
+          <p className="text-xs text-slate-550">Belum ada transaksi tercatat bulan ini.</p>
+          <p className="text-[10px] text-slate-500 mt-0.5 font-sans">
             Gunakan input AI di atas atau formulir manual untuk memulai.
           </p>
         </div>
@@ -137,16 +137,16 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
             return (
               <div
                 key={tx.id || Math.random()}
-                className="flex items-center justify-between p-3 rounded-2xl bg-slate-950/20 border border-slate-800/60 hover:bg-slate-950/40 transition-colors"
+                className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-150 hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {/* Category icon */}
-                  <div className={`p-2.5 rounded-xl shrink-0 ${
+                  <div className={`p-2.5 rounded-xl shrink-0 border ${
                     tx.category === TransactionCategory.Kebutuhan
-                      ? "bg-amber-500/10 text-amber-400"
+                      ? "bg-amber-50 text-amber-805 border-amber-100"
                       : tx.category === TransactionCategory.Keinginan
-                      ? "bg-rose-500/10 text-rose-400"
-                      : "bg-teal-500/10 text-teal-400"
+                      ? "bg-rose-50 text-rose-800 border-rose-100"
+                      : "bg-emerald-50 text-emerald-805 border-emerald-100"
                   }`}>
                     {tx.category === TransactionCategory.Kebutuhan ? (
                       <Wallet className="h-4 w-4" />
@@ -158,24 +158,24 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-100 truncate">{tx.description}</p>
+                    <p className="text-xs font-bold text-slate-800 truncate">{tx.description}</p>
                     {tx.aiDetails && (
-                      <div className="flex flex-wrap items-center gap-1 mt-1 text-[8.5px] text-slate-400 font-sans">
-                        <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-teal-400 font-bold tracking-tight uppercase">
+                      <div className="flex flex-wrap items-center gap-1 mt-1 text-[8.5px] text-slate-500 font-sans">
+                        <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-800 font-bold tracking-tight uppercase">
                           {tx.aiDetails.activity}
                         </span>
                         {tx.aiDetails.item && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-slate-300 font-medium truncate max-w-[110px]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-slate-650 font-medium truncate max-w-[110px]">
                             {tx.aiDetails.item}
                           </span>
                         )}
                         {tx.aiDetails.location && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-cyan-400 font-medium truncate max-w-[100px]" title={tx.aiDetails.location}>
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-cyan-700 font-medium truncate max-w-[100px]" title={tx.aiDetails.location}>
                             📍 {tx.aiDetails.location}
                           </span>
                         )}
                         {tx.aiDetails.paymentMethodDetail && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-amber-400 font-bold tracking-tight">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-amber-700 font-bold tracking-tight">
                             {(() => {
                               const m = tx.aiDetails.paymentMethodDetail;
                               if (m === "Cash") return "💵 Cash";
@@ -195,29 +195,29 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           </span>
                         )}
                         {tx.aiDetails.fundingSource && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-emerald-400 font-medium truncate max-w-[100px]" title={tx.aiDetails.fundingSource}>
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-700 font-medium truncate max-w-[100px]" title={tx.aiDetails.fundingSource}>
                             💼 {tx.aiDetails.fundingSource}
                           </span>
                         )}
                         {tx.aiDetails.merchantChannel && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-800/80 text-fuchsia-400 font-medium">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-fuchsia-700 font-medium">
                             {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Market" : "🔁 Subs"}
                           </span>
                         )}
                       </div>
                     )}
                     <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-[9px] text-slate-500 uppercase font-mono tracking-wider">
+                      <span className="text-[9px] text-slate-450 uppercase font-mono tracking-wider">
                         {tx.paymentMethod}
                       </span>
-                      <span className="text-slate-700 text-[10px]">•</span>
-                      <span className="text-[9px] text-slate-400 font-mono">
+                      <span className="text-slate-300 text-[10px]">•</span>
+                      <span className="text-[9px] text-slate-500 font-mono">
                         {formatDate(tx.timestamp)}
                       </span>
                       {isTabungan && tx.stageLink && (
                         <>
-                          <span className="text-slate-700 text-[10px]">•</span>
-                          <span className="text-[9px] text-teal-400 font-semibold uppercase tracking-wider bg-teal-500/5 px-1.5 py-0.2 rounded border border-teal-500/10 truncate max-w-[90px]">
+                          <span className="text-slate-300 text-[10px]">•</span>
+                          <span className="text-[9px] text-emerald-800 font-semibold uppercase tracking-wider bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-100 truncate max-w-[90px]">
                             {tx.stageLink.replace("_", " ")}
                           </span>
                         </>
@@ -228,7 +228,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
                 <div className="flex items-center gap-1 shrink-0">
                   <span className={`text-xs font-mono font-bold mr-1.5 ${
-                    isTabungan ? "text-teal-400" : "text-rose-400"
+                    isTabungan ? "text-emerald-750" : "text-rose-600"
                   }`}>
                     {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
                   </span>
@@ -236,7 +236,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     <>
                       <button
                         onClick={() => handleStartEdit(tx)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-400 hover:bg-teal-500/10 transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-800 hover:bg-emerald-50 transition-all cursor-pointer"
                         title="Edit Transaksi"
                         id={`edit-tx-btn-${tx.id}`}
                       >
@@ -244,7 +244,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       </button>
                       <button
                         onClick={() => onDeleteTransaction(tx.id!)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
                         title="Hapus Transaksi"
                         id={`delete-tx-btn-${tx.id}`}
                       >
@@ -261,15 +261,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
       {/* EDIT MODAL DIALOG */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-sm bg-slate-900 border border-slate-800/85 rounded-3xl p-5 space-y-4 shadow-2xl relative animate-scaleIn">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <h3 className="text-xs font-mono font-bold text-teal-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Pencil className="h-4 w-4 text-teal-400" /> Edit Catatan Transaksi
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-xs font-mono font-bold text-emerald-850 uppercase tracking-widest flex items-center gap-1.5">
+                <Pencil className="h-4 w-4 text-emerald-855" /> Edit Catatan Transaksi
               </h3>
               <button
                 onClick={() => setEditingTx(null)}
-                className="p-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -278,36 +278,36 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
             <div className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1">
               {/* Description */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Deskripsi</label>
+                <label className="text-[10px] text-slate-550 font-bold uppercase tracking-wider">Deskripsi</label>
                 <input
                   type="text"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 />
               </div>
 
               {/* Amount */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Jumlah (IDR)</label>
+                <label className="text-[10px] text-slate-555 font-bold uppercase tracking-wider">Jumlah (IDR)</label>
                 <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500 font-mono">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-450 font-mono">Rp</span>
                   <input
                     type="number"
                     value={editAmount}
                     onChange={(e) => setEditAmount(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-semibold"
+                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
                   />
                 </div>
               </div>
 
               {/* Category */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Kategori</label>
+                <label className="text-[10px] text-slate-550 font-bold uppercase tracking-wider">Kategori</label>
                 <select
                   value={editCategory}
                   onChange={(e) => setEditCategory(e.target.value as TransactionCategory)}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 >
                   <option value={TransactionCategory.Kebutuhan}>Kebutuhan (50%)</option>
                   <option value={TransactionCategory.Keinginan}>Keinginan (30%)</option>
@@ -317,13 +317,13 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Conditional Saving link if Tabungan selected */}
               {editCategory === TransactionCategory.Tabungan && (
-                <div className="p-3 bg-slate-950/60 rounded-2xl border border-slate-850 space-y-3 animate-slideDown">
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-slideDown">
                   <div className="space-y-1">
-                    <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Hubungkan ke Tahap Tangga</label>
+                    <label className="text-[9px] text-slate-555 font-bold uppercase tracking-wider">Hubungkan ke Tahap Tangga</label>
                     <select
                       value={editStageLink}
                       onChange={(e) => setEditStageLink(e.target.value)}
-                      className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                      className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                     >
                       <option value="dana_darurat">Tahap 1: Dana Darurat</option>
                       <option value="tempat_tinggal">Tahap 2: Tempat Tinggal</option>
@@ -334,17 +334,17 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
                   {/* Funding Type selector (Only if not Emergency Fund) */}
                   {editStageLink === "dana_darurat" ? (
-                    <div className="flex items-start gap-1.5 text-[9px] text-amber-400 bg-amber-500/5 p-2 rounded-lg border border-amber-500/10">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-start gap-1.5 text-[9px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
                       <span>Aturan Senrei: Dana Darurat WAJIB berupa cash likuid (tidak boleh investasi).</span>
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Instrumen Menabung</label>
+                      <label className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Instrumen Menabung</label>
                       <select
                         value={editSubCategory}
                         onChange={(e) => setEditSubCategory(e.target.value as any)}
-                        className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                       >
                         <option value="cash">Tabungan Cash / Saldo Bank</option>
                         <option value="investasi">Portofolio Investasi (Saham/Emas/Reksadana/dst)</option>
@@ -355,11 +355,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   {/* Investment Type Selector if Instrument is Investasi */}
                   {editStageLink !== "dana_darurat" && editSubCategory === "investasi" && (
                     <div className="space-y-1 animate-slideDown">
-                      <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Jenis Instrumen</label>
+                      <label className="text-[9px] text-slate-550 font-bold uppercase tracking-wider">Jenis Instrumen</label>
                       <select
                         value={editInvestmentType || "reksadana"}
                         onChange={(e) => setEditInvestmentType(e.target.value as any)}
-                        className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                       >
                         <option value="reksadana">📈 Reksadana / Pasar Uang</option>
                         <option value="saham">📊 Saham / Sekuritas</option>
@@ -373,11 +373,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Payment Method */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Cara Bayar</label>
+                <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Cara Bayar</label>
                 <select
                   value={editPaymentMethod}
                   onChange={(e) => setEditPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 >
                   <option value={PaymentMethod.QRIS}>📱 QRIS Scan</option>
                   <option value={PaymentMethod.EWallet}>📲 E-Wallet</option>
@@ -390,12 +390,12 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Transaction Date */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Tanggal & Waktu</label>
+                <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Tanggal & Waktu</label>
                 <input
                   type="datetime-local"
                   value={editDate}
                   onChange={(e) => setEditDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium cursor-pointer"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium cursor-pointer"
                 />
               </div>
             </div>
@@ -405,14 +405,14 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}
-                className="flex-1 h-10 rounded-xl bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-850 font-bold text-xs transition-all cursor-pointer"
+                className="flex-1 h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-150 border border-slate-200 font-bold text-xs transition-all cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleSaveEdit}
-                className="flex-1 h-10 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 h-10 rounded-xl bg-emerald-800 text-white font-bold text-xs hover:bg-emerald-700 transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="h-4 w-4" /> Simpan ✓
               </button>

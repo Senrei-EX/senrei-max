@@ -263,17 +263,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       {/* HEADER */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display text-xl font-extrabold text-slate-100 flex items-center gap-2">
-            <Settings className="h-5 w-5 text-teal-400" /> Profil & Pengaturan
+          <h2 className="font-display text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <Settings className="h-5 w-5 text-emerald-700" /> Profil & Pengaturan
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Kustomisasi foto profil, target tangga prioritas, & custom AI endpoint Anda.
           </p>
         </div>
       </div>
 
       {/* SECTIONS TABS */}
-      <div className="flex gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto scrollbar-none">
+      <div className="flex gap-1.5 p-1 bg-slate-100 border border-slate-205 rounded-2xl overflow-x-auto scrollbar-none">
         {[
           { id: "profil", label: "Identitas" },
           { id: "expenses", label: "Biaya Tetap" },
@@ -287,8 +287,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             onClick={() => setActiveSection(sec.id as any)}
             className={`px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer ${
               activeSection === sec.id
-                ? "bg-teal-500 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-emerald-800 text-white shadow-sm"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             {sec.label}
@@ -297,15 +297,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       </div>
 
       {/* MAIN CONTENT AREA */}
-      <div className="bg-slate-900 border border-slate-800/80 rounded-3xl p-5 shadow-xl space-y-4">
+      <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 space-y-4">
         
         {activeSection === "profil" && (
           <div className="space-y-4 animate-fadeIn">
             
             {/* AVATAR SELECTOR & UPLOADER */}
-            <div className="flex flex-col items-center justify-center p-4 bg-slate-950/40 rounded-3xl border border-slate-800/50 gap-3.5 relative overflow-hidden">
+            <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl border border-slate-150 gap-3.5 relative overflow-hidden">
               <div className="relative shrink-0">
-                <div className="w-20 h-20 rounded-full border-2 border-teal-500 overflow-hidden flex items-center justify-center bg-slate-900 shadow-[0_0_15px_rgba(20,184,166,0.3)] aspect-square shrink-0">
+                <div className="w-20 h-20 rounded-full border-2 border-emerald-700 overflow-hidden flex items-center justify-center bg-white shadow-sm aspect-square shrink-0">
                   <img
                     src={avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
                     alt="User Avatar Preview"
@@ -315,7 +315,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 </div>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <label className="cursor-pointer bg-slate-900 hover:bg-slate-800 text-teal-400 border border-slate-800 hover:border-teal-500/30 px-3.5 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
+                <label className="cursor-pointer bg-white hover:bg-slate-50 text-emerald-800 border border-slate-200 hover:border-emerald-700/30 px-3.5 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
                   <Upload className="h-3 w-3" />
                   <span>Ganti Foto Profil</span>
                   <input
@@ -340,36 +340,36 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* Name Input */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Nama Panggilan</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Nama Panggilan</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium"
+                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
               />
             </div>
 
             {/* Income Input */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Penghasilan Bulanan (IDR)</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Penghasilan Bulanan (IDR)</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
                   value={incomeMonthly}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
             </div>
 
             {/* City Input */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Kota Tinggal (Penyesuaian Makro)</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Kota Tinggal (Penyesuaian Makro)</label>
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium cursor-pointer"
+                className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium cursor-pointer"
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
@@ -379,7 +379,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* Marital Status */}
             <div className="space-y-1.5">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Status Hubungan</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Status Hubungan</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: "single", label: "Single" },
@@ -392,8 +392,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     onClick={() => setMaritalStatus(item.id as any)}
                     className={`py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                       maritalStatus === item.id 
-                        ? "bg-teal-500/10 border-teal-500 text-teal-300" 
-                        : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-300"
+                        ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold" 
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
                     }`}
                   >
                     {item.label}
@@ -405,7 +405,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             {/* Number of kids */}
             {maritalStatus === "married_with_kids" && (
               <div className="space-y-1 animate-slideDown">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Jumlah Anak</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Jumlah Anak</label>
                 <div className="flex items-center gap-3">
                   <input
                     type="range"
@@ -413,9 +413,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     max="6"
                     value={numChildren}
                     onChange={(e) => setNumChildren(parseInt(e.target.value, 10))}
-                    className="flex-1 accent-teal-500 cursor-pointer"
+                    className="flex-1 accent-emerald-800 cursor-pointer"
                   />
-                  <span className="font-mono text-xs font-bold text-teal-400 bg-teal-950/40 px-3 py-1 rounded-lg border border-teal-800/40 shrink-0">
+                  <span className="font-mono text-xs font-bold text-emerald-850 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-100 shrink-0">
                     {numChildren} Anak
                   </span>
                 </div>
@@ -424,11 +424,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* Money Personality */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Karakter Finansial Anda</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Karakter Finansial Anda</label>
               <select
                 value={moneyPersonality}
                 onChange={(e) => setMoneyPersonality(e.target.value as MoneyPersonality)}
-                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-medium cursor-pointer"
+                className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium cursor-pointer"
               >
                 <option value={MoneyPersonality.Focus}>⚖️ Focus (Seimbang & Rasional)</option>
                 <option value={MoneyPersonality.Vigilance}>🛡️ Vigilance (Sangat Hemat / Cemas)</option>
@@ -441,9 +441,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "expenses" && (
           <div className="space-y-4 animate-fadeIn">
-            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
-              <p className="text-[10px] text-slate-300 leading-normal flex items-start gap-1.5">
-                <Info className="h-3.5 w-3.5 text-teal-400 shrink-0 mt-0.5" />
+            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl">
+              <p className="text-[10px] text-slate-700 leading-normal flex items-start gap-1.5">
+                <Info className="h-3.5 w-3.5 text-emerald-800 shrink-0 mt-0.5" />
                 <span>
                   <strong>Biaya Wajib Bulanan</strong>: Membantu memproyeksikan target <strong>Dana Darurat</strong> dan biaya hidup riil Anda secara akurat.
                 </span>
@@ -452,56 +452,56 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* 1. Rent */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Biaya Kos / Sewa Tempat Tinggal</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Biaya Kos / Sewa Tempat Tinggal</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
                   value={fixedRent}
                   onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
             </div>
 
             {/* 2. Electricity */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Listrik, Air & Internet</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Listrik, Air & Internet</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
                   value={fixedElectricity}
                   onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
             </div>
 
             {/* 3. Laundry */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Laundry & Kebersihan</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Laundry & Kebersihan</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
                   value={fixedLaundry}
                   onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
             </div>
 
             {/* 4. Others */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Pengeluaran Wajib Bulanan Lainnya</label>
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Pengeluaran Wajib Bulanan Lainnya</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
                   value={fixedOthers}
                   onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
             </div>
@@ -510,17 +510,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "targets" && (
           <div className="space-y-4 animate-fadeIn max-h-[380px] overflow-y-auto pr-1">
-            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
-              <p className="text-[10px] text-slate-300 leading-normal">
+            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl">
+              <p className="text-[10px] text-slate-700 leading-normal">
                 🛡️ Secara bawaan, Senrei menghitung target berdasarkan formula aman (Macro & UMR). Namun, Anda bisa **menimpa target** tersebut di sini jika memiliki nominal kustom yang Anda incar!
               </p>
             </div>
 
             {/* 1. Dana Darurat */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 1: Dana Darurat</span>
+                  <span className="text-[11px] font-bold text-slate-850 block">Tahap 1: Dana Darurat</span>
                   <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_darurat)}</span>
                 </div>
                 <button
@@ -528,8 +528,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   onClick={() => setIsEmergencyManual(!isEmergencyManual)}
                   className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                     isEmergencyManual 
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-900 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold"
+                      : "bg-white border-slate-200 text-slate-550 hover:bg-slate-50"
                   }`}
                 >
                   {isEmergencyManual ? "Kustom ✓" : "Rekomendasi"}
@@ -538,22 +538,22 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {isEmergencyManual && (
                 <div className="relative animate-slideDown">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
                     value={customEmergency}
                     onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
               )}
             </div>
 
             {/* 2. Tempat Tinggal */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 2: Tempat Tinggal</span>
+                  <span className="text-[11px] font-bold text-slate-855 block">Tahap 2: Tempat Tinggal</span>
                   <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.tempat_tinggal)}</span>
                 </div>
                 <button
@@ -561,8 +561,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   onClick={() => setIsHousingManual(!isHousingManual)}
                   className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                     isHousingManual 
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-900 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold"
+                      : "bg-white border-slate-200 text-slate-550 hover:bg-slate-50"
                   }`}
                 >
                   {isHousingManual ? "Kustom ✓" : "Rekomendasi"}
@@ -571,12 +571,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {isHousingManual && (
                 <div className="relative animate-slideDown">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
                     value={customHousing}
                     onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
               )}
@@ -584,10 +584,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* 3. Dana Anak */}
             {maritalStatus === "married_with_kids" && (
-              <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] font-bold text-slate-200 block">Tahap 3: Dana Pendidikan Anak</span>
+                    <span className="text-[11px] font-bold text-slate-855 block">Tahap 3: Dana Pendidikan Anak</span>
                     <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_anak)}</span>
                   </div>
                   <button
@@ -595,8 +595,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     onClick={() => setIsChildManual(!isChildManual)}
                     className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                       isChildManual 
-                        ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                        : "bg-slate-900 border-slate-800 text-slate-400"
+                        ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold"
+                        : "bg-white border-slate-200 text-slate-550 hover:bg-slate-50"
                     }`}
                   >
                     {isChildManual ? "Kustom ✓" : "Rekomendasi"}
@@ -605,12 +605,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
                 {isChildManual && (
                   <div className="relative animate-slideDown">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                     <input
                       type="number"
                       value={customChild}
                       onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                      className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                     />
                   </div>
                 )}
@@ -618,10 +618,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             )}
 
             {/* 4. Dana Pensiun */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/40 border border-slate-850 space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-200 block">Tahap 4: Dana Pensiun</span>
+                  <span className="text-[11px] font-bold text-slate-855 block">Tahap 4: Dana Pensiun</span>
                   <span className="text-[9px] text-slate-500 font-medium">Rekomendasi: {formatIDR(defaultTargets.dana_pensiun)}</span>
                 </div>
                 <button
@@ -629,8 +629,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   onClick={() => setIsRetirementManual(!isRetirementManual)}
                   className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                     isRetirementManual 
-                      ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                      : "bg-slate-900 border-slate-800 text-slate-400"
+                      ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold"
+                      : "bg-white border-slate-200 text-slate-550 hover:bg-slate-50"
                   }`}
                 >
                   {isRetirementManual ? "Kustom ✓" : "Rekomendasi"}
@@ -639,12 +639,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {isRetirementManual && (
                 <div className="relative animate-slideDown">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-500">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
                     value={customRetirement}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs rounded-lg bg-slate-900 border border-slate-800 pl-8 pr-2.5 py-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
               )}
@@ -654,15 +654,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "preferences" && (
           <div className="space-y-4 animate-fadeIn max-h-[380px] overflow-y-auto pr-1">
-            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl">
-              <p className="text-[10px] text-slate-300 leading-normal">
+            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl">
+              <p className="text-[10px] text-slate-700 leading-normal">
                 ⚙️ Checklist cara bayar & rekening yang biasa Anda gunakan. Opsi input manual akan menyaring pilihan Anda agar proses pencatatan tidak terganggu opsi tak penting!
               </p>
             </div>
 
             {/* 1. Preferred Payment Methods */}
             <div className="space-y-2">
-              <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Cara Pembayaran Aktif</span>
+              <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Cara Pembayaran Aktif</span>
               <div className="grid grid-cols-2 gap-1.5">
                 {ALL_PAYMENT_METHODS.map((item) => {
                   const isChecked = preferredPaymentMethods.includes(item.id);
@@ -681,12 +681,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       }}
                       className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
-                          : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                          ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold" 
+                          : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-850"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-800 border-emerald-700 text-white" : "border-slate-300"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -696,8 +696,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             </div>
 
             {/* 2. Preferred Funding Sources */}
-            <div className="space-y-2 pt-2 border-t border-slate-850">
-              <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Daftar Rekening & Dompet Digital</span>
+            <div className="space-y-2 pt-2 border-t border-slate-200">
+              <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Daftar Rekening & Dompet Digital</span>
               <div className="grid grid-cols-2 gap-1.5">
                 {ALL_FUNDING_SOURCES.map((item) => {
                   const isChecked = preferredFundingSources.includes(item.id);
@@ -716,12 +716,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       }}
                       className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
-                          : "bg-slate-950/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                          ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold" 
+                          : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-850"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-800 border-emerald-700 text-white" : "border-slate-300"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -735,19 +735,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         {/* CUSTOM AI ENDPOINT TAB */}
         {activeSection === "custom_ai" && (
           <div className="space-y-4 animate-fadeIn">
-            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-teal-400 text-xs">
+            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
                 <Brain className="h-4 w-4 shrink-0" />
                 <span>Custom AI & Pengaturan Mesin Input</span>
               </div>
-              <p className="text-[10px] text-slate-300 leading-normal">
+              <p className="text-[10px] text-slate-700 leading-normal">
                 Senrei mendukung penguraian transaksi berbasis AI (baik Gemini bawaan maupun custom endpoint Anda seperti Ollama/DeepSeek), serta opsi pengurai offline lokal untuk privasi penuh.
               </p>
             </div>
 
             {/* AI Processing Mode Selection */}
             <div className="space-y-2">
-              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-extrabold block">
+              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-extrabold block">
                 Pilih Mesin Pengurai Teks:
               </label>
               <div className="grid grid-cols-1 gap-2">
@@ -774,18 +774,18 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     onClick={() => setAiMode(mode.id as any)}
                     className={`p-3 text-left rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
                       aiMode === mode.id
-                        ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                        : "bg-slate-950/40 border-slate-850 hover:border-slate-800 text-slate-300"
+                        ? "bg-emerald-50 border-emerald-250 text-emerald-850 font-bold animate-pulse-subtle"
+                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/60"
                     }`}
                   >
                     <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                      aiMode === mode.id ? "border-teal-500" : "border-slate-700"
+                      aiMode === mode.id ? "border-emerald-800" : "border-slate-300"
                     }`}>
-                      {aiMode === mode.id && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                      {aiMode === mode.id && <div className="w-2 h-2 rounded-full bg-emerald-800" />}
                     </div>
                     <div>
                       <span className="text-xs font-bold block">{mode.title}</span>
-                      <span className="text-[10px] text-slate-400 mt-0.5 block leading-normal">{mode.desc}</span>
+                      <span className="text-[10px] text-slate-550 mt-0.5 block leading-normal">{mode.desc}</span>
                     </div>
                   </button>
                 ))}
@@ -794,57 +794,57 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* CONDITIONAL INFO & FIELDS */}
             {aiMode === "gemini" && (
-              <div className="p-3 bg-teal-950/10 border border-teal-900/20 rounded-2xl space-y-1 animate-slideDown">
-                <span className="text-[10px] font-bold text-teal-400 block">ℹ️ Catatan Mode Gemini Cloud</span>
-                <p className="text-[10px] text-slate-400 leading-normal">
+              <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1 animate-slideDown">
+                <span className="text-[10px] font-bold text-emerald-800 block">ℹ️ Catatan Mode Gemini Cloud</span>
+                <p className="text-[10px] text-slate-500 leading-normal">
                   Mode ini aktif secara default dan mengirim teks transaksi ke server Gemini untuk diuraikan secara cerdas. Cocok untuk penggunaan standar tanpa instalasi lokal tambahan.
                 </p>
               </div>
             )}
 
             {aiMode === "local" && (
-              <div className="p-3 bg-amber-950/10 border border-amber-800/15 rounded-2xl space-y-1 animate-slideDown">
-                <span className="text-[10px] font-bold text-amber-400 block">🔒 Catatan Mode Lokal Offline</span>
-                <p className="text-[10px] text-slate-400 leading-normal">
+              <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl space-y-1 animate-slideDown">
+                <span className="text-[10px] font-bold text-amber-800 block">🔒 Catatan Mode Lokal Offline</span>
+                <p className="text-[10px] text-slate-600 leading-normal">
                   Sempurna untuk dijalankan sebagai aplikasi lokal (PWA) di browser HP Anda secara privat! Teks transaksi akan diproses instan 100% offline langsung di perangkat Anda menggunakan pencocokan kata kunci pintar (RegEx) tanpa mengirim data ke server manapun. Sangat aman dan bebas dari backdoor!
                 </p>
               </div>
             )}
 
             {aiMode === "custom" && (
-              <div className="space-y-4 pt-2 border-t border-slate-850 animate-slideDown">
-                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block">Konfigurasi Endpoint Kustom</span>
+              <div className="space-y-4 pt-2 border-t border-slate-200 animate-slideDown">
+                <span className="text-[10px] font-bold text-emerald-850 uppercase tracking-wider block">Konfigurasi Endpoint Kustom</span>
                 
                 {/* Custom AI Endpoint URL */}
                 <div className="space-y-1">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Base URL / Endpoint</label>
-                    <span className="text-[9px] text-slate-500 italic">Harus sesuai server lokal / cloud Anda</span>
+                    <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Base URL / Endpoint</label>
+                    <span className="text-[9px] text-slate-400 italic">Harus sesuai server lokal / cloud Anda</span>
                   </div>
                   <input
                     type="text"
                     placeholder="e.g., http://localhost:11434/v1 atau https://api.deepseek.com/v1"
                     value={customAiEndpoint}
                     onChange={(e) => setCustomAiEndpoint(e.target.value)}
-                    className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
 
                 {/* Custom API Key */}
                 <div className="space-y-1">
-                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">API Key Mandiri</label>
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">API Key Mandiri</label>
                   <div className="relative">
                     <input
                       type={showAiKey ? "text" : "password"}
                       placeholder={customAiEndpoint.includes("localhost") || customAiEndpoint.includes("127.0.0.1") ? "Opsional untuk server lokal" : "Masukkan API Key Anda"}
                       value={customAiKey}
                       onChange={(e) => setCustomAiKey(e.target.value)}
-                      className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 pr-10 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                      className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setShowAiKey(!showAiKey)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                     >
                       {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
@@ -854,21 +854,21 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 {/* Custom AI Model name */}
                 <div className="space-y-1">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Nama Model</label>
-                    <span className="text-[9px] text-slate-500 italic">Default: gpt-4o-mini</span>
+                    <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Nama Model</label>
+                    <span className="text-[9px] text-slate-400 italic">Default: gpt-4o-mini</span>
                   </div>
                   <input
                     type="text"
                     placeholder="e.g., llama3, qwen2.5, deepseek-chat, mistral"
                     value={customAiModel}
                     onChange={(e) => setCustomAiModel(e.target.value)}
-                    className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
 
                 {/* Quick Presets Guide */}
-                <div className="bg-slate-950/30 p-2.5 rounded-xl border border-slate-850/50 text-[9px] text-slate-500 space-y-1 font-sans">
-                  <p className="font-bold text-slate-400 text-[9.5px]">💡 Petunjuk Singkat Setup Lokal:</p>
+                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[9px] text-slate-500 space-y-1 font-sans">
+                  <p className="font-bold text-slate-700 text-[9.5px]">💡 Petunjuk Singkat Setup Lokal:</p>
                   <p>• **Ollama (Lokal)**: Set Base URL ke `http://localhost:11434/v1`, biarkan API Key kosong, set Model ke `llama3` atau `mistral` (pastikan Ollama sudah berjalan dan model telah di-pull).</p>
                   <p>• **LM Studio**: Set Base URL ke `http://localhost:1234/v1`, biarkan API Key kosong, biarkan Model sesuai yang di-load.</p>
                   <p>• **DeepSeek**: Set Base URL ke `https://api.deepseek.com/v1`, masukkan API Key DeepSeek Anda, set Model ke `deepseek-chat`.</p>
@@ -880,12 +880,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "security" && (
           <div className="space-y-4 animate-fadeIn">
-            <div className="p-3 bg-teal-950/10 border border-teal-800/15 rounded-2xl space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-teal-400 text-xs">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-teal-400" />
+            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-emerald-805 text-xs">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-800" />
                 <span>Kunci PIN Keamanan Aplikasi</span>
               </div>
-              <p className="text-[10px] text-slate-300 leading-normal">
+              <p className="text-[10px] text-slate-750 leading-normal">
                 Kunci PIN melindungi catatan keuangan Anda di perangkat ini agar tidak sembarang dibuka oleh orang lain yang meminjam HP/PC Anda.
               </p>
             </div>
@@ -900,17 +900,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     setPinLockCode("");
                   }
                 }}
-                className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition-all ${
+                className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer transition-all ${
                   pinLockEnabled
-                    ? "bg-teal-500/10 border-teal-500 text-teal-300"
-                    : "bg-slate-950/40 border-slate-850 text-slate-400"
+                    ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold"
+                    : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                    pinLockEnabled ? "border-teal-500" : "border-slate-700"
+                    pinLockEnabled ? "border-emerald-800" : "border-slate-350"
                   }`}>
-                    {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                    {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-emerald-800" />}
                   </div>
                   <span className="text-xs font-bold">Aktifkan Kunci PIN</span>
                 </div>
@@ -918,8 +918,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               </button>
 
               {pinLockEnabled && (
-                <div className="space-y-2 pt-2 border-t border-slate-850 animate-slideDown">
-                  <label className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Buat / Masukkan PIN Baru (4 atau 6 Digit Angka)</label>
+                <div className="space-y-2 pt-2 border-t border-slate-200 animate-slideDown">
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Buat / Masukkan PIN Baru (4 atau 6 Digit Angka)</label>
                   <input
                     type="password"
                     maxLength={6}
@@ -931,7 +931,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       const val = e.target.value.replace(/[^0-9]/g, "");
                       setPinLockCode(val);
                     }}
-                    className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 placeholder:text-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                    className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                   <span className="text-[9px] text-slate-500 block leading-normal">
                     *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
@@ -947,13 +947,13 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           <button
             onClick={handleSaveProfile}
             disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
-            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-teal-500 text-slate-950 font-bold text-sm tracking-wide hover:bg-teal-400 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             <Check className="h-4 w-4" /> Simpan Perubahan
           </button>
 
           {saveSuccess && (
-            <p className="text-center text-[10px] text-teal-400 font-bold tracking-wide mt-2 animate-pulse">
+            <p className="text-center text-[10px] text-emerald-800 font-bold tracking-wide mt-2 animate-pulse">
               🎉 Profil & Target Tangga berhasil diperbarui & disinkronisasi!
             </p>
           )}
@@ -961,16 +961,16 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       </div>
 
       {/* DANGEROUS SECTION: RESET */}
-      <div className="bg-rose-950/15 border border-rose-500/20 rounded-3xl p-4 space-y-2">
-        <h3 className="text-xs font-bold text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
-          <AlertTriangle className="h-4 w-4" /> Zona Berbahaya
+      <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4 space-y-2">
+        <h3 className="text-xs font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1.5">
+          <AlertTriangle className="h-4 w-4 text-rose-700" /> Zona Berbahaya
         </h3>
-        <p className="text-[10px] text-slate-400 leading-normal">
+        <p className="text-[10px] text-slate-600 leading-normal">
           Mengulang aplikasi akan menghapus seluruh catatan transaksi, kemajuan tahapan tangga prioritas, dan data kustom dari memori browser Anda.
         </p>
         <button
           onClick={onResetApp}
-          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 hover:bg-rose-500/10 text-rose-300 font-bold text-[10px] transition-all cursor-pointer"
+          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 hover:bg-rose-100/50 text-rose-700 font-bold text-[10px] transition-all cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" /> Mengulang Dari Awal
         </button>

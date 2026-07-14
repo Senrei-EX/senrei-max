@@ -22,9 +22,10 @@ import {
 interface GoalsTabProps {
   goals: Goal[];
   incomeMonthly: number;
+  stages: Stage[];
 }
 
-export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
+export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: GoalsTabProps) {
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalTarget, setNewGoalTarget] = useState("");
@@ -138,6 +139,9 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
     setActiveDepositGoalId(null);
   };
 
+  // Check if Emergency Fund (Tangga 1) is complete to issue educational warnings
+  const isEmergencyFundCompleted = stages.find(s => s.id === "dana_darurat")?.status === "completed";
+
   // Savings advisor calculator ("Hitung Cara Terbaik Nabungnya")
   const getSavingsRecommendation = (goal: Goal) => {
     const needed = Math.max(0, goal.targetAmount - goal.currentAmount);
@@ -224,18 +228,18 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
       {/* HEADER SECTION */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-lg font-black tracking-tight text-white flex items-center gap-2">
-            <Target className="h-5 w-5 text-teal-400" />
+          <h3 className="font-display text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
+            <Target className="h-5 w-5 text-emerald-700" />
             Target Tabungan Kustom
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Kelola tujuan menabung personal Anda di luar Tangga Prioritas primer
           </p>
         </div>
 
         <button
           onClick={() => setShowAddGoal(!showAddGoal)}
-          className="p-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-teal-500/10"
+          className="p-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
         >
           {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Target</>}
         </button>
@@ -245,10 +249,10 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
       {showAddGoal && (
         <form 
           onSubmit={handleAddGoalSubmit}
-          className="p-5 rounded-3xl bg-slate-900/60 border border-teal-500/20 backdrop-blur-md space-y-4 animate-scaleIn"
+          className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-scaleIn"
         >
-          <h4 className="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4" /> Form Target Tabungan Baru
+          <h4 className="text-xs font-black uppercase tracking-wider text-emerald-850 flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4 text-emerald-700" /> Form Target Tabungan Baru
           </h4>
 
           <div className="space-y-3">
@@ -260,7 +264,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                 placeholder="Contoh: Motor NMax Baru, Liburan ke Bali"
                 value={newGoalName}
                 onChange={(e) => setNewGoalName(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800"
               />
             </div>
 
@@ -276,7 +280,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                     const cleaned = e.target.value.replace(/[^0-9]/g, "");
                     setNewGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                   }}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-bold"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-bold"
                 />
               </div>
 
@@ -286,7 +290,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                   type="date"
                   value={newGoalDate}
                   onChange={(e) => setNewGoalDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 font-sans"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-sans"
                 />
               </div>
             </div>
@@ -294,7 +298,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs tracking-wider uppercase transition-all shadow-lg active:scale-95 cursor-pointer"
+            className="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
           >
             Simpan Target Tabungan
           </button>
@@ -304,13 +308,13 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
       {/* GOALS LIST */}
       <div className="space-y-4">
         {goals.length === 0 ? (
-          <div className="p-8 rounded-3xl bg-slate-900/10 border border-slate-900 text-center space-y-3">
-            <div className="h-12 w-12 rounded-full bg-slate-900 flex items-center justify-center text-slate-600 mx-auto">
+          <div className="p-8 rounded-2xl bg-slate-50 border border-slate-150 text-center space-y-3 shadow-sm">
+            <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
               <Target className="h-6 w-6 stroke-[1.5]" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">Belum ada target personal</p>
-              <p className="text-[10px] text-slate-600 max-w-[240px] mx-auto leading-normal">
+              <p className="text-xs font-bold text-slate-500">Belum ada target personal</p>
+              <p className="text-[10px] text-slate-400 max-w-[240px] mx-auto leading-normal">
                 Beli gawai, liburan, atau kendaraan impian? Buat target kustom sekarang dan dapatkan saran instrumen finansial terbaik.
               </p>
             </div>
@@ -324,17 +328,17 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
             return (
               <div 
                 key={g.id}
-                className={`p-5 rounded-3xl bg-slate-900/30 border backdrop-blur-md space-y-4 relative overflow-hidden transition-all duration-300 ${
+                className={`p-5 rounded-2xl bg-white border shadow-sm space-y-4 relative overflow-hidden transition-all duration-300 ${
                   isCompleted 
-                    ? "border-emerald-500/20 bg-emerald-950/5" 
-                    : "border-slate-800/80"
+                    ? "border-emerald-200 bg-emerald-50/10" 
+                    : "border-slate-200"
                 }`}
               >
                 {editingGoalId === g.id ? (
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 mb-1">
-                      <Edit2 className="h-4 w-4 text-teal-400 animate-pulse" />
-                      <span className="text-xs font-bold text-white font-mono uppercase tracking-wider">
+                      <Edit2 className="h-4 w-4 text-emerald-800 animate-pulse" />
+                      <span className="text-xs font-bold text-slate-800 font-mono uppercase tracking-wider">
                         Edit Target Tabungan
                       </span>
                     </div>
@@ -347,7 +351,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                           value={editGoalName}
                           onChange={(e) => setEditGoalName(e.target.value)}
                           placeholder="Nama Target (misal: Beli Laptop)"
-                          className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-sans focus:outline-none focus:ring-1 focus:ring-teal-500"
+                          className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
                         />
                       </div>
 
@@ -362,7 +366,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                               setEditGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                             }}
                             placeholder="Nominal Target"
-                            className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-mono focus:outline-none focus:ring-1 focus:ring-teal-500"
+                            className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 font-mono focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                         <div>
@@ -371,7 +375,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                             type="date"
                             value={editGoalDate}
                             onChange={(e) => setEditGoalDate(e.target.value)}
-                            className="w-full text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-100 font-sans focus:outline-none focus:ring-1 focus:ring-teal-500"
+                            className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                       </div>
@@ -380,13 +384,13 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                     <div className="flex gap-2 pt-1">
                       <button
                         onClick={() => handleSaveEdit(g.id!)}
-                        className="flex-1 py-2 rounded-xl bg-[#bef264] hover:bg-[#bef264]/90 text-slate-950 font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer"
+                        className="flex-1 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer"
                       >
                         Simpan
                       </button>
                       <button
                         onClick={() => setEditingGoalId(null)}
-                        className="flex-1 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:bg-slate-900 text-slate-400 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer"
+                        className="flex-1 py-2 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-150 text-slate-550 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer"
                       >
                         Batal
                       </button>
@@ -398,15 +402,15 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                     <div className="flex items-start justify-between">
                       <div className="space-y-0.5">
                         <span className="text-[10px] font-mono font-bold text-slate-500 tracking-wider flex items-center gap-1.5">
-                          <Coins className="h-3 w-3 text-teal-400" />
+                          <Coins className="h-3 w-3 text-emerald-700" />
                           {isCompleted ? "Tercapai 🎉" : "Target Aktif"}
                         </span>
-                        <h4 className="text-base font-black tracking-tight text-white">
+                        <h4 className="text-base font-black tracking-tight text-slate-900">
                           {g.name}
                         </h4>
                         {g.targetDate && (
                           <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-1">
-                            <CalendarDays className="h-3.5 w-3.5 text-teal-500/80" />
+                            <CalendarDays className="h-3.5 w-3.5 text-emerald-700" />
                             Target: {new Date(g.targetDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                           </span>
                         )}
@@ -415,21 +419,21 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                       <div className="flex items-center gap-1.5">
                         <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-mono font-bold border ${
                           isCompleted 
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" 
-                            : "bg-teal-500/10 text-teal-400 border-teal-500/20"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-100" 
+                            : "bg-emerald-50 text-emerald-800 border-emerald-100"
                         }`}>
                           {pct}%
                         </div>
                         <button
                           onClick={() => handleStartEdit(g)}
-                          className="p-2 rounded-lg bg-slate-950/40 border border-slate-900/60 hover:bg-[#bef264]/10 text-slate-600 hover:text-[#bef264] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-50 border border-slate-200 hover:bg-emerald-55 hover:text-emerald-800 text-slate-500 transition-colors cursor-pointer"
                           title="Edit Target"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteGoal(g.id)}
-                          className="p-2 rounded-lg bg-slate-950/40 border border-slate-900/60 hover:bg-rose-500/10 text-slate-600 hover:text-rose-400 transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-50 border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 transition-colors cursor-pointer"
                           title="Hapus Target"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -439,27 +443,27 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
 
                     {/* Progress bar */}
                     <div className="space-y-1">
-                      <div className="h-2 w-full bg-slate-950/80 rounded-full overflow-hidden">
+                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                         <div 
-                          className={`h-full rounded-full transition-all duration-700 ${isCompleted ? "bg-emerald-400" : "bg-teal-400"}`}
+                          className="h-full rounded-full bg-emerald-850 transition-all duration-700"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                      <div className="flex justify-between text-[10px] text-slate-500 font-mono">
                         <span>{formatIDR(g.currentAmount)}</span>
-                        <span className="text-slate-500">Target: {formatIDR(g.targetAmount)}</span>
+                        <span className="text-slate-400">Target: {formatIDR(g.targetAmount)}</span>
                       </div>
                     </div>
 
                     {/* Contribution details */}
-                    <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-900/40">
+                    <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                       <div className="flex items-center gap-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
-                        <span>Cash: <strong className="text-slate-300 font-mono font-medium">{formatIDR(g.fundingSources?.cashContribution || 0)}</strong></span>
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-750" />
+                        <span>Cash: <strong className="text-slate-700 font-mono font-medium">{formatIDR(g.fundingSources?.cashContribution || 0)}</strong></span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
-                        <span>Investasi: <strong className="text-slate-300 font-mono font-medium">{formatIDR(g.fundingSources?.investmentContribution || 0)}</strong></span>
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-600" />
+                        <span>Investasi: <strong className="text-slate-700 font-mono font-medium">{formatIDR(g.fundingSources?.investmentContribution || 0)}</strong></span>
                       </div>
                     </div>
                   </>
@@ -468,24 +472,24 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                 {/* SAVINGS ADVISOR REPORT ("cara terbaik nabungnya") */}
                 <div className={`p-3 rounded-2xl border text-[10px] leading-relaxed space-y-1.5 ${
                   isCompleted 
-                    ? "bg-emerald-950/30 border-emerald-500/10 text-emerald-300/80" 
+                    ? "bg-emerald-50/50 border-emerald-100 text-emerald-805" 
                     : strategy.isOverBudget 
-                      ? "bg-rose-950/10 border-rose-500/10 text-rose-300/80" 
-                      : "bg-slate-950/50 border-slate-900/80 text-slate-300/90"
+                      ? "bg-rose-50 border-rose-200 text-rose-800" 
+                      : "bg-slate-50 border-slate-200 text-slate-650"
                 }`}>
-                  <div className="flex items-center gap-1.5 font-bold text-teal-400">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-850">
                     <TrendingUp className="h-3.5 w-3.5 shrink-0" />
                     <span>Analisis Strategi Menabung</span>
                   </div>
-                  <div className="font-sans font-bold text-white text-xs flex items-center gap-1">
-                    {strategy.isOverBudget && <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />}
+                  <div className="font-sans font-bold text-slate-800 text-xs flex items-center gap-1">
+                    {strategy.isOverBudget && <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />}
                     {strategy.headline}
                   </div>
-                  <p className="whitespace-pre-line text-slate-400">{strategy.details}</p>
-                  <p className="font-bold text-teal-300">{strategy.recommendation}</p>
+                  <p className="whitespace-pre-line text-slate-500">{strategy.details}</p>
+                  <p className="font-bold text-emerald-800">{strategy.recommendation}</p>
 
                   {strategy.isOverBudget && (
-                    <div className="mt-2 p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 font-medium">
+                    <div className="mt-2 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium">
                       Peringatan: Nominal bulanan ini menyerap &gt;30% gaji bulanan Anda. Sebaiknya geser target tanggal lebih jauh ke depan agar cashflow Anda tetap aman!
                     </div>
                   )}
@@ -493,19 +497,30 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
 
                 {/* QUICK TABUNGAN ENTRY */}
                 {!isCompleted && (
-                  <div className="border-t border-slate-900/40 pt-3">
+                  <div className="border-t border-slate-100 pt-3">
                     {activeDepositGoalId === g.id ? (
-                      <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-900 space-y-3 animate-fadeIn">
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 animate-fadeIn">
                         <div className="flex justify-between items-center">
-                          <span className="text-[10px] uppercase font-bold text-teal-400">Catat Tabungan ke Target Ini</span>
+                          <span className="text-[10px] uppercase font-bold text-emerald-800">Catat Tabungan ke Target Ini</span>
                           <button 
                             type="button"
                             onClick={() => setActiveDepositGoalId(null)}
-                            className="text-[10px] text-slate-500 hover:text-slate-300 underline"
+                            className="text-[10px] text-slate-400 hover:text-slate-600 underline"
                           >
                             Batal
                           </button>
                         </div>
+
+                        {/* Nudge if emergency fund is incomplete */}
+                        {!isEmergencyFundCompleted && (
+                          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[9px] text-amber-800 flex items-start gap-1.5 animate-fadeIn">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700 font-bold" />
+                            <div>
+                              <strong className="block font-semibold text-amber-900">Nudge Finansial: Amankan Fondasi!</strong>
+                              Senrei menyarankan untuk melunasi Dana Darurat (Tangga 1) terlebih dahulu agar kondisi keuangan Anda aman sebelum menabung ke target lain.
+                            </div>
+                          </div>
+                        )}
 
                         <div className="space-y-2.5">
                           <div>
@@ -519,7 +534,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                                 const cleaned = e.target.value.replace(/[^0-9]/g, "");
                                 setDepositAmount(cleaned ? formatIDR(parseInt(cleaned)) : "");
                               }}
-                              className="w-full text-xs rounded-xl bg-slate-900 border border-slate-800 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono font-bold"
+                              className="w-full text-xs rounded-xl bg-white border border-slate-250 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-bold"
                             />
                           </div>
 
@@ -529,7 +544,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                               <select
                                 value={depositPayment}
                                 onChange={(e) => setDepositPayment(e.target.value as PaymentMethod)}
-                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                                className="w-full text-[11px] rounded-xl bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-855 cursor-pointer"
                               >
                                 <option value="cash">Cash 💵</option>
                                 <option value="transfer">Transfer Bank 🏦</option>
@@ -543,7 +558,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                               <select
                                 value={depositSubCategory}
                                 onChange={(e) => setDepositSubCategory(e.target.value as "cash" | "investasi")}
-                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                                className="w-full text-[11px] rounded-xl bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-855 cursor-pointer"
                               >
                                 <option value="cash">Tabungan Cash</option>
                                 <option value="investasi">Investasi / Portofolio</option>
@@ -553,11 +568,11 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
 
                           {depositSubCategory === "investasi" && (
                             <div className="space-y-1 animate-scaleIn">
-                              <label className="text-[9px] text-cyan-400 uppercase tracking-wider font-bold">Instrumen Investasi</label>
+                              <label className="text-[9px] text-cyan-800 uppercase tracking-wider font-bold">Instrumen Investasi</label>
                               <select
                                 value={depositInvestType}
                                 onChange={(e) => setDepositInvestType(e.target.value as any)}
-                                className="w-full text-[11px] rounded-xl bg-slate-900 border border-cyan-800/30 p-2 text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                                className="w-full text-[11px] rounded-xl bg-white border border-cyan-200 p-2 text-cyan-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
                               >
                                 <option value="reksadana">Reksa Dana</option>
                                 <option value="saham">Saham</option>
@@ -570,7 +585,7 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                           <button
                             type="button"
                             onClick={() => handleQuickDepositSubmit(g)}
-                            className="w-full py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-[10px] tracking-wider uppercase transition-all shadow-md cursor-pointer"
+                            className="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-[10px] tracking-wider uppercase transition-all shadow-md cursor-pointer"
                           >
                             Setor Tabungan Sekarang
                           </button>
@@ -582,9 +597,9 @@ export default function GoalsTab({ goals = [], incomeMonthly }: GoalsTabProps) {
                           setActiveDepositGoalId(g.id || null);
                           setDepositAmount("");
                         }}
-                        className="w-full py-2.5 rounded-2xl bg-slate-900/80 hover:bg-slate-850 text-teal-300 border border-teal-500/10 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-850 border border-emerald-100 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
                       >
-                        <PiggyBank className="h-4 w-4 text-teal-400" />
+                        <PiggyBank className="h-4 w-4 text-emerald-800" />
                         Nabung Sekarang
                       </button>
                     )}

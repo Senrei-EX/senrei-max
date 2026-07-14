@@ -276,19 +276,24 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
   const targetStage = targetStageId ? stages.find((s) => s.id === targetStageId) : undefined;
   const isDanaDaruratSelected = allocationLink === "stage:dana_darurat";
 
+  // Check if Emergency Fund (Tangga 1) is complete to issue educational warnings for goals savings
+  const isEmergencyFundCompleted = stages.find(s => s.id === "dana_darurat")?.status === "completed";
+  const isGoalSelected = category === TransactionCategory.Tabungan && allocationLink.startsWith("goal:");
+  const showGoalWarning = isGoalSelected && !isEmergencyFundCompleted;
+
   return (
-    <div className="p-5 bg-slate-900/40 rounded-3xl border border-slate-800/80 backdrop-blur-md">
+    <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+          <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100">
             <PlusCircle className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="font-display text-lg font-bold text-slate-100 tracking-tight">
+            <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight">
               Catat Transaksi Manual
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Input data finansial multi-dimensi secara akurat
+            <p className="text-xs text-slate-500 mt-0.5">
+              Input data finansial secara akurat
             </p>
           </div>
         </div>
@@ -298,34 +303,34 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
         {/* Basic Information section */}
         <div className="grid grid-cols-2 gap-3.5">
           <div className="col-span-2 space-y-1">
-            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Deskripsi</label>
+            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Deskripsi</label>
             <input
               type="text"
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Misal: Makan sate di RM Sederhana"
-              className="w-full text-xs rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 text-[16px]"
+              className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Nominal</label>
+            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nominal</label>
             <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500 font-bold">Rp</span>
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 font-bold">Rp</span>
               <input
                 type="number"
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value, 10)))}
                 placeholder="0"
-                className="w-full text-xs font-mono rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 pl-8 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 text-[16px]"
+                className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2.5 pl-8 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Kategori Utama</label>
+            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kategori Utama</label>
             <select
               value={category}
               onChange={(e) => {
@@ -338,7 +343,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                   setMerchantCategory("Umum");
                 }
               }}
-              className="w-full text-xs rounded-xl bg-slate-950/80 border border-slate-800/80 p-2.5 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+              className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
             >
               <option value={TransactionCategory.Kebutuhan}>Kebutuhan (Needs)</option>
               <option value={TransactionCategory.Keinginan}>Keinginan (Wants)</option>
@@ -348,16 +353,16 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
         </div>
 
         {/* Deep Semantics - Integrated Advanced Section */}
-        <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/60 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-900 pb-2">
-            <span className="text-[10px] text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1">
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-150 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <span className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" />
               Detail Aliran Keuangan (Kriteria Pengisian)
             </span>
             <button
               type="button"
               onClick={() => setIsPersonalizing(!isPersonalizing)}
-              className="text-[10px] flex items-center gap-1 text-teal-450 hover:text-teal-400 font-bold underline cursor-pointer"
+              className="text-[10px] flex items-center gap-1 text-emerald-805 hover:text-emerald-850 font-bold underline cursor-pointer"
             >
               <Settings className="h-3 w-3" />
               {isPersonalizing ? "Selesai Edit" : "⚙️ Atur Pilihan"}
@@ -365,9 +370,9 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
           </div>
 
           {isPersonalizing ? (
-            <div className="space-y-4 p-3 rounded-xl bg-slate-950 border border-slate-800 animate-fadeIn text-[11px]">
+            <div className="space-y-4 p-3 rounded-xl bg-white border border-slate-200 animate-fadeIn text-[11px]">
               <div>
-                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block mb-1.5">Edit Cara Pembayaran Aktif</span>
+                <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-1.5">Edit Cara Pembayaran Aktif</span>
                 <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
                   {ALL_PAYMENT_METHODS.map((item) => {
                     const isChecked = preferredPaymentMethods.includes(item.id);
@@ -385,12 +390,12 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                         }}
                         className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                           isChecked 
-                            ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
-                            : "bg-slate-900/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                            ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-bold" 
+                            : "bg-slate-50 border-slate-150 text-slate-500 hover:text-slate-700"
                         }`}
                       >
                         <span className="truncate">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-800"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-850 border-emerald-700 text-white" : "border-slate-300"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -399,8 +404,8 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-900">
-                <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider block mb-1.5">Edit Bank & E-Wallet Aktif</span>
+              <div className="pt-3 border-t border-slate-200">
+                <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-1.5">Edit Bank & E-Wallet Aktif</span>
                 <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
                   {ALL_FUNDING_SOURCES.map((item) => {
                     const isChecked = preferredFundingSources.includes(item.id);
@@ -418,12 +423,12 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                         }}
                         className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                           isChecked 
-                            ? "bg-teal-500/10 border-teal-500/50 text-teal-300" 
-                            : "bg-slate-900/40 border-slate-850 text-slate-500 hover:text-slate-400"
+                            ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-bold" 
+                            : "bg-slate-50 border-slate-150 text-slate-500 hover:text-slate-700"
                         }`}
                       >
                         <span className="truncate mr-1">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-teal-500 border-teal-400 text-slate-950" : "border-slate-800"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-850 border-emerald-700 text-white" : "border-slate-300"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -436,7 +441,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                 <button
                   type="button"
                   onClick={() => setIsPersonalizing(false)}
-                  className="px-2.5 py-1.5 rounded-lg bg-teal-500 text-slate-950 font-bold text-[10px] hover:bg-teal-400 transition-all cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-800 text-white font-bold text-[10px] hover:bg-emerald-750 transition-all cursor-pointer"
                 >
                   Selesai Atur
                 </button>
@@ -446,11 +451,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
             <div className="grid grid-cols-2 gap-3 text-xs">
               {/* 1. paymentMethodDetail (Cara Bayar) */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Cara Bayar</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Cara Bayar</label>
                 <select
                   value={paymentMethodDetail}
                   onChange={(e) => setPaymentMethodDetail(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   {ALL_PAYMENT_METHODS.filter(m => preferredPaymentMethods.includes(m.id)).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
@@ -460,11 +465,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
               {/* 2. fundingSource (Sumber Dana) */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Sumber Dana</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Sumber Dana</label>
                 <select
                   value={fundingSource}
                   onChange={(e) => setFundingSource(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map(catName => {
                     const sourcesInCat = ALL_FUNDING_SOURCES.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
@@ -482,11 +487,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
               {/* 3. merchantChannel */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Channel Merchant</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Channel Merchant</label>
                 <select
                   value={merchantChannel}
                   onChange={(e) => setMerchantChannel(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   <option value="Offline Store">🏪 Offline Store</option>
                   <option value="Online Store">🌐 Online Store / App</option>
@@ -498,11 +503,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
               {/* 4. merchantCategory */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Kategori Merchant</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kategori Merchant</label>
                 <select
                   value={merchantCategory}
                   onChange={(e) => setMerchantCategory(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   <option value="Umum">Umum</option>
                   <option value="Makanan & Minuman">Makanan & Minuman</option>
@@ -519,13 +524,13 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
               {/* 5. merchant (Nama Merchant) */}
               <div className="col-span-2 space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Nama Merchant / Toko (Opsional)</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nama Merchant / Toko (Opsional)</label>
                 <input
                   type="text"
                   value={merchant}
                   onChange={(e) => setMerchant(e.target.value)}
                   placeholder="Misal: RM Sederhana, Starbucks, Tokopedia, Netflix"
-                  className="w-full text-[11px] rounded-lg bg-slate-900 border border-slate-800 p-2 text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500 placeholder:text-slate-650"
+                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 placeholder:text-slate-400"
                 />
               </div>
             </div>
@@ -534,9 +539,9 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
         {/* Allocation Selection (Only visible if category is Tabungan) */}
         {category === TransactionCategory.Tabungan && (
-          <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-teal-950/20 border border-teal-500/10 text-xs">
+          <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-emerald-50/40 border border-emerald-100/60 text-xs">
             <div className="space-y-1">
-              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-bold">Target Alokasi</label>
+              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-bold">Target Alokasi</label>
               <select
                 value={allocationLink}
                 onChange={(e) => {
@@ -546,7 +551,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                     setSubCategory("cash");
                   }
                 }}
-                className="w-full text-xs rounded-xl bg-slate-950/80 border border-teal-500/20 p-2.5 text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                className="w-full text-xs rounded-xl bg-white border border-emerald-250 p-2.5 text-emerald-850 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
               >
                 <optgroup label="Tangga Prioritas">
                   {validStagesForSaving.map((stg) => (
@@ -568,16 +573,16 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-teal-400 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
+              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
               {isDanaDaruratSelected ? (
-                <div className="w-full text-xs rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5 text-slate-400 font-medium select-none">
+                <div className="w-full text-xs rounded-xl bg-slate-100 border border-slate-200 p-2.5 text-slate-500 font-medium select-none">
                   Cash Likuid 🏦
                 </div>
               ) : (
                 <select
                   value={subCategory}
                   onChange={(e) => setSubCategory(e.target.value as "cash" | "investasi")}
-                  className="w-full text-xs rounded-xl bg-slate-950/80 border border-teal-500/20 p-2.5 text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                  className="w-full text-xs rounded-xl bg-white border border-emerald-250 p-2.5 text-emerald-850 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
                 >
                   <option value="cash">Tabungan Cash</option>
                   <option value="investasi">Investasi / Portofolio</option>
@@ -588,11 +593,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
             {/* Investment Instrument Type (Only if subCategory is investasi and not Dana Darurat) */}
             {!isDanaDaruratSelected && subCategory === "investasi" && (
               <div className="col-span-2 space-y-1 animate-scaleIn">
-                <label className="text-[10px] text-cyan-400 uppercase tracking-wider font-bold">Instrumen Investasi</label>
+                <label className="text-[10px] text-cyan-800 uppercase tracking-wider font-bold">Instrumen Investasi</label>
                 <select
                   value={investmentType}
                   onChange={(e) => setInvestmentType(e.target.value as any)}
-                  className="w-full text-xs rounded-xl bg-slate-950/80 border border-cyan-500/20 p-2.5 text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                  className="w-full text-xs rounded-xl bg-white border border-cyan-200 p-2.5 text-cyan-800 focus:outline-none focus:ring-1 focus:ring-cyan-550 cursor-pointer"
                 >
                   <option value="reksadana">Reksa Dana</option>
                   <option value="saham">Saham</option>
@@ -603,7 +608,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
             )}
 
             {isDanaDaruratSelected && (
-              <div className="col-span-2 p-2 rounded-xl bg-teal-500/5 border border-teal-500/10 text-[9px] text-teal-400 flex items-center gap-1.5 animate-fadeIn">
+              <div className="col-span-2 p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-[9px] text-emerald-800 flex items-center gap-1.5 animate-fadeIn">
                 💡 Dana Darurat (Tahap 1) wajib disimpan dalam cash likuid (tabungan/deposito) demi keamanan mutlak.
               </div>
             )}
@@ -612,11 +617,22 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
         {/* Dynamic warning if leapfrogging */}
         {isLeapfrogging && targetStage && (
-          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300 flex items-start gap-2 animate-scaleIn">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-800 flex items-start gap-2 animate-scaleIn">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
             <div>
               <strong className="block font-semibold">Peringatan: Melompati Anak Tangga!</strong>
-              Kamu sedang menabung ke <strong className="text-amber-200">{targetStage.name}</strong> yang saat ini berstatus <span className="uppercase text-[9px] font-bold px-1 py-0.2 bg-slate-950 rounded text-slate-400 border border-slate-800">{targetStage.status}</span>.
+              Kamu sedang menabung ke <strong className="text-amber-900">{targetStage.name}</strong> yang saat ini berstatus <span className="uppercase text-[9px] font-bold px-1.5 py-0.2 bg-white rounded text-slate-600 border border-slate-200">{targetStage.status}</span>.
+            </div>
+          </div>
+        )}
+
+        {/* Educational warning nudge if saving to Goal before Dana Darurat is completed */}
+        {showGoalWarning && (
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-800 flex items-start gap-2 animate-scaleIn">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 font-bold" />
+            <div>
+              <strong className="block font-semibold text-amber-900">Nudge Finansial: Amankan Fondasi Terlebih Dahulu!</strong>
+              Senrei menyarankan untuk menyelesaikan <strong className="text-emerald-850">Dana Darurat (Tangga 1)</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom. Ini penting demi ketahanan keuangan Anda dari risiko darurat.
             </div>
           </div>
         )}
@@ -624,14 +640,14 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
         <button
           type="submit"
           disabled={!description.trim() || !amount}
-          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-slate-700/60"
+          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-emerald-900/10"
         >
           {category === TransactionCategory.Kebutuhan ? (
-            <Wallet className="h-4 w-4 text-amber-400" />
+            <Wallet className="h-4 w-4 text-amber-600" />
           ) : category === TransactionCategory.Keinginan ? (
-            <ShoppingBag className="h-4 w-4 text-rose-400" />
+            <ShoppingBag className="h-4 w-4 text-rose-600" />
           ) : (
-            <PiggyBank className="h-4 w-4 text-teal-400" />
+            <PiggyBank className="h-4 w-4 text-white" />
           )}
           Simpan Transaksi Manual
         </button>
