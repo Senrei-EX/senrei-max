@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets } from "./lib/db";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality } from "./types";
@@ -61,15 +61,20 @@ export default function App() {
   const [completedStage, setCompletedStage] = useState<Stage | null>(null);
   const [nextStage, setNextStage] = useState<Stage | null>(null);
 
-  // Initialize Lenis for smooth scrolling
+  // Initialize Lenis for smooth scrolling (wrapped in try/catch for mobile safety)
   useEffect(() => {
-    const lenis = new Lenis();
-    function raf(time: number) {
-      lenis.raf(time);
+    let lenis: any = null;
+    try {
+      lenis = new Lenis();
+      function raf(time: number) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      }
       requestAnimationFrame(raf);
+    } catch (e) {
+      console.warn("Lenis smooth scroll init failed (non-critical):", e);
     }
-    requestAnimationFrame(raf);
-    return () => lenis.destroy();
+    return () => { try { lenis?.destroy(); } catch(_) {} };
   }, []);
 
   // Track install prompt event for PWA
@@ -91,6 +96,12 @@ export default function App() {
   const stages = useLiveQuery(() => db.stages.orderBy("order").toArray());
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const goals = useLiveQuery(() => db.goals.toArray()) || [];
+
+  // Track whether IndexedDB has loaded at least once to avoid flash-to-onboarding
+  const hasLoadedOnce = useRef(false);
+  if (profile !== undefined && stages !== undefined) {
+    hasLoadedOnce.current = true;
+  }
 
   // Watch for completed stages to trigger the celebration modal!
   // We compare previous currentAmounts to see if a stage just got completed
@@ -217,6 +228,26 @@ export default function App() {
       setPreviousStagesState({});
     }
   };
+
+  // Show loading splash while IndexedDB is resolving (prevents blank screen)
+  if (!hasLoadedOnce.current) {
+    return (
+      <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-4">
+          <span className="text-4xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl select-none shadow-sm">洗</span>
+          <div className="text-center">
+            <p className="text-sm font-bold text-slate-700">Senrei Finance</p>
+            <p className="text-xs text-slate-400 mt-1">Memuat data...</p>
+          </div>
+          <div className="flex gap-1.5 mt-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "0ms" }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "150ms" }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "300ms" }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // If user is not onboarded, show the Onboarding screen
   if (!profile || !profile.isOnboarded || !stages || stages.length === 0) {
