@@ -97,9 +97,13 @@ export default function App() {
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const goals = useLiveQuery(() => db.goals.toArray()) || [];
 
-  // Track whether IndexedDB has loaded at least once to avoid flash-to-onboarding
+  // Track whether IndexedDB has loaded at least once.
+  // IMPORTANT: Only check `stages !== undefined` — useLiveQuery for an array query
+  // returns `undefined` while loading, then resolves to [] or a filled array.
+  // `profile` can legitimately be `undefined` even after loading (no profile yet),
+  // so using it as a loading indicator causes infinite loading for new users.
   const hasLoadedOnce = useRef(false);
-  if (profile !== undefined && stages !== undefined) {
+  if (stages !== undefined) {
     hasLoadedOnce.current = true;
   }
 
