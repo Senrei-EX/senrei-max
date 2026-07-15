@@ -122,6 +122,63 @@ export function fallbackLocalParser(text: string) {
     paymentMethodDetail = "Debit Card";
   }
 
+  // 3.5. Parsing CC Payment & Installment
+  let isCcPayment = false;
+  let paidCardId = undefined;
+  let isInstallment = false;
+  let tenor = undefined;
+
+  // Cek pelunasan tagihan CC/PayLater
+  if (/\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater)\b/.test(lowercase)) {
+    isCcPayment = true;
+    category = "kebutuhan"; // Pokok
+    
+    // Deteksi kartu
+    if (/\b(?:spaylater|shopee|shopeepaylater)\b/.test(lowercase)) {
+      paidCardId = "SPayLater";
+    } else if (/\b(?:gopay|gojek|gopaylater)\b/.test(lowercase)) {
+      paidCardId = "GoPay Later";
+    } else if (/\b(?:kredivo)\b/.test(lowercase)) {
+      paidCardId = "Kredivo";
+    } else if (/\b(?:akulaku)\b/.test(lowercase)) {
+      paidCardId = "Akulaku";
+    } else if (/\b(?:indodana)\b/.test(lowercase)) {
+      paidCardId = "Indodana";
+    } else if (/\b(?:traveloka)\b/.test(lowercase)) {
+      paidCardId = "Traveloka PayLater";
+    } else if (/\b(?:ovo)\b/.test(lowercase)) {
+      paidCardId = "OVO PayLater";
+    } else if (/\b(?:bca)\b/.test(lowercase)) {
+      paidCardId = "BCA Visa";
+    } else if (/\b(?:mandiri)\b/.test(lowercase)) {
+      paidCardId = "Mandiri Mastercard";
+    } else if (/\b(?:bri|tokopedia)\b/.test(lowercase)) {
+      paidCardId = "BRI Tokopedia Card";
+    } else if (/\b(?:cimb)\b/.test(lowercase)) {
+      paidCardId = "CIMB JCB";
+    } else {
+      paidCardId = "SPayLater"; // Fallback
+    }
+
+    description = `Bayar Tagihan ${paidCardId}`;
+  }
+
+  // Cek cicilan tenor
+  if (!isCcPayment && /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/.test(lowercase)) {
+    // Cari angka tenor
+    const tMatch = lowercase.match(/(?:cicil|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)/i) ||
+                   lowercase.match(/(\d+)\s*(?:bln|bulan|x|kali)\s*(?:cicil|angsuran|tenor)/i) ||
+                   lowercase.match(/(?:cicil|angsuran)\s*(\d+)\s*(?:x|kali)/i) ||
+                   lowercase.match(/cicilan\s*(\d+)x/i);
+    
+    isInstallment = true;
+    if (tMatch) {
+      tenor = parseInt(tMatch[1], 10);
+    } else {
+      tenor = 12; // Default 12 bulan
+    }
+  }
+
   // 4. Parsing Stage Link & Instrumen Investasi (Jika kategori Tabungan)
   let stageLink = null;
   let subCategory = null;
@@ -209,18 +266,53 @@ export function fallbackLocalParser(text: string) {
 
   // 6. Penentuan Sumber Dana (Funding Source)
   let fundingSource = "Cash Wallet";
-  if (/\bbca\b/.test(lowercase)) fundingSource = "BCA";
-  else if (/\bmandiri\b/.test(lowercase)) fundingSource = "Mandiri";
-  else if (/\bbni\b/.test(lowercase)) fundingSource = "BNI";
-  else if (/\bbri\b/.test(lowercase)) fundingSource = "BRI";
-  else if (/\bcimb\b/.test(lowercase)) fundingSource = "CIMB Niaga";
-  else if (/\bgopay\b/.test(lowercase)) fundingSource = "GoPay";
-  else if (/\bovo\b/.test(lowercase)) fundingSource = "OVO";
-  else if (/\bdana\b/.test(lowercase)) fundingSource = "DANA";
-  else if (/\bshopeepay\b/.test(lowercase)) fundingSource = "ShopeePay";
-  else if (/\bspaylater\b/.test(lowercase)) fundingSource = "SPayLater";
-  else if (/\bkredivo\b/.test(lowercase)) fundingSource = "Kredivo";
-  else if (/\bwallet|dompet\b/.test(lowercase)) fundingSource = "Cash Wallet";
+  
+  // Specific CC & PayLater mappings first
+  if (/\b(?:spaylater|shopeepaylater|shopee paylater)\b/.test(lowercase)) {
+    fundingSource = "SPayLater";
+  } else if (/\b(?:gopaylater|gopay\s+later)\b/.test(lowercase)) {
+    fundingSource = "GoPay Later";
+  } else if (/\bkredivo\b/.test(lowercase)) {
+    fundingSource = "Kredivo";
+  } else if (/\bakulaku\b/.test(lowercase)) {
+    fundingSource = "Akulaku";
+  } else if (/\bindodana\b/.test(lowercase)) {
+    fundingSource = "Indodana";
+  } else if (/\btraveloka\b/.test(lowercase)) {
+    fundingSource = "Traveloka PayLater";
+  } else if (/\bovo\s+paylater\b/.test(lowercase)) {
+    fundingSource = "OVO PayLater";
+  } else if (/\b(?:bca\s+visa|bca\s+cc|bca\s+kredit)\b/.test(lowercase)) {
+    fundingSource = "BCA Visa";
+  } else if (/\b(?:mandiri\s+mastercard|mandiri\s+cc|mandiri\s+kredit)\b/.test(lowercase)) {
+    fundingSource = "Mandiri Mastercard";
+  } else if (/\b(?:bri\s+tokopedia|bri\s+cc|bri\s+kredit)\b/.test(lowercase)) {
+    fundingSource = "BRI Tokopedia Card";
+  } else if (/\b(?:cimb\s+jcb|cimb\s+cc|cimb\s+kredit)\b/.test(lowercase)) {
+    fundingSource = "CIMB JCB";
+  }
+  // Generic bank or wallet matches
+  else if (/\bbca\b/.test(lowercase)) {
+    fundingSource = "BCA";
+  } else if (/\bmandiri\b/.test(lowercase)) {
+    fundingSource = "Mandiri";
+  } else if (/\bbni\b/.test(lowercase)) {
+    fundingSource = "BNI";
+  } else if (/\bbri\b/.test(lowercase)) {
+    fundingSource = "BRI";
+  } else if (/\bcimb\b/.test(lowercase)) {
+    fundingSource = "CIMB Niaga";
+  } else if (/\bgopay\b/.test(lowercase)) {
+    fundingSource = "GoPay";
+  } else if (/\bovo\b/.test(lowercase)) {
+    fundingSource = "OVO";
+  } else if (/\bdana\b/.test(lowercase)) {
+    fundingSource = "DANA";
+  } else if (/\bshopeepay\b/.test(lowercase)) {
+    fundingSource = "ShopeePay";
+  } else if (/\bwallet|dompet\b/.test(lowercase)) {
+    fundingSource = "Cash Wallet";
+  }
 
   // 7. Penentuan Saluran Merchant (Merchant Channel)
   let merchantChannel = null;
@@ -264,23 +356,29 @@ export function fallbackLocalParser(text: string) {
 
   return {
     amount,
-    category: category as TransactionCategory,
+    category: (isCcPayment ? "kebutuhan" : category) as TransactionCategory,
     description,
     paymentMethod: paymentMethod as PaymentMethod,
     stageLink,
     subCategory,
     investmentType,
     isFixedExpense,
+    isInstallment: isInstallment ? true : undefined,
+    tenor,
+    isCcPayment: isCcPayment ? true : undefined,
+    paidCardId,
     aiDetails: {
-      activity,
-      item: item || "Pengeluaran",
-      location: location || null,
-      explanation,
+      activity: isCcPayment ? "Bayar Tagihan" : activity,
+      item: isCcPayment ? `Bayar Tagihan ${paidCardId}` : (item || "Pengeluaran"),
+      location: isCcPayment ? paidCardId : (location || null),
+      explanation: isCcPayment 
+        ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
+        : explanation,
       paymentMethodDetail,
       fundingSource,
-      merchantChannel,
-      merchant: location || null,
-      merchantCategory,
+      merchantChannel: isCcPayment ? "Offline Store" : merchantChannel,
+      merchant: isCcPayment ? paidCardId : (location || null),
+      merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory,
     },
     isFallback: true,
   };

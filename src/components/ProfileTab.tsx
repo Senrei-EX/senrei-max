@@ -113,6 +113,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [fixedElectricity, setFixedElectricity] = useState<number>(profile.fixedElectricityAmount || 0);
   const [fixedLaundry, setFixedLaundry] = useState<number>(profile.fixedLaundryAmount || 0);
   const [fixedOthers, setFixedOthers] = useState<number>(profile.fixedOthersAmount || 0);
+  const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
+  const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
+    profile.billingCycles || {
+      "SPayLater": { statementDay: 15, dueDay: 25 },
+      "GoPay Later": { statementDay: 15, dueDay: 1 },
+      "Kredivo": { statementDay: 0, dueDay: 0 },
+      "BCA Visa": { statementDay: 10, dueDay: 25 }
+    }
+  );
 
   // Custom Targets Toggles & Manual Inputs
   const [isEmergencyManual, setIsEmergencyManual] = useState(profile.customEmergencyTarget !== undefined);
@@ -156,6 +165,13 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setFixedElectricity(profile.fixedElectricityAmount || 0);
     setFixedLaundry(profile.fixedLaundryAmount || 0);
     setFixedOthers(profile.fixedOthersAmount || 0);
+    setCycleStartDay(profile.cycleStartDay || 1);
+    setBillingCycles(profile.billingCycles || {
+      "SPayLater": { statementDay: 15, dueDay: 25 },
+      "GoPay Later": { statementDay: 15, dueDay: 1 },
+      "Kredivo": { statementDay: 0, dueDay: 0 },
+      "BCA Visa": { statementDay: 10, dueDay: 25 }
+    });
     setIsEmergencyManual(profile.customEmergencyTarget !== undefined);
     setCustomEmergency(profile.customEmergencyTarget || 15000000);
     setIsHousingManual(profile.customHousingTarget !== undefined);
@@ -203,6 +219,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
       customRetirementTarget: isRetirementManual ? customRetirement : undefined,
       isOnboarded: true,
+      cycleStartDay,
+      billingCycles,
       fixedRentAmount: fixedRent,
       fixedElectricityAmount: fixedElectricity,
       fixedLaundryAmount: fixedLaundry,
@@ -505,6 +523,101 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
                   className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
+              </div>
+            </div>
+
+            {/* 5. Billing Cycle Start Day */}
+            <div className="space-y-1 pt-3 border-t border-slate-100 mt-2">
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Tanggal Mulai Siklus Budget (Gaji)
+              </label>
+              <p className="text-[9px] text-slate-450 leading-relaxed mb-1.5">
+                Siklus perhitungan batas harian dan anggaran bulanan Anda akan dihitung mulai tanggal ini setiap bulannya (1–28).
+              </p>
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">
+                  Tgl
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={cycleStartDay}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10) || 1;
+                    setCycleStartDay(Math.max(1, Math.min(28, val)));
+                  }}
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-9 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
+                />
+              </div>
+            </div>
+
+            {/* 6. CC & PayLater Billing Cycles Config */}
+            <div className="space-y-2 pt-3 border-t border-slate-100 mt-2">
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Siklus Tagihan CC & PayLater
+              </label>
+              <p className="text-[9px] text-slate-450 leading-relaxed">
+                Tentukan Tanggal Tagihan (Statement) & Jatuh Tempo (Due) per kartu. Isi 0 jika jatuh tempo dihitung 30 hari dari tanggal belanja (seperti Kredivo).
+              </p>
+              
+              <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                {[
+                  { id: "BCA Visa", label: "💳 BCA Visa" },
+                  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard" },
+                  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card" },
+                  { id: "CIMB JCB", label: "💳 CIMB JCB" },
+                  { id: "SPayLater", label: "💸 SPayLater" },
+                  { id: "GoPay Later", label: "💸 GoPay Later" },
+                  { id: "Kredivo", label: "💸 Kredivo" },
+                  { id: "Akulaku", label: "💸 Akulaku" },
+                  { id: "Indodana", label: "💸 Indodana" },
+                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater" },
+                  { id: "OVO PayLater", label: "💸 OVO PayLater" }
+                ].filter(card => preferredFundingSources.includes(card.id)).map(card => {
+                  const currentCycle = billingCycles[card.id] || { statementDay: 15, dueDay: 25 };
+                  return (
+                    <div key={card.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                      <span className="text-[10px] font-bold text-slate-700">{card.label}</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <span className="text-[9px] text-slate-500 font-bold block">Tgl Tagihan (Statement)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={28}
+                            value={currentCycle.statementDay}
+                            onChange={(e) => {
+                              const val = Math.max(0, Math.min(28, parseInt(e.target.value, 10) || 0));
+                              setBillingCycles({
+                                ...billingCycles,
+                                [card.id]: { ...currentCycle, statementDay: val }
+                              });
+                            }}
+                            className="w-full text-xs font-mono rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[9px] text-slate-500 font-bold block">Tgl Jatuh Tempo (Due)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={28}
+                            value={currentCycle.dueDay}
+                            onChange={(e) => {
+                              const val = Math.max(0, Math.min(28, parseInt(e.target.value, 10) || 0));
+                              setBillingCycles({
+                                ...billingCycles,
+                                [card.id]: { ...currentCycle, dueDay: val }
+                              });
+                            }}
+                            className="w-full text-xs font-mono rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

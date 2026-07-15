@@ -322,9 +322,19 @@ Aturan Pilihan investmentType - hanya diisi jika subCategory adalah "investasi":
 - "emas" (emas, antam, logam mulia)
 - null (jika subCategory bukan "investasi")
 
+=== ATURAN KHUSUS CICILAN & PELUNASAN KARTU (CC/PAYLATER) ===
+1. Jika pengguna melunasi/membayar tagihan kartu kredit atau PayLater (misal: "bayar tagihan spaylater 300rb", "lunasin cc mandiri"):
+   - Set "isCcPayment" = true
+   - Set "paidCardId" = [Nama kartu kredit/PayLater pemegang utang yang dilunasi, pilih salah satu dari: "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB", "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana", "Traveloka PayLater", "OVO PayLater"]
+   - Set "category" = "kebutuhan" (Pokok)
+   - Set "description" = "Bayar Tagihan " + paidCardId
+2. Jika pengguna membeli barang dengan skema cicilan/angsuran (misal: "beli hp 6jt cicil 6 bulan pakai kredivo", "cicilan laptop 12 bulan pakai cc"):
+   - Set "isInstallment" = true
+   - Set "tenor" = [Jumlah bulan tenor cicilan, e.g. 3, 6, 12, 24]
+
 === SPESIFIKASI PARSING MENDALAM (REVISI 4.0) ===
 
-Setiap input harus dibedah menjadi komponen-komponen berikut:
+Every input must be parsed into the following components:
 
 1. Cara Bayar (paymentMethodDetail):
 Pilih salah satu dari daftar eksklusif ini berdasarkan kata kunci input:
@@ -379,6 +389,11 @@ Skema JSON:
   "stageLink": "dana_darurat" | "tempat_tinggal" | "dana_anak" | "dana_pensiun" | null,
   "subCategory": "cash" | "investasi" | null,
   "investmentType": "reksadana" | "saham" | "obligasi" | "emas" | null,
+  "isFixedExpense": boolean,
+  "isInstallment": boolean | null,
+  "tenor": number | null,
+  "isCcPayment": boolean | null,
+  "paidCardId": string | null,
   "aiDetails": {
     "activity": string, // Kata kerja utama diawali kapital. Contoh: "Makan", "Beli", "Bayar", "Nabung", "Jajan".
     "item": string,     // Objek konkret diawali kapital. Contoh: "Nasi Padang", "Kopi Susu", "Token Listrik", "Celengan".

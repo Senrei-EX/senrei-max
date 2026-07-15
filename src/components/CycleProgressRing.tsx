@@ -14,89 +14,93 @@ export default function CycleProgressRing({
   cycleDay,
   cycleLength,
 }: CycleProgressRingProps) {
-  const percentage = monthlyBudget > 0 ? Math.min(Math.round((totalSpent / monthlyBudget) * 100), 100) : 0;
-  const fill = monthlyBudget > 0 ? totalSpent / monthlyBudget : 0;
-  const marker = cycleLength > 0 ? cycleDay / cycleLength : 0;
+  const fillPercent = monthlyBudget > 0 ? Math.min(totalSpent / monthlyBudget, 1) : 0;
+  const markerPos = cycleLength > 0 ? cycleDay / cycleLength : 0;
+  const displayPercent = fillPercent < 0.01
+    ? (fillPercent * 100).toFixed(1)   // "0.5%" untuk nilai kecil
+    : String(Math.round(fillPercent * 100)); // "55%" untuk normal
 
-  // Stroke Color based on fill compared to marker
-  let strokeColor = "var(--text-success)";
-  if (fill > marker + 0.15) {
-    strokeColor = "var(--text-danger)";
-  } else if (fill > marker) {
-    strokeColor = "var(--text-warning)";
+  const isOverBudget = monthlyBudget > 0 && totalSpent >= monthlyBudget;
+  const isAheadPace = fillPercent > markerPos;
+
+  // Warna mengikuti PaceBar (emerald / amber / rose)
+  let ringStrokeColor: string;
+  if (isOverBudget) {
+    ringStrokeColor = "#e11d48"; // rose-600
+  } else if (isAheadPace) {
+    ringStrokeColor = "#d97706"; // amber-600
+  } else {
+    ringStrokeColor = "#065f46"; // emerald-800
   }
 
-  // Circular calculations for diameter ~80px (radius = 33, strokeWidth = 6)
-  const radius = 33;
+  const radius = 34;
   const strokeWidth = 6;
+  const circumference = 2 * Math.PI * radius;
+  const fillOffset = circumference - fillPercent * circumference;
+
+  // Posisi marker tick (radial)
+  const innerR = radius - strokeWidth / 2 - 2;
+  const outerR = radius + strokeWidth / 2 + 2;
+  const markerAngleDeg = markerPos * 360 - 90;
+  const markerAngleRad = (markerAngleDeg * Math.PI) / 180;
   const cx = 40;
   const cy = 40;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-  // Tick marker coordinate at angle
-  const angle = -Math.PI / 2 + 2 * Math.PI * marker;
-  const r1 = radius - strokeWidth - 1; // inner edge of tick
-  const r2 = radius + strokeWidth + 1; // outer edge of tick
-  const x1 = cx + r1 * Math.cos(angle);
-  const y1 = cy + r1 * Math.sin(angle);
-  const x2 = cx + r2 * Math.cos(angle);
-  const y2 = cy + r2 * Math.sin(angle);
+  const x1 = cx + innerR * Math.cos(markerAngleRad);
+  const y1 = cy + innerR * Math.sin(markerAngleRad);
+  const x2 = cx + outerR * Math.cos(markerAngleRad);
+  const y2 = cy + outerR * Math.sin(markerAngleRad);
 
   return (
-    <div className="flex items-center gap-4">
-      {/* Circle Container */}
-      <div className="relative flex items-center justify-center w-20 h-20 shrink-0">
+    <div className="flex flex-col items-center gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-150 shadow-sm w-full">
+      <div className="relative w-20 h-20">
         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 80 80">
-          {/* Background Ring */}
+          {/* Background ring */}
           <circle
-            className="text-slate-100"
+            className="text-slate-200"
             strokeWidth={strokeWidth}
             stroke="currentColor"
             fill="transparent"
             r={radius}
-            cx={cx}
-            cy={cy}
+            cx="40"
+            cy="40"
           />
-          {/* Active Ring */}
+          {/* Fill ring = % budget terpakai */}
           <motion.circle
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset }}
+            animate={{ strokeDashoffset: fillOffset }}
             transition={{ duration: 1, ease: "easeOut" }}
             strokeLinecap="round"
-            stroke={strokeColor}
+            stroke={ringStrokeColor}
             fill="transparent"
             r={radius}
-            cx={cx}
-            cy={cy}
+            cx="40"
+            cy="40"
           />
-          {/* Tick Marker */}
-          {marker > 0 && marker <= 1 && (
+          {/* Marker tick = posisi ideal jika pace rata */}
+          {markerPos > 0 && (
             <line
               x1={x1}
               y1={y1}
               x2={x2}
               y2={y2}
-              stroke="#64748b"
-              strokeWidth="2.5"
+              stroke="#475569" // slate-600
+              strokeWidth={2.5}
               strokeLinecap="round"
             />
           )}
         </svg>
-        <div className="absolute flex flex-col items-center justify-center text-center">
-          <span className="font-mono text-base font-black text-slate-800">{percentage}%</span>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="font-mono text-lg font-black text-slate-900">
+            {displayPercent}%
+          </span>
         </div>
       </div>
-
-      {/* Caption info */}
-      <div className="flex flex-col">
-        <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 font-mono">Siklus Bulanan</span>
-        <span className="text-sm font-black text-slate-900 mt-0.5">
-          Hari ke-<strong className="font-mono text-emerald-800 text-base font-black">{cycleDay}</strong> dari {cycleLength}
-        </span>
-      </div>
+      {/* Caption — info pendukung */}
+      <span className="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-wider">
+        Hari ke-{cycleDay} dari {cycleLength} Siklus
+      </span>
     </div>
   );
 }

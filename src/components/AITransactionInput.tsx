@@ -14,6 +14,10 @@ interface AITransactionInputProps {
     paymentMethod: PaymentMethod;
     stageLink?: string;
     isFixedExpense?: boolean;
+    isInstallment?: boolean;
+    tenor?: number;
+    isCcPayment?: boolean;
+    paidCardId?: string;
     source: "ai_parsed";
     rawInput: string;
     aiDetails?: {
@@ -167,6 +171,10 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
       paymentMethod: parsedResult.paymentMethod,
       stageLink: parsedResult.stageLink,
       isFixedExpense: parsedResult.isFixedExpense,
+      isInstallment: parsedResult.isInstallment,
+      tenor: parsedResult.tenor,
+      isCcPayment: parsedResult.isCcPayment,
+      paidCardId: parsedResult.paidCardId,
       source: "ai_parsed",
       rawInput: inputText,
       aiDetails: parsedResult.aiDetails,

@@ -35,6 +35,8 @@ export interface UserProfile {
   customChildTarget?: number;
   customRetirementTarget?: number;
   isOnboarded: boolean;
+  cycleStartDay?: number; // Billing cycle start date (1-28), default 1
+  billingCycles?: Record<string, { statementDay: number; dueDay: number }>; // CC/PayLater statement/due config
   staircaseDisplayModeOverride?: "locked_visible" | "locked_collapsed"; // New display mode setting override
   // Fixed monthly expenses (Revisi 4.0)
   fixedRentAmount?: number;      // Biaya kos / sewa
@@ -65,6 +67,11 @@ export interface Transaction {
   paymentMethod: PaymentMethod;
   source: "manual" | "ai_parsed";
   isFixedExpense?: boolean; // Exclude from daily pacing limit (Revisi 4.0+)
+  isInstallment?: boolean; // Apakah ini pembayaran cicilan bulanan
+  tenor?: number; // Jumlah bulan cicilan
+  installmentIndex?: number; // Indeks angsuran (misal: 1 untuk Bulan 1/12)
+  isCcPayment?: boolean; // Apakah ini pembayaran tagihan CC/PayLater
+  paidCardId?: string; // ID Kartu CC/PayLater yang dilunasi
   rawInput?: string; // Input teks mentah jika dari AI
   aiDetails?: {
     activity?: string;    // e.g., "makan", "beli", "nabung"

@@ -15,6 +15,14 @@ import GoalsTab from "./components/GoalsTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import ProfileTab from "./components/ProfileTab";
 import Lenis from "lenis";
+import { 
+  getCycleInfo, 
+  calculateDailyBudget, 
+  computeDailySpendingSummary, 
+  getDueDate,
+  getStatusStyle,
+  getDailyStatus
+} from "./lib/dailyBudget";
 
 import { 
   Sparkles, 
@@ -39,7 +47,8 @@ import {
   Lock,
   Unlock,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  CreditCard
 } from "lucide-react";
 
 export default function App() {
@@ -192,16 +201,48 @@ export default function App() {
     description: string;
     paymentMethod: any;
     stageLink?: string;
+    goalLink?: number;
+    subCategory?: any;
+    investmentType?: any;
+    isFixedExpense?: boolean;
+    isInstallment?: boolean;
+    tenor?: number;
+    isCcPayment?: boolean;
+    paidCardId?: string;
     source?: "manual" | "ai_parsed";
     rawInput?: string;
+    aiDetails?: any;
   }) => {
-    const newTx: Transaction = {
-      ...txData,
-      timestamp: Date.now(),
-      source: txData.source || "manual",
-    };
+    const tenor = txData.tenor || 1;
+    const isInstallment = txData.isInstallment;
 
-    await db.transactions.add(newTx);
+    if (isInstallment && tenor > 1) {
+      const monthlyAmount = Math.round(txData.amount / tenor);
+      const baseDate = new Date();
+      for (let i = 0; i < tenor; i++) {
+        const t = new Date(baseDate.getTime());
+        t.setMonth(baseDate.getMonth() + i);
+        const newTx: Transaction = {
+          ...txData,
+          amount: monthlyAmount,
+          description: `${txData.description} (Bulan ${i + 1}/${tenor})`,
+          timestamp: t.getTime(),
+          source: txData.source || "manual",
+          isInstallment: true,
+          tenor,
+          installmentIndex: i + 1,
+        };
+        await db.transactions.add(newTx);
+      }
+    } else {
+      const newTx: Transaction = {
+        ...txData,
+        timestamp: Date.now(),
+        source: txData.source || "manual",
+      };
+      await db.transactions.add(newTx);
+    }
+    
     await syncStagesProgress();
     setShowAddManual(false);
     setShowAddModal(false);
@@ -319,10 +360,25 @@ export default function App() {
   const activeStage = visibleStages.find((s) => s.status === "active") || visibleStages[0];
 
   // Calculate dynamic dashboard stats based on database query
-  // Fallbacks if stats calculation has minor delays
   const today = new Date();
-  const totalDaysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const currentDay = today.getDate();
+  const startDay = profile?.cycleStartDay || 1;
+  const cycleInfo = getCycleInfo(today, startDay);
+  const cycleDay = cycleInfo.cycleDay;
+  const totalDaysInMonth = cycleInfo.totalDays;
+
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const day = today.getDate();
+
+  let cycleStartMonth = day >= startDay ? month : month - 1;
+  let cycleStartYear = year;
+  if (cycleStartMonth < 0) {
+    cycleStartMonth = 11;
+    cycleStartYear--;
+  }
+  const clampedStartDay = Math.min(startDay, new Date(cycleStartYear, cycleStartMonth + 1, 0).getDate());
+  const cycleStart = new Date(cycleStartYear, cycleStartMonth, clampedStartDay, 0, 0, 0, 0);
+  const cycleStartTime = cycleStart.getTime();
 
   let spentKebutuhan = 0;
   let spentKeinginan = 0;
@@ -333,11 +389,26 @@ export default function App() {
                         (profile.fixedLaundryAmount || 0) + 
                         (profile.fixedOthersAmount || 0);
 
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+  const CC_PAYLATER_IDS = [
+    "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
+    "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
+    "Traveloka PayLater", "OVO PayLater"
+  ];
+
   (transactions || []).forEach((tx) => {
-    if (tx.timestamp >= firstOfMonth) {
+    // Only query transactions in the active cycle up to now
+    if (tx.timestamp >= cycleStartTime && tx.timestamp <= today.getTime()) {
+      const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+      const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
+                             tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
+                             tx.aiDetails?.paymentMethodDetail === "PayLater" ||
+                             isCardFunding;
+
+      // Card purchases don't immediately reduce disposable cash, unless it is a monthly installment
+      const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
+
       const ignoreMonthly = fixedExpenses > 0 && tx.isFixedExpense;
-      if (!ignoreMonthly) {
+      if (!ignoreMonthly && countsInCashBudget) {
         if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
         else if (tx.category === "keinginan") spentKeinginan += tx.amount;
       }
@@ -562,33 +633,22 @@ export default function App() {
           <>
             {/* 1. SPENDING TODAY (TOP SECTION) - REDESIGNED */}
             {(() => {
-              const startOfToday = new Date();
-              startOfToday.setHours(0, 0, 0, 0);
-              const startOfTodayTime = startOfToday.getTime();
+              const summary = computeDailySpendingSummary(
+                profile.incomeMonthly,
+                totalDaysInMonth,
+                transactions || [],
+                today,
+                fixedExpenses
+              );
 
-              let spentKebutuhanToday = 0;
-              let spentKeinginanToday = 0;
-              (transactions || []).forEach((tx) => {
-                if (tx.timestamp >= startOfTodayTime && !tx.isFixedExpense) {
-                  if (tx.category === "kebutuhan") spentKebutuhanToday += tx.amount;
-                  else if (tx.category === "keinginan") spentKeinginanToday += tx.amount;
-                }
-              });
-              const spentToday = spentKebutuhanToday + spentKeinginanToday;
+              const spentToday = summary.spentToday;
+              const dailyMax = summary.dailyMax;
+              const statusText = summary.status;
+              const spentKebutuhanToday = summary.spentKebutuhanToday;
+              const spentKeinginanToday = summary.spentKeinginanToday;
 
-              // DailyBudget calculation
-              const dailyMax = Math.max(0, Math.round((allocatedKebutuhan + allocatedKeinginan) / totalDaysInMonth));
-
-              // Status Badge
-              let statusText = "AMAN";
-              let badgeColorClass = "text-emerald-800 bg-emerald-50 border-emerald-100";
-              if (spentToday > dailyMax) {
-                statusText = "KELEBIHAN";
-                badgeColorClass = "text-rose-600 bg-rose-50 border-rose-100";
-              } else if (spentToday > dailyMax * 0.75) {
-                statusText = "PERLU DIREM";
-                badgeColorClass = "text-amber-700 bg-amber-50 border-amber-100";
-              }
+              const style = getStatusStyle(statusText);
+              const badgeColorClass = `${style.textClass} ${style.bgClass}`;
 
               const pctOfDaily = dailyMax > 0 ? Math.min(Math.round((spentToday / dailyMax) * 100), 100) : 0;
 
@@ -713,12 +773,128 @@ export default function App() {
             <div className="animate-fadeIn" style={{ animationDelay: "150ms" }}>
               <PaceBar 
                 categories={categoriesData} 
-                cycleDay={currentDay} 
+                cycleDay={cycleDay} 
                 cycleLength={totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
               />
             </div>
+
+            {/* 4.5. CC & PAYLATER OUTSTANDING DEBTS CARD */}
+            {(() => {
+              const CC_PAYLATER_CONFIG = [
+                { id: "BCA Visa", label: "💳 BCA Visa" },
+                { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard" },
+                { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card" },
+                { id: "CIMB JCB", label: "💳 CIMB JCB" },
+                { id: "SPayLater", label: "💸 SPayLater" },
+                { id: "GoPay Later", label: "💸 GoPay Later" },
+                { id: "Kredivo", label: "💸 Kredivo" },
+                { id: "Akulaku", label: "💸 Akulaku" },
+                { id: "Indodana", label: "💸 Indodana" },
+                { id: "Traveloka PayLater", label: "💸 Traveloka PayLater" },
+                { id: "OVO PayLater", label: "💸 OVO PayLater" }
+              ];
+
+              const activeCards = CC_PAYLATER_CONFIG.filter(c => profile.preferredFundingSources?.includes(c.id));
+              if (activeCards.length === 0) return null;
+
+              const cardDebts = activeCards.map(card => {
+                let totalPurchases = 0;
+                let totalPayments = 0;
+
+                (transactions || []).forEach(tx => {
+                  if (tx.timestamp <= today.getTime()) {
+                    if (tx.aiDetails?.fundingSource === card.id) {
+                      totalPurchases += tx.amount;
+                    }
+                    if (tx.isCcPayment === true && tx.paidCardId === card.id) {
+                      totalPayments += tx.amount;
+                    }
+                  }
+                });
+
+                const outstanding = Math.max(0, totalPurchases - totalPayments);
+                const due = getDueDate(today, card.id, profile.billingCycles || {});
+                
+                const startOfToday = new Date(today);
+                startOfToday.setHours(0, 0, 0, 0);
+                const dueZero = new Date(due);
+                dueZero.setHours(0, 0, 0, 0);
+
+                const diffTime = dueZero.getTime() - startOfToday.getTime();
+                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+                return {
+                  id: card.id,
+                  label: card.label,
+                  outstanding,
+                  due,
+                  diffDays
+                };
+              }).filter(c => c.outstanding > 0);
+
+              return (
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
+                  <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                    <CreditCard className="h-4.5 w-4.5 text-slate-700" />
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider leading-none">Kewajiban CC & PayLater</h4>
+                      <p className="text-[9px] text-slate-450 mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
+                    </div>
+                  </div>
+
+                  {cardDebts.length === 0 ? (
+                    <div className="py-2 text-center text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center gap-1.5">
+                      <span>🎉 Semua tagihan CC & PayLater lunas!</span>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {cardDebts.map(card => {
+                        let badgeClass = "text-emerald-800 bg-emerald-50 border-emerald-100";
+                        let progressText = "";
+
+                        if (card.diffDays < 0) {
+                          badgeClass = "text-rose-600 bg-rose-50 border-rose-100 font-bold";
+                          progressText = `Terlambat ${Math.abs(card.diffDays)} hari!`;
+                        } else if (card.diffDays === 0) {
+                          badgeClass = "text-rose-600 bg-rose-50 border-rose-100 font-bold animate-pulse";
+                          progressText = "Jatuh tempo HARI INI!";
+                        } else if (card.diffDays <= 5) {
+                          badgeClass = "text-amber-700 bg-amber-50 border-amber-100 font-bold";
+                          progressText = `${card.diffDays} hari lagi`;
+                        } else {
+                          badgeClass = "text-slate-655 bg-slate-50 border-slate-150";
+                          progressText = `${card.diffDays} hari lagi`;
+                        }
+
+                        const formattedDueDate = new Intl.DateTimeFormat("id-ID", {
+                          day: "numeric",
+                          month: "short"
+                        }).format(card.due);
+
+                        return (
+                          <div key={card.id} className="p-3 bg-slate-50 border border-slate-150 rounded-xl flex items-center justify-between gap-3">
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-slate-700 block">{card.label}</span>
+                              <p className="text-xs font-mono font-black text-slate-800 leading-none mt-0.5">
+                                {formatIDR(card.outstanding)}
+                              </p>
+                            </div>
+                            <div className="flex flex-col items-end gap-1">
+                              <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold shrink-0 ${badgeClass}`}>
+                                {progressText}
+                              </span>
+                              <span className="text-[8px] text-slate-450 font-mono">Due: {formattedDueDate}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
             <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>

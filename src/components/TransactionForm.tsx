@@ -32,6 +32,11 @@ interface TransactionFormProps {
     stageLink?: string;
     goalLink?: number;
     isFixedExpense?: boolean;
+    isInstallment?: boolean;
+    tenor?: number;
+    installmentIndex?: number;
+    isCcPayment?: boolean;
+    paidCardId?: string;
     aiDetails?: {
       activity?: string;
       item?: string;
@@ -118,6 +123,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
   const [allocationLink, setAllocationLink] = useState<string>(`stage:${activeStageId}`);
   const [subCategory, setSubCategory] = useState<"cash" | "investasi">("cash");
   const [investmentType, setInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
+
+  const [isInstallment, setIsInstallment] = useState(false);
+  const [tenor, setTenor] = useState<number>(12);
+  const [isCcPayment, setIsCcPayment] = useState(false);
+  const [paidCardId, setPaidCardId] = useState<string>("SPayLater");
 
   const [isPersonalizing, setIsPersonalizing] = useState(false);
 
@@ -240,29 +250,38 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
     else if (paymentMethodDetail === "Unpaid / Debt") primaryPaymentMethod = PaymentMethod.Pinjol;
 
     // Deduce activity
-    const activity = category === TransactionCategory.Tabungan ? "Nabung" : 
-                     (/makan|kopi|cemilan/i.test(merchantCategory)) ? "Makan" : "Bayar";
+    const activity = isCcPayment ? "Bayar Tagihan" : (category === TransactionCategory.Tabungan ? "Nabung" : 
+                     (/makan|kopi|cemilan/i.test(merchantCategory)) ? "Makan" : "Bayar");
+
+    const finalDescription = isCcPayment ? `Bayar Tagihan ${paidCardId}` : description.trim();
+    const finalCategory = isCcPayment ? TransactionCategory.Kebutuhan : category;
 
     onSubmit({
-      description: description.trim(),
+      description: finalDescription,
       amount: Number(amount),
-      category,
+      category: finalCategory,
       paymentMethod: primaryPaymentMethod,
       stageLink: finalStageLink,
       goalLink: finalGoalLink,
       subCategory: isTabungan ? finalSubCategory : undefined,
       investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
-      isFixedExpense: category !== TransactionCategory.Tabungan ? isFixedExpense : undefined,
+      isFixedExpense: finalCategory !== TransactionCategory.Tabungan ? isFixedExpense : undefined,
+      isInstallment: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") ? isInstallment : undefined,
+      tenor: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && isInstallment ? tenor : undefined,
+      isCcPayment: isCcPayment ? true : undefined,
+      paidCardId: isCcPayment ? paidCardId : undefined,
       aiDetails: {
         activity,
-        item: description.trim(),
-        location: merchant.trim() || null,
-        explanation: `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
+        item: finalDescription,
+        location: isCcPayment ? paidCardId : (merchant.trim() || null),
+        explanation: isCcPayment 
+          ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
+          : `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
         paymentMethodDetail,
         fundingSource,
-        merchantChannel: merchantChannel === "Tidak Ada" ? null : merchantChannel,
-        merchant: merchant.trim() || null,
-        merchantCategory
+        merchantChannel: isCcPayment ? "Offline Store" : (merchantChannel === "Tidak Ada" ? null : merchantChannel),
+        merchant: isCcPayment ? paidCardId : (merchant.trim() || null),
+        merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory
       }
     });
 
@@ -279,6 +298,9 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
     setAllocationLink(`stage:${activeStageId}`);
     setSubCategory("cash");
     setInvestmentType("reksadana");
+    setIsInstallment(false);
+    setTenor(12);
+    setIsCcPayment(false);
   };
 
   const validStagesForSaving = stages.filter((stg) => stg.status !== "skipped");
@@ -311,21 +333,76 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Toggle Pembayaran CC / PayLater */}
+        <div className="flex items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+          <input
+            type="checkbox"
+            id="isCcPayment"
+            checked={isCcPayment}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setIsCcPayment(checked);
+              if (checked) {
+                setCategory(TransactionCategory.Kebutuhan);
+                setDescription(`Bayar Tagihan ${paidCardId}`);
+                setPaymentMethodDetail("Bank Transfer");
+              } else {
+                setDescription("");
+              }
+            }}
+            className="rounded text-emerald-800 focus:ring-emerald-850 cursor-pointer h-4 w-4"
+          />
+          <label htmlFor="isCcPayment" className="text-xs font-bold text-slate-700 cursor-pointer select-none">
+            Ini Pembayaran Tagihan CC / PayLater (Pelunasan Utang)
+          </label>
+        </div>
+
         {/* Basic Information section */}
         <div className="grid grid-cols-2 gap-3.5">
-          <div className="col-span-2 space-y-1">
-            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Deskripsi</label>
-            <input
-              type="text"
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Misal: Makan sate di RM Sederhana"
-              className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
-            />
-          </div>
+          {isCcPayment ? (
+            <div className="col-span-2 space-y-1">
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Pilih CC / PayLater Yang Dilunasi</label>
+              <select
+                value={paidCardId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPaidCardId(val);
+                  setDescription(`Bayar Tagihan ${val}`);
+                }}
+                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
+              >
+                {[
+                  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
+                  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
+                  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
+                  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
+                  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
+                  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
+                  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
+                  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
+                  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
+                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
+                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
+                ].filter(s => preferredFundingSources.includes(s.id)).map(s => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="col-span-2 space-y-1">
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Deskripsi</label>
+              <input
+                type="text"
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Misal: Makan sate di RM Sederhana"
+                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
+              />
+            </div>
+          )}
 
-          <div className="space-y-1">
+          <div className="space-y-1 col-span-2 md:col-span-1">
             <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Nominal</label>
             <div className="relative">
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 font-bold">Rp</span>
@@ -340,26 +417,32 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1 col-span-2 md:col-span-1">
             <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kategori Utama</label>
-            <select
-              value={category}
-              onChange={(e) => {
-                const cat = e.target.value as TransactionCategory;
-                setCategory(cat);
-                if (cat === TransactionCategory.Tabungan) {
-                  setAllocationLink(`stage:${activeStageId}`);
-                  setMerchantCategory("Investasi");
-                } else {
-                  setMerchantCategory("Umum");
-                }
-              }}
-              className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
-            >
-              <option value={TransactionCategory.Kebutuhan}>Pokok</option>
-              <option value={TransactionCategory.Keinginan}>Jajan</option>
-              <option value={TransactionCategory.Tabungan}>Tabungan</option>
-            </select>
+            {isCcPayment ? (
+              <div className="w-full text-xs rounded-xl bg-slate-100 border border-slate-200 p-2.5 text-slate-600 font-semibold leading-normal">
+                Pokok (Pelunasan Tagihan)
+              </div>
+            ) : (
+              <select
+                value={category}
+                onChange={(e) => {
+                  const cat = e.target.value as TransactionCategory;
+                  setCategory(cat);
+                  if (cat === TransactionCategory.Tabungan) {
+                    setAllocationLink(`stage:${activeStageId}`);
+                    setMerchantCategory("Investasi");
+                  } else {
+                    setMerchantCategory("Umum");
+                  }
+                }}
+                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
+              >
+                <option value={TransactionCategory.Kebutuhan}>Pokok</option>
+                <option value={TransactionCategory.Keinginan}>Jajan</option>
+                <option value={TransactionCategory.Tabungan}>Tabungan</option>
+              </select>
+            )}
           </div>
         </div>
 
@@ -468,21 +551,70 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                   onChange={(e) => setPaymentMethodDetail(e.target.value)}
                   className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
-                  {ALL_PAYMENT_METHODS.filter(m => preferredPaymentMethods.includes(m.id)).map(m => (
+                  {ALL_PAYMENT_METHODS.filter(m => {
+                    const isPreferred = preferredPaymentMethods.includes(m.id);
+                    if (isCcPayment) {
+                      // You cannot pay CC/PayLater debt using a CC or PayLater card!
+                      return isPreferred && m.id !== "Credit Card" && m.id !== "PayLater";
+                    }
+                    return isPreferred;
+                  }).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>
+
+                {/* Checkbox Cicilan (Hanya jika bayar pakai CC / PayLater dan bukan pelunasan tagihan) */}
+                {!isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && (
+                  <div className="space-y-1.5 mt-2 p-2 bg-amber-50/50 border border-amber-100 rounded-lg">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        id="isInstallment"
+                        checked={isInstallment}
+                        onChange={(e) => setIsInstallment(e.target.checked)}
+                        className="rounded text-emerald-805 focus:ring-emerald-850 cursor-pointer h-3.5 w-3.5"
+                      />
+                      <label htmlFor="isInstallment" className="text-[10px] font-bold text-slate-700 cursor-pointer select-none">
+                        Ini pembayaran cicilan
+                      </label>
+                    </div>
+
+                    {isInstallment && (
+                      <div className="space-y-1 mt-1.5 animate-fadeIn">
+                        <span className="text-[9px] text-slate-500 font-bold block">Pilih Tenor (Bulan)</span>
+                        <select
+                          value={tenor}
+                          onChange={(e) => setTenor(parseInt(e.target.value, 10) || 12)}
+                          className="w-full text-[10px] font-mono rounded-lg bg-white border border-slate-250 p-1 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                        >
+                          <option value={3}>3 Bulan</option>
+                          <option value={6}>6 Bulan</option>
+                          <option value={12}>12 Bulan</option>
+                          <option value={24}>24 Bulan</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 2. fundingSource (Sumber Dana) */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Sumber Dana</label>
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+                  {isCcPayment ? "Sumber Dana Pembayar" : "Sumber Dana"}
+                </label>
                 <select
                   value={fundingSource}
                   onChange={(e) => setFundingSource(e.target.value)}
                   className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
-                  {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map(catName => {
+                  {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].filter(catName => {
+                    if (isCcPayment) {
+                      // Hapus kartu kredit dan paylater dari daftar sumber dana jika untuk membayar tagihan
+                      return catName !== "Kartu Kredit" && catName !== "PayLater / Limit Kredit";
+                    }
+                    return true;
+                  }).map(catName => {
                     const sourcesInCat = ALL_FUNDING_SOURCES.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
                     if (sourcesInCat.length === 0) return null;
                     return (
