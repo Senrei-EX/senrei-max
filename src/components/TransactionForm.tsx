@@ -142,11 +142,12 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
     const descLower = description.toLowerCase();
     
     // Auto category suggestion
-    if (descLower.includes("makan") || descLower.includes("kopi") || descLower.includes("jajan") || descLower.includes("boba") || descLower.includes("bintang") || descLower.includes("cafe")) {
-      setMerchantCategory("Makanan & Minuman");
-      if (descLower.includes("kopi") || descLower.includes("boba") || descLower.includes("cafe") || descLower.includes("starbucks")) {
+    if (descLower.includes("makan") || descLower.includes("kopi") || descLower.includes("jajan") || descLower.includes("boba") || descLower.includes("bintang") || descLower.includes("cafe") || descLower.includes("donat") || descLower.includes("roti") || descLower.includes("cemilan") || descLower.includes("snack") || descLower.includes("padang") || descLower.includes("warteg")) {
+      if (descLower.includes("kopi") || descLower.includes("boba") || descLower.includes("cafe") || descLower.includes("starbucks") || descLower.includes("donat") || descLower.includes("roti") || descLower.includes("cemilan") || descLower.includes("snack")) {
+        setMerchantCategory("Kopi & Cemilan");
         setCategory(TransactionCategory.Keinginan);
       } else {
+        setMerchantCategory("Makanan Pokok");
         setCategory(TransactionCategory.Kebutuhan);
       }
     } else if (descLower.includes("nonton") || descLower.includes("netflix") || descLower.includes("spotify") || descLower.includes("bioskop") || descLower.includes("game") || descLower.includes("steam")) {
@@ -234,7 +235,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
     // Deduce activity
     const activity = category === TransactionCategory.Tabungan ? "Nabung" : 
-                     merchantCategory === "Makanan & Minuman" ? "Makan" : "Bayar";
+                     (/makan|kopi|cemilan/i.test(merchantCategory)) ? "Makan" : "Bayar";
 
     onSubmit({
       description: description.trim(),
@@ -514,7 +515,8 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                   className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   <option value="Umum">Umum</option>
-                  <option value="Makanan & Minuman">Makanan & Minuman</option>
+                  <option value="Makanan Pokok">Makanan Pokok</option>
+                  <option value="Kopi & Cemilan">Kopi & Cemilan</option>
                   <option value="Gaya Hidup">Gaya Hidup / Hiburan</option>
                   <option value="Transportasi">Transportasi / Ojek</option>
                   <option value="Tagihan Bulanan">Tagihan Bulanan</option>

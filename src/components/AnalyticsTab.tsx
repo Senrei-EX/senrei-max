@@ -354,7 +354,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
       let subCat = tx.aiDetails?.merchantCategory || "Lainnya";
       
       // Clean/standardize subcategories
-      if (/makan|minum|food|kuliner/i.test(subCat)) subCat = "Makanan & Minuman";
+      if (/kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack/i.test(subCat)) subCat = "Kopi & Cemilan";
+      else if (/makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso/i.test(subCat)) subCat = "Makanan Pokok";
       else if (/transport|ojek|grab|gojek|bensin|uber/i.test(subCat)) subCat = "Transportasi";
       else if (/tagihan|listrik|air|wifi|utilitas/i.test(subCat)) subCat = "Tagihan & Utilitas";
       else if (/belanja|jajan|shop|supermarket/i.test(subCat)) subCat = "Belanja Harian";

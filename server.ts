@@ -224,8 +224,10 @@ function fallbackLocalParser(text: string) {
   let merchant = location || null;
 
   let merchantCategory = "Umum";
-  if (lowercaseText.includes("makan") || lowercaseText.includes("minum") || lowercaseText.includes("kopi") || lowercaseText.includes("padang") || lowercaseText.includes("soto") || lowercaseText.includes("resto") || lowercaseText.includes("cafe")) {
-    merchantCategory = "Makanan & Minuman";
+  if (/\b(?:kopi|coffee|starbucks|kenangan|tuku|mixue|boba|chatime|fore|donat|jco|dunkin|roti|cake|kue|es krim|ice cream|cemilan|snack|ngopi|nongkrong|cafe|kafe)\b/.test(lowercaseText)) {
+    merchantCategory = "Kopi & Cemilan";
+  } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercaseText)) {
+    merchantCategory = "Makanan Pokok";
   } else if (lowercaseText.includes("listrik") || lowercaseText.includes("air") || lowercaseText.includes("token") || lowercaseText.includes("pulsa") || lowercaseText.includes("wifi") || lowercaseText.includes("tagihan")) {
     merchantCategory = "Tagihan Bulanan";
   } else if (lowercaseText.includes("reksadana") || lowercaseText.includes("saham") || lowercaseText.includes("emas") || lowercaseText.includes("invest") || lowercaseText.includes("tabung")) {
@@ -359,7 +361,10 @@ Identifikasi channel penjualan:
 Nama spesifik toko, warung, atau merchant (misal: "RM Sederhana", "Starbucks", "Bibit", "Netflix", "Alfamart"). Jika tidak ada, isi null.
 
 5. Kategori Merchant (merchantCategory):
-Kategori pengeluaran ritel yang asyik: "Makanan & Minuman", "Pendidikan", "Gaya Hidup", "Transportasi", "Layanan Digital", "Investasi", "Kesehatan", "Tagihan Bulanan", "Belanja Harian", "Umum".
+Kategori pengeluaran ritel yang asyik:
+- "Makanan Pokok" (untuk makanan esensial, makan siang nasi padang, warteg, soto, sembako, groceries belanja bulanan dapur, beras, dll). Otomatis masuk kategori "kebutuhan".
+- "Kopi & Cemilan" (untuk kopi kenangan/starbucks/fore, boba, mixue, roti, donat, es krim, jco, cakalang jajan, kafe nongkrong, camilan/snack). Otomatis masuk kategori "keinginan".
+- "Pendidikan", "Gaya Hidup", "Transportasi", "Layanan Digital", "Investasi", "Kesehatan", "Tagihan Bulanan", "Belanja Harian", "Umum".
 
 Format output harus berupa JSON murni tanpa penanda markdown (jangan dibungkus \`\`\`json).
 Skema JSON:
@@ -380,7 +385,7 @@ Skema JSON:
     "fundingSource": string, // e.g., "BCA", "GoPay", "SPayLater", "Cash Wallet"
     "merchantChannel": "Offline Store" | "Online Store" | "Marketplace" | "Subscription" | null,
     "merchant": string | null, // e.g. "RM Sederhana", "Starbucks", "Netflix", null
-    "merchantCategory": string // e.g., "Makanan & Minuman", "Gaya Hidup", "Tagihan Bulanan", "Investasi", "Transportasi", "Belanja Harian", "Umum"
+    "merchantCategory": string // e.g., "Makanan Pokok", "Kopi & Cemilan", "Gaya Hidup", "Tagihan Bulanan", "Investasi", "Transportasi", "Belanja Harian", "Umum"
   }
 }
 

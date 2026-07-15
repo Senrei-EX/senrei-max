@@ -6,7 +6,9 @@ const POKOK_KEYWORDS = [
   "wifi", "indihome", "internet", "pulsa", "paket data", "bensin", "pertamax", "pertalite", "shell", "tol",
   "parkir", "krl", "mrt", "lrt", "angkot", "busway", "transjakarta", "spp", "sekolah", "kuliah", "susu", "pampers",
   "obat", "dokter", "sakit", "klinik", "apotek", "vitamin", "makan siang", "warteg", "sembako", "belanja bulanan",
-  "sayur", "lauk", "daging", "indomie", "sabun", "odol", "shampoo", "belanjaan", "bpjs", "tagihan", "cicilan"
+  "sayur", "lauk", "daging", "indomie", "sabun", "odol", "shampoo", "belanjaan", "bpjs", "tagihan", "cicilan",
+  "padang", "soto", "bakso", "pecel", "sate", "warung makan", "nasi", "mie", "ayam", "pasar", "supermarket", 
+  "groceries", "sayuran", "lauk pauk", "rm sederhana", "warung"
 ];
 
 const JAJAN_KEYWORDS = [
@@ -14,7 +16,8 @@ const JAJAN_KEYWORDS = [
   "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "game", "steam", "topup", "mlbb", "pubg",
   "genshin", "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "liburan",
   "hotel", "tiket pesawat", "travel", "nongkrong", "cafe", "kafe", "mall", "shopee", "tokopedia", "tokped",
-  "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke"
+  "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke",
+  "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin"
 ];
 
 const TABUNGAN_KEYWORDS = [
@@ -231,8 +234,10 @@ export function fallbackLocalParser(text: string) {
 
   // 8. Penentuan Kategori Merchant
   let merchantCategory = "Umum";
-  if (/\b(?:makan|minum|kopi|coffee|padang|soto|resto|cafe|kafe|warung|kuliner|bakso)\b/.test(lowercase)) {
-    merchantCategory = "Makanan & Minuman";
+  if (/\b(?:kopi|coffee|starbucks|kenangan|tuku|mixue|boba|chatime|fore|donat|jco|dunkin|roti|cake|kue|es krim|ice cream|cemilan|snack|ngopi|nongkrong|cafe|kafe)\b/.test(lowercase)) {
+    merchantCategory = "Kopi & Cemilan";
+  } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercase)) {
+    merchantCategory = "Makanan Pokok";
   } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos)\b/.test(lowercase)) {
     merchantCategory = "Tagihan Bulanan";
   } else if (/\b(?:reksadana|saham|emas|invest|tabung|crypto|bitcoin|deposito)\b/.test(lowercase)) {
