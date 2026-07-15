@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { Stage, UserProfile } from "../types";
-import { Lock, CheckCircle, Flame, ArrowUpRight, HelpCircle, Eye, EyeOff } from "lucide-react";
+import { Lock, CheckCircle, Flame, ArrowUpRight, Eye, EyeOff, PiggyBank, Info } from "lucide-react";
 
 interface StaircaseVisualProps {
   stages: Stage[];
@@ -18,17 +18,14 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
     : "locked_collapsed";
   const displayMode = profile.staircaseDisplayModeOverride || defaultDisplayMode;
 
-  // Find the current active stage to list in references
-  const activeStage = stages.find((s) => s.status === "active") || stages[0];
-
-  // Group and separate stages based on display mode
-  const sortedStages = [...stages].sort((a, b) => b.order - a.order);
-  const lockedStages = sortedStages.filter((s) => s.status === "locked");
+  // Group and sort stages chronologically (by order ascending)
+  const chronologicalStages = [...stages].sort((a, b) => a.order - b.order);
   
-  // In locked_collapsed, we only display stages that are NOT locked, and collapse locked ones
-  const displayedStages = displayMode === "locked_collapsed"
-    ? sortedStages.filter((s) => s.status !== "locked")
-    : sortedStages;
+  const completedStages = chronologicalStages.filter((s) => s.status === "completed");
+  const activeStages = chronologicalStages.filter((s) => s.status === "active");
+  const lockedStages = chronologicalStages.filter((s) => s.status === "locked");
+
+  const activeStage = activeStages[0] || chronologicalStages[0];
 
   // Helper to format currency
   const formatIDR = (num: number) => {
@@ -41,7 +38,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
   };
 
   return (
-    <div className="relative w-full py-6 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+    <div className="relative w-full py-6 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm animate-fadeIn">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
@@ -83,143 +80,80 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
         {/* Draw vertical connecting line between stairs */}
         <div className="absolute left-9 top-6 bottom-6 w-0.5 bg-gradient-to-b from-slate-200 via-emerald-800/20 to-slate-200" />
 
-        {/* 1. If in locked_collapsed mode, render the collapsed card representing all locked stages at the top */}
-        {displayMode === "locked_collapsed" && lockedStages.length > 0 && (
+        {/* 1. COMPLETED STAGES (Rendered at the very top, collapsed/ringkas) */}
+        {completedStages.map((stage) => (
           <motion.div
-            style={{ marginLeft: `${(Math.max(...lockedStages.map(s => s.order)) - 1) * 8}px` }}
-            className="relative z-10 p-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/20 text-slate-550 flex items-center gap-3 select-none"
-            id="collapsed-locked-stages"
+            key={stage.id}
+            style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
+            className="relative z-10 p-3 bg-emerald-50/15 border border-emerald-100/70 rounded-2xl opacity-80 flex items-center gap-3 hover:bg-emerald-50/20 transition-all select-none"
             whileHover={{ x: 2 }}
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0">
-              <Lock className="h-4 w-4 text-slate-600" />
+            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-800 flex items-center justify-center shrink-0">
+              <CheckCircle className="h-4.5 w-4.5" />
             </div>
-            <div className="min-w-0">
-              <h4 className="text-xs font-bold text-slate-600 font-display flex items-center gap-1">
-                Tahap Terkunci ({lockedStages.length})
+            <div>
+              <h4 className="font-display font-bold text-xs text-slate-700 leading-none">
+                {stage.name.split(" (")[0]}
               </h4>
-              <p className="text-[10px] text-slate-550 mt-0.5 truncate leading-tight">
-                {lockedStages.map(s => s.name.split(" (")[0]).reverse().join(" • ")}
-              </p>
-              <p className="text-[9px] text-emerald-800/80 mt-1 font-sans font-medium">
-                Selesaikan tahap {activeStage?.name.split(" (")[0]} untuk membuka tangga ini.
+              <p className="text-[9px] text-emerald-700 font-semibold uppercase mt-0.5 tracking-wider">
+                Lunas (Tahap {stage.order})
               </p>
             </div>
           </motion.div>
-        )}
+        ))}
 
-        {/* 2. Render visible/displayed stages */}
-        {displayedStages.map((stage) => {
-          const isActive = stage.status === "active";
-          const isCompleted = stage.status === "completed";
-          const isLocked = stage.status === "locked";
-          const isSkipped = stage.status === "skipped";
-          
+        {/* 2. ACTIVE STAGE (Rendered right below completed, highly prominent and expanded) */}
+        {activeStages.map((stage) => {
           const progressPercent = stage.targetAmount > 0 
             ? Math.min(Math.round((stage.currentAmount / stage.targetAmount) * 100), 100) 
             : 0;
 
-          // Distinct visual theme per state
-          let cardBg = "bg-slate-800/30 border-slate-200/60 opacity-60";
-          let badgeStyle = "bg-slate-800 text-slate-600";
-          let textColor = "text-slate-600";
-          let titleColor = "text-slate-700 font-medium";
-
-          if (isActive) {
-            cardBg = "bg-emerald-50/50 border-emerald-700 shadow-sm";
-            badgeStyle = "bg-emerald-800 text-white font-bold";
-            textColor = "text-emerald-800 font-bold";
-            titleColor = "text-slate-800 font-bold text-base";
-          } else if (isCompleted) {
-            cardBg = "bg-emerald-50/30 border-emerald-100";
-            badgeStyle = "bg-emerald-100 text-emerald-800 border border-emerald-200";
-            textColor = "text-emerald-800";
-            titleColor = "text-slate-700 font-medium";
-          } else if (isSkipped) {
-            // Skipped stage visual treatment (Revisi 3.2)
-            cardBg = "bg-slate-50/10 border-dashed border-slate-200 opacity-40";
-            badgeStyle = "bg-slate-900 text-slate-600 border border-slate-200";
-            textColor = "text-slate-550";
-            titleColor = "text-slate-550 line-through decoration-slate-700 font-medium";
-          }
-
-          const isExpanded = expandedStageId === stage.id;
+          const isExpanded = expandedStageId === null || expandedStageId === stage.id;
 
           return (
             <motion.div
               key={stage.id}
               onClick={() => {
-                // Toggle expanded state
-                setExpandedStageId(isExpanded ? null : stage.id);
+                setExpandedStageId(expandedStageId === stage.id ? "" : stage.id);
               }}
               style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
-              className={`relative z-10 p-4 rounded-2xl border ${cardBg} cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-95`}
+              className="relative z-10 p-4 rounded-2xl border bg-emerald-50/50 border-emerald-700 shadow-sm cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-95"
               whileHover={{ x: 4 }}
               id={`stair-step-${stage.id}`}
             >
               <div className="flex items-start gap-4">
                 {/* Step Indicator */}
-                <div className={`relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs ${badgeStyle}`}>
-                  {isCompleted ? (
-                    <CheckCircle className="h-5 w-5" />
-                  ) : isLocked ? (
-                    <Lock className="h-3.5 w-3.5" />
-                  ) : isSkipped ? (
-                    <span>-</span>
-                  ) : (
-                    <span>{stage.order}</span>
-                  )}
-
+                <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-emerald-800 text-white font-bold">
+                  <span>{stage.order}</span>
                   {/* Flame/Beacon icon for Active item */}
-                  {isActive && (
-                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-800"></span>
-                    </span>
-                  )}
+                  <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-800"></span>
+                  </span>
                 </div>
 
                 {/* Step Details */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className={`font-display tracking-tight font-bold text-sm sm:text-base leading-tight break-words ${titleColor}`}>
+                    <h4 className="font-display tracking-tight font-bold text-base leading-tight text-slate-800">
                       {stage.name.split(" (")[0]}
                     </h4>
-                    {isActive && (
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-400/10 text-emerald-800 border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
-                        <Flame className="h-2.5 w-2.5 fill-teal-300" /> Aktif
-                      </span>
-                    )}
-                    {isCompleted && (
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-800/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-                        Lunas
-                      </span>
-                    )}
-                    {isSkipped && (
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-50 text-slate-550 border border-slate-200 shrink-0">
-                        Tidak Berlaku
-                      </span>
-                    )}
+                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-400/10 text-emerald-800 border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
+                      <Flame className="h-2.5 w-2.5 fill-teal-300" /> Aktif
+                    </span>
                   </div>
 
-                  {/* Skipped Stage Description wording as per 3b */}
-                  {isSkipped ? (
-                    <p className="text-[10px] text-slate-550 italic mt-1 leading-normal font-sans">
-                      🚫 Tidak berlaku untuk profil kamu saat ini (lajang / belum berkeluarga).
-                    </p>
-                  ) : stage.targetAmount > 0 ? (
+                  {stage.targetAmount > 0 ? (
                     <div className="mt-2">
                       <div className="flex items-baseline justify-between gap-1 text-[11px] font-mono mb-1">
-                        <span className={textColor}>{formatIDR(stage.currentAmount)}</span>
-                        <span className="text-slate-550 text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
+                        <span className="text-emerald-800 font-bold">{formatIDR(stage.currentAmount)}</span>
+                        <span className="text-slate-500 text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
                       </div>
 
                       {/* Progress Track */}
-                      <div className="w-full h-1.5 bg-slate-50/80 rounded-full overflow-hidden border border-slate-200/40">
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/40">
                         <motion.div
-                          className={`h-full rounded-full ${
-                            isCompleted ? "bg-emerald-800" : isActive ? "bg-gradient-to-r from-emerald-700 to-emerald-800 " : "bg-slate-700"
-                          }`}
+                          className="h-full rounded-full bg-emerald-800"
                           initial={{ width: 0 }}
                           animate={{ width: `${progressPercent}%` }}
                           transition={{ duration: 0.8, ease: "easeOut" }}
@@ -227,10 +161,10 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
                       </div>
                       
                       <div className="flex justify-between items-center mt-1">
-                        <span className="text-[10px] text-slate-550 font-sans">
+                        <span className="text-[10px] text-slate-500 font-sans">
                           Progres: <strong className="font-mono text-slate-700">{progressPercent}%</strong>
                         </span>
-                        {!isLocked && !isCompleted && (
+                        {progressPercent < 100 && (
                           <span className="text-[9px] text-emerald-800 font-sans flex items-center gap-0.5">
                             Kurang {formatIDR(stage.targetAmount - stage.currentAmount)} lagi <ArrowUpRight className="h-2.5 w-2.5" />
                           </span>
@@ -238,18 +172,18 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-1 text-[10px] text-slate-550 italic">
+                    <div className="mt-1 text-[10px] text-slate-500 italic">
                       Target belum dikonfigurasi
                     </div>
                   )}
 
-                  {/* Inline collapse/expand breakdown (Revisi 3.4) */}
-                  {isExpanded && !isSkipped && (
+                  {/* Inline collapse/expand breakdown */}
+                  {isExpanded && (
                     <div className="mt-3 pt-3 border-t border-slate-200/60 animate-fadeIn">
                       {(stage.id === "tempat_tinggal" || stage.id === "dana_pensiun") ? (
                         <div className="space-y-2.5">
                           <span className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider block">
-                            Breakdown Sumber Kontribusi (Revisi 3.4)
+                            Breakdown Sumber Kontribusi
                           </span>
                           
                           {/* Cash Contribution Bar */}
@@ -264,7 +198,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
                                   <span className="text-slate-600">Tabungan Cash (Likuid)</span>
                                   <span className="text-emerald-800 font-bold">{formatIDR(cashVal)} ({cashPct}%)</span>
                                 </div>
-                                <div className="w-full h-1 bg-slate-50 rounded-full overflow-hidden">
+                                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
                                   <div className="h-full bg-emerald-800 rounded-full" style={{ width: `${cashPct}%` }} />
                                 </div>
                               </div>
@@ -283,31 +217,31 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
                                   <span className="text-slate-600">Investasi (Portofolio)</span>
                                   <span className="text-emerald-700 font-bold">{formatIDR(investVal)} ({investPct}%)</span>
                                 </div>
-                                <div className="w-full h-1 bg-slate-50 rounded-full overflow-hidden">
+                                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
                                   <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${investPct}%` }} />
                                 </div>
                               </div>
                             );
                           })()}
 
-                          <p className="text-[9px] text-slate-550 italic mt-1 leading-normal">
+                          <p className="text-[9px] text-slate-500 italic mt-1 leading-normal">
                             💡 Tabung langsung ke instrumen investasi untuk mempercepat penyelesaian tangga {stage.name.split(" (")[0]}.
                           </p>
                         </div>
                       ) : stage.id === "dana_darurat" ? (
-                        <div className="p-2.5 rounded-xl bg-slate-50/60 border border-slate-200 text-[9px] text-slate-600 leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[9px] text-slate-600 leading-normal italic">
                           🛡️ <strong>Aturan Ketat Likuiditas (3c)</strong>: Dana Darurat wajib disimpan 100% dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi berisiko.
                         </div>
                       ) : (
-                        <div className="p-2.5 rounded-xl bg-slate-50/60 border border-slate-200 text-[9px] text-slate-600 leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[9px] text-slate-600 leading-normal italic">
                           👶 <strong>Dana Pendidikan Anak</strong>: Sangat disarankan disimpan dalam instrumen yang aman dan berisiko rendah agar siap ditarik saat pembayaran uang pangkal sekolah.
                         </div>
                       )}
                     </div>
                   )}
 
-                  {/* Hidden/expandable unlock rule on active/locked */}
-                  {isActive && !isExpanded && (
+                  {/* Unlock rule */}
+                  {!isExpanded && (
                     <p className="mt-2 text-[9px] text-slate-600 bg-slate-50/40 p-2 rounded-lg border border-slate-200/40 italic">
                       Aturan buka: {stage.unlockRule}
                     </p>
@@ -317,6 +251,75 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
             </motion.div>
           );
         })}
+
+        {/* 3. LOCKED STAGES (Rendered at the bottom, dimmed/redup) */}
+        {/* Render individual locked stages if displayMode is locked_visible */}
+        {displayMode === "locked_visible" && lockedStages.map((stage) => {
+          const progressPercent = stage.targetAmount > 0 
+            ? Math.min(Math.round((stage.currentAmount / stage.targetAmount) * 100), 100) 
+            : 0;
+
+          return (
+            <motion.div
+              key={stage.id}
+              style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
+              className="relative z-10 p-4 rounded-2xl border bg-slate-100/35 border-slate-200/60 opacity-60 flex items-start gap-4 select-none cursor-not-allowed"
+              id={`stair-step-${stage.id}`}
+            >
+              {/* Locked Step Indicator */}
+              <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-slate-200 text-slate-500">
+                <Lock className="h-3.5 w-3.5" />
+              </div>
+
+              {/* Locked Details */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-display tracking-tight font-medium text-sm text-slate-500 leading-tight">
+                    {stage.name.split(" (")[0]}
+                  </h4>
+                  <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                    Terkunci
+                  </span>
+                </div>
+
+                <div className="mt-2">
+                  <div className="flex items-baseline justify-between gap-1 text-[11px] font-mono mb-1">
+                    <span className="text-slate-500 font-medium">{formatIDR(stage.currentAmount)}</span>
+                    <span className="text-slate-400 text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
+                  </div>
+                  <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-slate-300" style={{ width: `${progressPercent}%` }} />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+
+        {/* Render a single collapsed card representing all locked stages if displayMode is locked_collapsed */}
+        {displayMode === "locked_collapsed" && lockedStages.length > 0 && (
+          <motion.div
+            style={{ marginLeft: `${(Math.max(...lockedStages.map(s => s.order)) - 1) * 8}px` }}
+            className="relative z-10 p-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/20 text-slate-550 flex items-center gap-3 select-none"
+            id="collapsed-locked-stages"
+            whileHover={{ x: 2 }}
+          >
+            <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0">
+              <Lock className="h-4 w-4 text-slate-600" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-xs font-bold text-slate-600 font-display flex items-center gap-1">
+                Tahap Terkunci ({lockedStages.length})
+              </h4>
+              <p className="text-[10px] text-slate-550 mt-0.5 truncate leading-tight">
+                {lockedStages.map(s => s.name.split(" (")[0]).join(" • ")}
+              </p>
+              <p className="text-[9px] text-emerald-800/85 mt-1 font-sans font-medium">
+                Selesaikan tahap {activeStage?.name.split(" (")[0]} untuk membuka tangga ini.
+              </p>
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );
