@@ -19,7 +19,7 @@ const JAJAN_KEYWORDS = [
   "hotel", "tiket pesawat", "travel", "nongkrong", "cafe", "kafe", "mall", "shopee", "tokopedia", "tokped",
   "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke",
   "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin", "fashion", "uniqlo", "zara", "h&m",
-  "distro", "pakaian", "celana"
+  "distro", "pakaian", "celana", "tiket", "tiket bioskop", "tiket nonton", "tiket konser"
 ];
 
 const TABUNGAN_KEYWORDS = [
@@ -340,10 +340,10 @@ export function fallbackLocalParser(text: string) {
     merchantCategory = "Pakaian & Fashion";
   } else if (/\b(?:belanja|supermarket|mart|alfa|indo|carefour|hypermart|indomaret|alfamart|sabun|shampoo|odol|tisu|deterjen)\b/.test(lowercase)) {
     merchantCategory = "Belanja Harian";
-  } else if (/\b(?:bioskop|film|nonton|liburan|game|steam|konser|hobi|karaoke)\b/.test(lowercase)) {
-    merchantCategory = "Gaya Hidup";
-  } else if (/\b(?:bensin|pertamax|pertalite|tol|ojek|taxi|gojek|grab|parkir|mrt|krl)\b/.test(lowercase)) {
+  } else if (/\b(?:bensin|pertamax|pertalite|tol|ojek|taxi|gojek|grab|parkir|mrt|krl|kereta|bus)\b/.test(lowercase)) {
     merchantCategory = "Transportasi";
+  } else if (/\b(?:bioskop|film|nonton|liburan|game|steam|konser|hobi|karaoke|tiket|ticket)\b/.test(lowercase)) {
+    merchantCategory = "Gaya Hidup";
   }
 
   const explanation = category === "kebutuhan"
