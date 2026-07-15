@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets } from "./lib/db";
-import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality } from "./types";
+import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
 import CycleProgressRing from "./components/CycleProgressRing";
 import PaceBar from "./components/PaceBar";
