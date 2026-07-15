@@ -305,25 +305,6 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               </select>
             </div>
 
-            {/* Toggle Biaya Tetap */}
-            {parsedResult.category !== TransactionCategory.Tabungan && (
-              <div className="col-span-2 flex items-start gap-2.5 p-3 bg-emerald-50/20 border border-emerald-100/50 rounded-xl">
-                <input
-                  type="checkbox"
-                  id="ai-is-fixed-expense"
-                  checked={parsedResult.isFixedExpense || false}
-                  onChange={(e) => setParsedResult({ ...parsedResult, isFixedExpense: e.target.checked })}
-                  className="w-4.5 h-4.5 rounded text-emerald-800 focus:ring-emerald-800/40 border-slate-300 mt-0.5 cursor-pointer"
-                />
-                <label htmlFor="ai-is-fixed-expense" className="text-xs font-medium text-slate-700 cursor-pointer select-none">
-                  Jadikan sebagai 📌 Biaya Tetap / Tagihan Bulanan (Kos, Listrik, dst.)
-                  <span className="block text-[10px] font-normal text-slate-500 mt-0.5 leading-normal">
-                    Mengecualikan transaksi ini dari batas pengeluaran harian (tetap dihitung di anggaran bulanan).
-                  </span>
-                </label>
-              </div>
-            )}
-
             {/* Stage Link (conditional on Tabungan) */}
             {parsedResult.category === TransactionCategory.Tabungan && (
               <>
