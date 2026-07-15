@@ -1,13 +1,44 @@
+import { TransactionCategory, PaymentMethod, MoneyPersonality } from "../types";
+
+// Comprehensive Dictionary for Offline Parsing
+const POKOK_KEYWORDS = [
+  "beras", "minyak", "gas", "galon", "air", "listrik", "pln", "token", "kos", "sewa", "kontrakan", "laundry",
+  "wifi", "indihome", "internet", "pulsa", "paket data", "bensin", "pertamax", "pertalite", "shell", "tol",
+  "parkir", "krl", "mrt", "lrt", "angkot", "busway", "transjakarta", "spp", "sekolah", "kuliah", "susu", "pampers",
+  "obat", "dokter", "sakit", "klinik", "apotek", "vitamin", "makan siang", "warteg", "sembako", "belanja bulanan",
+  "sayur", "lauk", "daging", "indomie", "sabun", "odol", "shampoo", "belanjaan", "bpjs", "tagihan", "cicilan"
+];
+
+const JAJAN_KEYWORDS = [
+  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "nonton", "bioskop",
+  "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "game", "steam", "topup", "mlbb", "pubg",
+  "genshin", "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "liburan",
+  "hotel", "tiket pesawat", "travel", "nongkrong", "cafe", "kafe", "mall", "shopee", "tokopedia", "tokped",
+  "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke"
+];
+
+const TABUNGAN_KEYWORDS = [
+  "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
+  "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
+  "tabungan", "logam mulia"
+];
+
 export function fallbackLocalParser(text: string) {
-  const lowercase = text.toLowerCase();
+  const lowercase = text.toLowerCase().trim();
   
-  // 1. Parse Amount
+  // 1. Parsing Jumlah Uang (Amount) Heuristics
   let amount = 0;
-  // Match patterns like "25rb", "25k", "100.000", "1.5jt", "10jt", "500 ribu"
-  const rbMatch = lowercase.match(/(\d+(?:\.\d+)?)\s*(?:rb|k|ribu)/);
-  const jtMatch = lowercase.match(/(\d+(?:\.\d+)?)\s*(?:jt|juta)/);
-  const numMatch = lowercase.match(/(?:rp\.?\s*)?(\d{1,3}(?:\.\d{3})+)/); // matches 100.000 or 10.000.000
-  const plainNumMatch = lowercase.match(/\b\d+\b/);
+  
+  // Pattern 1: Jutaan (e.g. 2.5jt, 2,5 juta, 10jt)
+  const jtMatch = lowercase.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/);
+  // Pattern 2: Ribuan (e.g. 50rb, 25k, 100 ribu)
+  const rbMatch = lowercase.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|k|ribu)\b/);
+  // Pattern 3: Formatted (e.g. Rp 150.000 or 1.500.000)
+  const numMatch = lowercase.match(/(?:rp\.?\s*)?(\d{1,3}(?:\.\d{3})+)\b/);
+  // Pattern 4: Plain raw number with Rp prefix (e.g. rp15000)
+  const rpPlainMatch = lowercase.match(/(?:rp\.?\s*)(\d+)\b/);
+  // Pattern 5: Any plain number (fallback)
+  const plainNumMatches = lowercase.match(/\b\d+\b/g);
 
   if (jtMatch) {
     amount = parseFloat(jtMatch[1].replace(",", ".")) * 1000000;
@@ -15,82 +46,97 @@ export function fallbackLocalParser(text: string) {
     amount = parseFloat(rbMatch[1].replace(",", ".")) * 1000;
   } else if (numMatch) {
     amount = parseInt(numMatch[1].replace(/\./g, ""), 10);
-  } else if (plainNumMatch) {
-    amount = parseInt(plainNumMatch[0], 10);
+  } else if (rpPlainMatch) {
+    amount = parseInt(rpPlainMatch[1], 10);
+  } else if (plainNumMatches) {
+    // Look for the first number that is not a likely date (length 4 like 2026, or short lengths like day/month)
+    const validNum = plainNumMatches.find(numStr => {
+      const val = parseInt(numStr, 10);
+      return val > 100 && val !== 2026 && val !== 2025; // filter potential years
+    });
+    if (validNum) {
+      amount = parseInt(validNum, 10);
+    }
   }
 
-  // 2. Parse Category
-  let category = "keinginan"; // Default
-  if (
-    lowercase.includes("bayar") ||
-    lowercase.includes("listrik") ||
-    lowercase.includes("air") ||
-    lowercase.includes("kos") ||
-    lowercase.includes("sewa") ||
-    lowercase.includes("belanja") ||
-    lowercase.includes("beras") ||
-    lowercase.includes("bensin") ||
-    lowercase.includes("sekolah") ||
-    lowercase.includes("makan") ||
-    lowercase.includes("rutin")
-  ) {
-    category = "kebutuhan";
-  } else if (
-    lowercase.includes("tabung") ||
-    lowercase.includes("invest") ||
-    lowercase.includes("dana") ||
-    lowercase.includes("simpan") ||
-    lowercase.includes("darurat") ||
-    lowercase.includes("pensiun") ||
-    lowercase.includes("anak") ||
-    lowercase.includes("celengan")
-  ) {
+  // Fallback default amount if nothing was parsed
+  if (!amount || isNaN(amount)) {
+    amount = 15000;
+  }
+
+  // 2. Parsing Kategori Berdasarkan Bobot Kata Kunci
+  let category = "keinginan"; // default
+  let pokokScore = 0;
+  let jajanScore = 0;
+  let tabunganScore = 0;
+
+  POKOK_KEYWORDS.forEach(kw => {
+    if (lowercase.includes(kw)) pokokScore++;
+  });
+  
+  JAJAN_KEYWORDS.forEach(kw => {
+    if (lowercase.includes(kw)) jajanScore++;
+  });
+  
+  TABUNGAN_KEYWORDS.forEach(kw => {
+    if (lowercase.includes(kw)) tabunganScore++;
+  });
+
+  if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
     category = "tabungan";
+  } else if (pokokScore > 0 && pokokScore >= jajanScore) {
+    category = "kebutuhan";
+  } else {
+    category = "keinginan";
   }
 
-  // 3. Parse Payment Method
+  // 3. Parsing Metode Pembayaran
   let paymentMethod = "QRIS";
-  if (lowercase.includes("tunai") || lowercase.includes("cash") || lowercase.includes("duit")) {
+  let paymentMethodDetail = "QRIS";
+  
+  if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
     paymentMethod = "cash";
-  } else if (lowercase.includes("transfer") || lowercase.includes("m-banking") || lowercase.includes("rekening")) {
+    paymentMethodDetail = "Cash";
+  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri)\b/.test(lowercase)) {
     paymentMethod = "transfer";
-  } else if (lowercase.includes("gopay") || lowercase.includes("ovo") || lowercase.includes("dana") || lowercase.includes("wallet")) {
+    paymentMethodDetail = "Bank Transfer";
+  } else if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
     paymentMethod = "e-wallet";
-  } else if (lowercase.includes("paylater") || lowercase.includes("spaylater") || lowercase.includes("bnpl")) {
+    paymentMethodDetail = "E-Wallet";
+  } else if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
     paymentMethod = "BNPL";
-  } else if (lowercase.includes("pinjol") || lowercase.includes("pinjaman") || lowercase.includes("ada pundi")) {
+    paymentMethodDetail = "PayLater";
+  } else if (/\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
     paymentMethod = "pinjol";
+    paymentMethodDetail = "Unpaid / Debt";
+  } else if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Credit Card";
+  } else if (/\b(?:debit|kartu debit)\b/.test(lowercase)) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Debit Card";
   }
 
-  // 4. Parse Stage Link (if Tabungan)
+  // 4. Parsing Stage Link & Instrumen Investasi (Jika kategori Tabungan)
   let stageLink = null;
   let subCategory = null;
   let investmentType = null;
 
   if (category === "tabungan") {
-    stageLink = "dana_darurat"; // Default stage
-    subCategory = "cash"; // Default subcategory
-
-    if (lowercase.includes("rumah") || lowercase.includes("tempat tinggal") || lowercase.includes("sewa") || lowercase.includes("dp")) {
+    stageLink = "dana_darurat"; // Default
+    subCategory = "cash"; // Default
+    
+    if (/\b(?:rumah|kost|sewa|dp|tempat tinggal|apartemen|kontrak)\b/.test(lowercase)) {
       stageLink = "tempat_tinggal";
-    } else if (lowercase.includes("anak") || lowercase.includes("sekolah") || lowercase.includes("kuliah") || lowercase.includes("bayi")) {
+    } else if (/\b(?:anak|bayi|sekolah|kuliah|pendidikan|smp|sma|sd)\b/.test(lowercase)) {
       stageLink = "dana_anak";
-    } else if (lowercase.includes("pensiun") || lowercase.includes("tua") || lowercase.includes("purnabakti") || lowercase.includes("investasi")) {
+    } else if (/\b(?:pensiun|tua|hari tua|purnabakti|masa depan)\b/.test(lowercase)) {
       stageLink = "dana_pensiun";
     }
 
-    // 4b. Parse Subcategory and Investment Type (Rule 3c: Dana Darurat cannot receive investments)
+    // Rule 3c: Dana Darurat tidak boleh menerima kontribusi investasi
     if (stageLink !== "dana_darurat") {
-      if (
-        lowercase.includes("saham") ||
-        lowercase.includes("reksadana") ||
-        lowercase.includes("reksa dana") ||
-        lowercase.includes("obligasi") ||
-        lowercase.includes("sbn") ||
-        lowercase.includes("emas") ||
-        lowercase.includes("invest") ||
-        lowercase.includes("porto")
-      ) {
+      if (/\b(?:saham|reksadana|reksa dana|obligasi|sbn|ori|sukuk|emas|invest|porto|portofolio)\b/.test(lowercase)) {
         subCategory = "investasi";
         if (lowercase.includes("saham")) {
           investmentType = "saham";
@@ -107,131 +153,121 @@ export function fallbackLocalParser(text: string) {
     }
   }
 
-  // 5. Build clean details, activity, item, and location (Revisi 4.0)
-  let activity = "Beli";
-  let item = "";
+  // 5. Pembersihan Teks Deskripsi (Natural Language Sanitizer)
   let location = "";
+  let item = "";
+  let activity = category === "tabungan" ? "Nabung" : "Beli";
 
-  const cleanTextNoNumbers = text
-    .replace(/(?:rp\.?\s*)?\d+(?:\.\d+)?\s*(?:rb|k|ribu|jt|juta|)\b/gi, "")
-    .replace(/(?:pakai|dengan|bayar|via|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai)/gi, "")
-    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan)/gi, "")
+  // Bersihkan angka-angka nominal
+  let cleaned = text
+    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta|)\b/gi, "")
+    // Bersihkan keyword metode bayar
+    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, "")
+    // Bersihkan keyword alokasi tabungan
+    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
+    .replace(/\s+/g, " ")
     .trim();
 
-  // Parse location (anything after " di " if exists)
-  const diIndex = cleanTextNoNumbers.toLowerCase().indexOf(" di ");
-  let itemPart = cleanTextNoNumbers;
-  if (diIndex !== -1) {
-    itemPart = cleanTextNoNumbers.substring(0, diIndex).trim();
-    location = cleanTextNoNumbers.substring(diIndex + 4).trim();
-    // Capitalize location
+  // Deteksi Lokasi (" di [Lokasi]" atau " @ [Lokasi]" atau " at [Lokasi]")
+  const locationMatch = cleaned.match(/\b(?:di|@|at)\s+([a-zA-Z0-9\s\-]+)$/i);
+  if (locationMatch) {
+    location = locationMatch[1].trim();
+    // Bersihkan lokasi dari bagian item
+    cleaned = cleaned.replace(/\b(?:di|@|at)\s+[a-zA-Z0-9\s\-]+$/i, "").trim();
+  }
+
+  // Deteksi Aktivitas/Kata Kerja awal
+  const startVerbMatch = cleaned.match(/^(makan|minum|beli|jajan|bayar|nabung|simpan|sewa|kontrak|nongkrong|belanja|topup|top\s+up)\s+(.+)/i);
+  if (startVerbMatch) {
+    activity = startVerbMatch[1].charAt(0).toUpperCase() + startVerbMatch[1].slice(1).toLowerCase();
+    item = startVerbMatch[2].trim();
+  } else {
+    item = cleaned.trim();
+  }
+
+  // Formatting kapitalisasi huruf awal kata
+  if (item) {
+    item = item.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  } else {
+    item = category === "tabungan" ? "Tabungan" : category === "kebutuhan" ? "Kebutuhan" : "Jajan";
+  }
+
+  if (location) {
     location = location.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   }
 
-  // Parse activity
-  const startWordMatch = itemPart.match(/^(makan|beli|jajan|bayar|nabung|simpan|sewa|kontrak|nongkrong)\s+(.+)/i);
-  if (startWordMatch) {
-    activity = startWordMatch[1].charAt(0).toUpperCase() + startWordMatch[1].slice(1).toLowerCase();
-    item = startWordMatch[2].trim();
-  } else {
-    // If no explicit action verb, deduce based on context
-    activity = category === "tabungan" ? "Nabung" : "Beli";
-    item = itemPart.trim();
-  }
-
-  if (item) {
-    item = item.charAt(0).toUpperCase() + item.slice(1);
-  } else {
-    item = category === "tabungan" ? "Tabungan" : "Kebutuhan";
-  }
-
-  // Construct description elegantly
+  // Susun deskripsi akhir
   let description = `${activity} ${item}`;
   if (location) {
     description += ` di ${location}`;
   }
 
-  // Deduce details for fallback (Revisi 4.0)
-  let paymentMethodDetail = "Cash";
-  const lowercaseText = text.toLowerCase();
-  if (lowercaseText.includes("qris")) paymentMethodDetail = "QRIS";
-  else if (lowercaseText.includes("gopay") || lowercaseText.includes("ovo") || lowercaseText.includes("dana") || lowercaseText.includes("shopeepay") || lowercaseText.includes("linkaja") || lowercaseText.includes("e-wallet")) paymentMethodDetail = "E-Wallet";
-  else if (lowercaseText.includes("paylater") || lowercaseText.includes("spaylater") || lowercaseText.includes("kredivo") || lowercaseText.includes("akula")) paymentMethodDetail = "PayLater";
-  else if (lowercaseText.includes("cc") || lowercaseText.includes("credit card") || lowercaseText.includes("kartu kredit")) paymentMethodDetail = "Credit Card";
-  else if (lowercaseText.includes("debit") || lowercaseText.includes("kartu debit")) paymentMethodDetail = "Debit Card";
-  else if (lowercaseText.includes("transfer") || lowercaseText.includes("tf") || lowercaseText.includes("atm")) paymentMethodDetail = "Bank Transfer";
-  else if (lowercaseText.includes("autodebit") || lowercaseText.includes("auto debit")) paymentMethodDetail = "Auto Debit";
-  else if (lowercaseText.includes("dibayarin") || lowercaseText.includes("traktir")) paymentMethodDetail = "Paid by Someone Else";
-  else if (lowercaseText.includes("utang") || lowercaseText.includes("bon") || lowercaseText.includes("pinjam")) paymentMethodDetail = "Unpaid / Debt";
-  else if (lowercaseText.includes("voucher") || lowercaseText.includes("gift card")) paymentMethodDetail = "Voucher / Gift Card";
-  else if (lowercaseText.includes("saldo") || lowercaseText.includes("balance")) paymentMethodDetail = "Balance";
-
+  // 6. Penentuan Sumber Dana (Funding Source)
   let fundingSource = "Cash Wallet";
-  if (lowercaseText.includes("bca")) fundingSource = "BCA";
-  else if (lowercaseText.includes("mandiri")) fundingSource = "Mandiri";
-  else if (lowercaseText.includes("bni")) fundingSource = "BNI";
-  else if (lowercaseText.includes("bri")) fundingSource = "BRI";
-  else if (lowercaseText.includes("cimb")) fundingSource = "CIMB Niaga";
-  else if (lowercaseText.includes("gopay")) fundingSource = "GoPay";
-  else if (lowercaseText.includes("ovo")) fundingSource = "OVO";
-  else if (lowercaseText.includes("dana")) fundingSource = "DANA";
-  else if (lowercaseText.includes("shopeepay") || lowercaseText.includes("spay")) fundingSource = "ShopeePay";
-  else if (lowercaseText.includes("spaylater")) fundingSource = "SPayLater";
-  else if (lowercaseText.includes("kredivo")) fundingSource = "Kredivo";
-  else if (lowercaseText.includes("petty cash") || lowercaseText.includes("kas kecil")) fundingSource = "Petty Cash";
-  else if (lowercaseText.includes("cash") || lowercaseText.includes("tunai")) fundingSource = "Cash Wallet";
+  if (/\bbca\b/.test(lowercase)) fundingSource = "BCA";
+  else if (/\bmandiri\b/.test(lowercase)) fundingSource = "Mandiri";
+  else if (/\bbni\b/.test(lowercase)) fundingSource = "BNI";
+  else if (/\bbri\b/.test(lowercase)) fundingSource = "BRI";
+  else if (/\bcimb\b/.test(lowercase)) fundingSource = "CIMB Niaga";
+  else if (/\bgopay\b/.test(lowercase)) fundingSource = "GoPay";
+  else if (/\bovo\b/.test(lowercase)) fundingSource = "OVO";
+  else if (/\bdana\b/.test(lowercase)) fundingSource = "DANA";
+  else if (/\bshopeepay\b/.test(lowercase)) fundingSource = "ShopeePay";
+  else if (/\bspaylater\b/.test(lowercase)) fundingSource = "SPayLater";
+  else if (/\bkredivo\b/.test(lowercase)) fundingSource = "Kredivo";
+  else if (/\bwallet|dompet\b/.test(lowercase)) fundingSource = "Cash Wallet";
 
+  // 7. Penentuan Saluran Merchant (Merchant Channel)
   let merchantChannel = null;
-  if (lowercaseText.includes("langganan") || lowercaseText.includes("subscribe") || lowercaseText.includes("netflix") || lowercaseText.includes("spotify")) {
+  if (/\b(?:langganan|subscribe|netflix|spotify|youtube|disney)\b/.test(lowercase)) {
     merchantChannel = "Subscription";
-  } else if (lowercaseText.includes("shopee") || lowercaseText.includes("tokopedia") || lowercaseText.includes("tokped") || lowercaseText.includes("lazada") || lowercaseText.includes("blibli") || lowercaseText.includes("marketplace")) {
+  } else if (/\b(?:shopee|tokopedia|tokped|lazada|blibli|marketplace)\b/.test(lowercase)) {
     merchantChannel = "Marketplace";
-  } else if (lowercaseText.includes("online") || lowercaseText.includes("gojek") || lowercaseText.includes("grab") || lowercaseText.includes("gofood") || lowercaseText.includes("grabfood")) {
+  } else if (/\b(?:online|gojek|grab|gofood|grabfood|maxim|shopeefood)\b/.test(lowercase)) {
     merchantChannel = "Online Store";
   } else if (location) {
     merchantChannel = "Offline Store";
   }
 
-  let merchant = location || null;
-
+  // 8. Penentuan Kategori Merchant
   let merchantCategory = "Umum";
-  if (lowercaseText.includes("makan") || lowercaseText.includes("minum") || lowercaseText.includes("kopi") || lowercaseText.includes("padang") || lowercaseText.includes("soto") || lowercaseText.includes("resto") || lowercaseText.includes("cafe")) {
+  if (/\b(?:makan|minum|kopi|coffee|padang|soto|resto|cafe|kafe|warung|kuliner|bakso)\b/.test(lowercase)) {
     merchantCategory = "Makanan & Minuman";
-  } else if (lowercaseText.includes("listrik") || lowercaseText.includes("air") || lowercaseText.includes("token") || lowercaseText.includes("pulsa") || lowercaseText.includes("wifi") || lowercaseText.includes("tagihan")) {
+  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos)\b/.test(lowercase)) {
     merchantCategory = "Tagihan Bulanan";
-  } else if (lowercaseText.includes("reksadana") || lowercaseText.includes("saham") || lowercaseText.includes("emas") || lowercaseText.includes("invest") || lowercaseText.includes("tabung")) {
+  } else if (/\b(?:reksadana|saham|emas|invest|tabung|crypto|bitcoin|deposito)\b/.test(lowercase)) {
     merchantCategory = "Investasi";
-  } else if (lowercaseText.includes("baju") || lowercaseText.includes("sepatu") || lowercaseText.includes("celana") || lowercaseText.includes("belanja") || lowercaseText.includes("supermarket") || lowercaseText.includes("mart")) {
+  } else if (/\b(?:baju|sepatu|celana|belanja|supermarket|mart|alfa|indo|carefour|hypermart)\b/.test(lowercase)) {
     merchantCategory = "Belanja Harian";
-  } else if (lowercaseText.includes("bioskop") || lowercaseText.includes("film") || lowercaseText.includes("nonton") || lowercaseText.includes("liburan") || lowercaseText.includes("game")) {
+  } else if (/\b(?:bioskop|film|nonton|liburan|game|steam|konser|hobi|karaoke)\b/.test(lowercase)) {
     merchantCategory = "Gaya Hidup";
-  } else if (lowercaseText.includes("bensin") || lowercaseText.includes("gojek") || lowercaseText.includes("grab") || lowercaseText.includes("ojek") || lowercaseText.includes("taxi") || lowercaseText.includes("parkir")) {
+  } else if (/\b(?:bensin|pertamax|pertalite|tol|ojek|taxi|gojek|grab|parkir|mrt|krl)\b/.test(lowercase)) {
     merchantCategory = "Transportasi";
   }
 
   const explanation = category === "kebutuhan"
-    ? "Kebutuhan esensial untuk mendukung produktivitas dan kelangsungan hidup Anda."
+    ? "Kebutuhan esensial (Pokok) untuk menyokong kehidupan dan produktivitas Anda."
     : category === "tabungan"
-    ? "Alokasi tabungan untuk memperkuat tangga prioritas keuangan Anda."
-    : "Keinginan non-esensial/gaya hidup. Batasi agar tidak melampaui sisa batas harian Anda.";
+    ? "Alokasi tabungan langsung untuk memperkuat tangga prioritas keuangan Anda."
+    : "Pengeluaran keinginan (Jajan) non-esensial. Batasi agar tidak melampaui sisa batas harian Anda.";
 
   return {
-    amount: amount || 15000, // default minor fallback
-    category,
+    amount,
+    category: category as TransactionCategory,
     description,
-    paymentMethod,
+    paymentMethod: paymentMethod as PaymentMethod,
     stageLink,
     subCategory,
     investmentType,
     aiDetails: {
       activity,
-      item,
+      item: item || "Pengeluaran",
       location: location || null,
       explanation,
       paymentMethodDetail,
       fundingSource,
       merchantChannel,
-      merchant,
+      merchant: location || null,
       merchantCategory,
     },
     isFallback: true,
