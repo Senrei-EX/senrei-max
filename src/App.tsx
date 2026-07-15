@@ -307,8 +307,16 @@ export default function App() {
     );
   }
 
+  // Filter out skipped stages and remap sequential order for display layer
+  const visibleStages = (stages || [])
+    .filter((s) => s.status !== "skipped")
+    .map((s, idx) => ({
+      ...s,
+      order: idx + 1
+    }));
+
   // Active Stage Helper
-  const activeStage = stages.find((s) => s.status === "active") || stages[0];
+  const activeStage = visibleStages.find((s) => s.status === "active") || visibleStages[0];
 
   // Calculate dynamic dashboard stats based on database query
   // Fallbacks if stats calculation has minor delays
@@ -397,23 +405,24 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
               <div className="flex flex-col">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold text-slate-500 leading-none">
-                    {(() => {
-                      const hour = new Date().getHours();
-                      if (hour < 11) return "Pagi";
-                      if (hour < 15) return "Siang";
-                      if (hour < 18) return "Sore";
-                      return "Malam";
-                    })()}, {profile.name}! ☀️
-                  </span>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-150 tracking-tight leading-none shrink-0">
-                    Hari ke-{currentDay} dari {totalDaysInMonth}
-                  </span>
-                </div>
-                <h2 className="font-display text-base font-black text-slate-900 tracking-tight mt-0.5">
-                  Dashboard
-                </h2>
+                <span className="text-xs font-bold text-slate-800 leading-none">
+                  {(() => {
+                    const hour = new Date().getHours();
+                    let timeGreet = "Halo";
+                    if (hour < 11) timeGreet = "Pagi";
+                    else if (hour < 15) timeGreet = "Siang";
+                    else if (hour < 18) timeGreet = "Sore";
+                    else timeGreet = "Malam";
+                    return `${timeGreet}, ${profile.name}! ☀️`;
+                  })()}
+                </span>
+                <span className="text-[10px] text-slate-550 font-medium mt-1">
+                  {new Intl.DateTimeFormat("id-ID", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long"
+                  }).format(new Date())}
+                </span>
               </div>
             </div>
           )}
@@ -584,9 +593,6 @@ export default function App() {
                   {/* Header */}
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 font-mono">⚡ Sekilas Hari Ini</span>
-                    <span className="text-[9px] font-mono font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded">
-                      Hari ke-{currentDay}
-                    </span>
                   </div>
 
                   {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
@@ -656,11 +662,6 @@ export default function App() {
                       <PiggyBank className="h-4.5 w-4.5 text-emerald-700" />
                       {activeStage.name.split(" (")[0]}
                     </h3>
-                    {activeStage.id === "dana_pensiun" && stages.find(s => s.id === "dana_anak")?.status === "skipped" && (
-                      <div className="inline-block text-[9px] font-bold text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-100 mt-1.5 leading-normal max-w-xs">
-                        ⏩ Tahap 3 (Dana Anak) dilewati otomatis sesuai status pernikahan & jumlah anak di profil Anda
-                      </div>
-                    )}
                   </div>
                   <div className="h-9 w-9 rounded-full bg-emerald-50 text-emerald-850 border border-emerald-100 flex items-center justify-center text-xs font-mono font-bold">
                     {Math.min(Math.round((activeStage.currentAmount / activeStage.targetAmount) * 100), 100)}%
@@ -698,7 +699,7 @@ export default function App() {
             {/* 3. SIGNATURE TANGGA PRIORITAS COMPONENT */}
             <div className="animate-fadeIn" style={{ animationDelay: "100ms" }}>
               <StaircaseVisual 
-                stages={stages} 
+                stages={visibleStages} 
                 profile={profile} 
                 onToggleDisplayMode={handleToggleDisplayMode} 
               />
