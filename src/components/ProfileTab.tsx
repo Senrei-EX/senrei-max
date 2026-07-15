@@ -447,7 +447,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <p className="text-[10px] text-slate-700 leading-normal flex items-start gap-1.5">
                 <Info className="h-3.5 w-3.5 text-emerald-800 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Biaya Wajib Bulanan</strong>: Membantu memproyeksikan target <strong>Dana Darurat</strong> dan biaya hidup riil Anda secara akurat.
+                  <strong>Biaya Wajib Bulanan</strong>: Membantu memproyeksikan target <strong>Dana Darurat</strong> dan biaya hidup riil Anda secara akurat. Jika Anda ingin mencatat biaya ini secara manual sebagai pengeluaran sehari-hari, Anda bisa menyetel nilai-nilai di bawah ke <strong>Rp 0</strong>.
                 </span>
               </p>
             </div>

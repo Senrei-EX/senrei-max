@@ -251,6 +251,8 @@ export function fallbackLocalParser(text: string) {
     ? "Alokasi tabungan langsung untuk memperkuat tangga prioritas keuangan Anda."
     : "Pengeluaran keinginan (Jajan) non-esensial. Batasi agar tidak melampaui sisa batas harian Anda.";
 
+  const isFixedExpense = category !== "tabungan" && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(lowercase);
+
   return {
     amount,
     category: category as TransactionCategory,
@@ -259,6 +261,7 @@ export function fallbackLocalParser(text: string) {
     stageLink,
     subCategory,
     investmentType,
+    isFixedExpense,
     aiDetails: {
       activity,
       item: item || "Pengeluaran",

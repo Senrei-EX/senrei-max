@@ -31,6 +31,7 @@ interface TransactionFormProps {
     paymentMethod: PaymentMethod;
     stageLink?: string;
     goalLink?: number;
+    isFixedExpense?: boolean;
     aiDetails?: {
       activity?: string;
       item?: string;
@@ -105,6 +106,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [category, setCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
+  const [isFixedExpense, setIsFixedExpense] = useState(false);
   
   // Advanced manual fields aligning with AI Deep Semantics schema
   const [paymentMethodDetail, setPaymentMethodDetail] = useState<string>("QRIS");
@@ -243,6 +245,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
       goalLink: finalGoalLink,
       subCategory: isTabungan ? finalSubCategory : undefined,
       investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
+      isFixedExpense: category !== TransactionCategory.Tabungan ? isFixedExpense : undefined,
       aiDetails: {
         activity,
         item: description.trim(),
@@ -260,6 +263,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
     setDescription("");
     setAmount("");
     setCategory(TransactionCategory.Kebutuhan);
+    setIsFixedExpense(false);
     setPaymentMethodDetail("QRIS");
     setFundingSource("BCA");
     setMerchantChannel("Offline Store");
@@ -350,6 +354,24 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
               <option value={TransactionCategory.Tabungan}>Tabungan</option>
             </select>
           </div>
+
+          {category !== TransactionCategory.Tabungan && (
+            <div className="col-span-2 flex items-start gap-2.5 p-3 bg-emerald-50/20 border border-emerald-100/50 rounded-xl">
+              <input
+                type="checkbox"
+                id="is-fixed-expense"
+                checked={isFixedExpense}
+                onChange={(e) => setIsFixedExpense(e.target.checked)}
+                className="w-4.5 h-4.5 rounded text-emerald-800 focus:ring-emerald-800/40 border-slate-300 mt-0.5 cursor-pointer"
+              />
+              <label htmlFor="is-fixed-expense" className="text-xs font-medium text-slate-700 cursor-pointer select-none">
+                Jadikan sebagai 📌 Biaya Tetap / Tagihan Bulanan (Kos, Listrik, dst.)
+                <span className="block text-[10px] font-normal text-slate-500 mt-0.5 leading-normal">
+                  Mengecualikan transaksi ini dari batas pengeluaran harian (tetap dihitung di anggaran bulanan).
+                </span>
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Deep Semantics - Integrated Advanced Section */}

@@ -22,6 +22,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const [fixedElectricity, setFixedElectricity] = useState<number>(150000);
   const [fixedLaundry, setFixedLaundry] = useState<number>(100000);
   const [fixedOthers, setFixedOthers] = useState<number>(0);
+  const [useManualTracking, setUseManualTracking] = useState(false);
 
   // Custom Targets Toggles
   const [isEmergencyManual, setIsEmergencyManual] = useState(false);
@@ -184,6 +185,37 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 </p>
               </div>
 
+              {/* Checkbox to use manual tracking (optional fixed expenses) */}
+              <div className="flex items-start gap-2.5 p-3 bg-emerald-50/15 border border-emerald-100/50 rounded-xl">
+                <input
+                  type="checkbox"
+                  id="use-manual-tracking"
+                  checked={useManualTracking}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setUseManualTracking(checked);
+                    if (checked) {
+                      setFixedRent(0);
+                      setFixedElectricity(0);
+                      setFixedLaundry(0);
+                      setFixedOthers(0);
+                    } else {
+                      setFixedRent(1200000);
+                      setFixedElectricity(150000);
+                      setFixedLaundry(100000);
+                      setFixedOthers(0);
+                    }
+                  }}
+                  className="w-4.5 h-4.5 rounded text-emerald-800 focus:ring-emerald-800/40 border-slate-300 mt-0.5 cursor-pointer"
+                />
+                <label htmlFor="use-manual-tracking" className="text-xs font-medium text-slate-700 cursor-pointer select-none">
+                  Saya ingin mencatat semua biaya bulanan secara manual di aplikasi (Biaya Tetap = Rp 0)
+                  <span className="block text-[9px] font-normal text-slate-500 mt-0.5 leading-normal">
+                    Pilih ini jika Anda ingin menginput tagihan bulanan secara manual saat jatuh tempo.
+                  </span>
+                </label>
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <span className="text-[10px] text-slate-600 font-medium">Uang Kos / Sewa</span>
@@ -192,8 +224,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <input
                       type="number"
                       value={fixedRent}
+                      disabled={useManualTracking}
                       onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
                     />
                   </div>
                 </div>
@@ -205,8 +238,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <input
                       type="number"
                       value={fixedElectricity}
+                      disabled={useManualTracking}
                       onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
                     />
                   </div>
                 </div>
@@ -218,8 +252,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <input
                       type="number"
                       value={fixedLaundry}
+                      disabled={useManualTracking}
                       onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
                     />
                   </div>
                 </div>
@@ -231,8 +266,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <input
                       type="number"
                       value={fixedOthers}
+                      disabled={useManualTracking}
                       onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
                     />
                   </div>
                 </div>

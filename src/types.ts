@@ -64,6 +64,7 @@ export interface Transaction {
   timestamp: number; // EPOCH ms
   paymentMethod: PaymentMethod;
   source: "manual" | "ai_parsed";
+  isFixedExpense?: boolean; // Exclude from daily pacing limit (Revisi 4.0+)
   rawInput?: string; // Input teks mentah jika dari AI
   aiDetails?: {
     activity?: string;    // e.g., "makan", "beli", "nabung"

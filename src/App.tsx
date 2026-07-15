@@ -328,19 +328,22 @@ export default function App() {
   let spentKeinginan = 0;
   let savedTabungan = 0;
 
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
-  (transactions || []).forEach((tx) => {
-    if (tx.timestamp >= firstOfMonth) {
-      if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
-      else if (tx.category === "keinginan") spentKeinginan += tx.amount;
-      else if (tx.category === "tabungan") savedTabungan += tx.amount;
-    }
-  });
-
   const fixedExpenses = (profile.fixedRentAmount || 0) + 
                         (profile.fixedElectricityAmount || 0) + 
                         (profile.fixedLaundryAmount || 0) + 
                         (profile.fixedOthersAmount || 0);
+
+  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+  (transactions || []).forEach((tx) => {
+    if (tx.timestamp >= firstOfMonth) {
+      const ignoreMonthly = fixedExpenses > 0 && tx.isFixedExpense;
+      if (!ignoreMonthly) {
+        if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
+        else if (tx.category === "keinginan") spentKeinginan += tx.amount;
+      }
+      if (tx.category === "tabungan") savedTabungan += tx.amount;
+    }
+  });
 
   const allocatedKebutuhan = Math.max(0, Math.round(profile.incomeMonthly * 0.5) - fixedExpenses);
   const allocatedKeinginan = Math.round(profile.incomeMonthly * 0.3);
@@ -566,7 +569,7 @@ export default function App() {
               let spentKebutuhanToday = 0;
               let spentKeinginanToday = 0;
               (transactions || []).forEach((tx) => {
-                if (tx.timestamp >= startOfTodayTime) {
+                if (tx.timestamp >= startOfTodayTime && !tx.isFixedExpense) {
                   if (tx.category === "kebutuhan") spentKebutuhanToday += tx.amount;
                   else if (tx.category === "keinginan") spentKeinginanToday += tx.amount;
                 }
