@@ -345,9 +345,9 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
               }}
               className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
             >
-              <option value={TransactionCategory.Kebutuhan}>Kebutuhan (Needs)</option>
-              <option value={TransactionCategory.Keinginan}>Keinginan (Wants)</option>
-              <option value={TransactionCategory.Tabungan}>Tabungan (Savings)</option>
+              <option value={TransactionCategory.Kebutuhan}>Pokok</option>
+              <option value={TransactionCategory.Keinginan}>Jajan</option>
+              <option value={TransactionCategory.Tabungan}>Tabungan</option>
             </select>
           </div>
         </div>

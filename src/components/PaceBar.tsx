@@ -1,6 +1,9 @@
 import React from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown } from "lucide-react";
+import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown, Wallet, ShoppingBag } from "lucide-react";
+import CycleProgressRing from "./CycleProgressRing";
+import { MoneyPersonality } from "../types";
+import { getJajanMicrocopy } from "../lib/categoryLabels";
 
 interface CategoryStat {
   spent: number;
@@ -16,9 +19,10 @@ interface PaceBarProps {
   };
   cycleDay: number;
   cycleLength: number;
+  moneyPersonality?: MoneyPersonality;
 }
 
-export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarProps) {
+export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality }: PaceBarProps) {
   // Helper to format currency to IDR
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -30,7 +34,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
   };
 
   // Pace calculations
-  const calculatePace = (spent: number, allocated: number) => {
+  const calculatePace = (spent: number, allocated: number, isJajan = false) => {
     const expectedPace = (cycleDay / cycleLength) * allocated;
     
     let status: "safe" | "warn" | "over" = "safe";
@@ -56,13 +60,32 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
       textClass = "text-amber-700 bg-amber-50 border-amber-100 text-amber-800";
     }
 
+    if (isJajan) {
+      const jajanMicro = getJajanMicrocopy(status, moneyPersonality || MoneyPersonality.Focus);
+      statusText = jajanMicro.statusText;
+      statusDesc = jajanMicro.statusDesc;
+      if (status === "over") {
+        icon = <AlertOctagon className="h-4 w-4 text-rose-600" />;
+        colorClass = "bg-rose-600";
+        textClass = "text-rose-600 bg-rose-50 border-rose-100 text-rose-700";
+      } else if (status === "warn") {
+        icon = <AlertTriangle className="h-4 w-4 text-amber-700" />;
+        colorClass = "bg-amber-600";
+        textClass = "text-amber-700 bg-amber-50 border-amber-100 text-amber-800";
+      } else {
+        icon = <CheckCircle2 className="h-4 w-4 text-emerald-700" />;
+        colorClass = "bg-emerald-800";
+        textClass = "text-emerald-700 bg-emerald-50 border-emerald-100 text-emerald-800";
+      }
+    }
+
     const percentage = allocated > 0 ? Math.min(Math.round((spent / allocated) * 100), 100) : 0;
     
     return { status, statusText, statusDesc, icon, colorClass, textClass, percentage };
   };
 
-  const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated);
-  const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated);
+  const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated, false);
+  const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
   // Tabungan is tracked positively (higher is better!)
   const sPercentage = categories.tabungan.allocated > 0 
@@ -71,22 +94,28 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
 
   return (
     <div className="flex flex-col gap-5 p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
-      <div>
-        <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight">
-          Alokasi & Kecepatan Harian
-        </h3>
-        <p className="text-xs text-slate-550 mt-0.5">
-          Pace tracking pengeluaran bulan ini agar tabungan tetap aman
-        </p>
-      </div>
+      {/* 1. Cycle Progress Ring at the Top */}
+      <CycleProgressRing
+        totalSpent={categories.kebutuhan.spent + categories.keinginan.spent}
+        monthlyBudget={categories.kebutuhan.allocated + categories.keinginan.allocated}
+        cycleDay={cycleDay}
+        cycleLength={cycleLength}
+      />
 
+      {/* Divider */}
+      <hr className="border-t border-slate-100" />
+
+      {/* 2. Progress Bars */}
       <div className="flex flex-col gap-4">
-        {/* Kategori 1: Kebutuhan */}
+        {/* Kategori 1: Pokok */}
         <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-900">Kebutuhan (50%)</h4>
-              <p className="text-[10px] text-slate-550">Belanja wajib, makan rutin, tagihan, bensin</p>
+              <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <Wallet className="h-4 w-4 text-emerald-800" />
+                Pokok (50%)
+              </h4>
+              <p className="text-[10px] text-slate-500 mt-0.5">Belanja wajib, makan rutin, tagihan, bensin</p>
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${kPace.textClass}`}>
               {kPace.icon}
@@ -95,7 +124,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-700 font-semibold">{formatIDR(categories.kebutuhan.spent)}</span>
+            <span className="text-slate-750 font-bold">{formatIDR(categories.kebutuhan.spent)}</span>
             <span className="text-slate-500">dari {formatIDR(categories.kebutuhan.allocated)} ({kPace.percentage}%)</span>
           </div>
 
@@ -116,12 +145,15 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
           <p className="text-[9px] text-slate-500 mt-1.5 italic font-sans">{kPace.statusDesc}</p>
         </div>
 
-        {/* Kategori 2: Keinginan */}
+        {/* Kategori 2: Jajan */}
         <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-900">Keinginan (30%)</h4>
-              <p className="text-[10px] text-slate-550">Gaya hidup, ngopi, jajan, nonton bioskop, jajan</p>
+              <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <ShoppingBag className="h-4 w-4 text-amber-755" />
+                Jajan (30%)
+              </h4>
+              <p className="text-[10px] text-slate-500 mt-0.5">Ngopi, nonton, jajan, hiburan</p>
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${wPace.textClass}`}>
               {wPace.icon}
@@ -130,7 +162,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-700 font-semibold">{formatIDR(categories.keinginan.spent)}</span>
+            <span className="text-slate-750 font-bold">{formatIDR(categories.keinginan.spent)}</span>
             <span className="text-slate-500">dari {formatIDR(categories.keinginan.allocated)} ({wPace.percentage}%)</span>
           </div>
 
@@ -157,8 +189,8 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
               <h4 className="text-sm font-bold text-emerald-800 flex items-center gap-1">
                 Tabungan Aktif (20%)
               </h4>
-              <p className="text-[10px] text-slate-550">
-                Disalurkan langsung ke: <strong className="text-emerald-800 font-medium">{categories.tabungan.activeStageName}</strong>
+              <p className="text-[10px] text-slate-500 mt-0.5">
+                Disalurkan langsung ke: <strong className="text-emerald-800 font-semibold">{categories.tabungan.activeStageName}</strong>
               </p>
             </div>
             <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-emerald-800 border border-teal-500/20 shrink-0">
@@ -179,7 +211,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength }: PaceBarPr
               transition={{ duration: 0.8 }}
             />
           </div>
-          <div className="flex justify-between items-center mt-1.5 text-[9px] text-slate-550">
+          <div className="flex justify-between items-center mt-1.5 text-[9px] text-slate-500">
             <span>Progress alokasi tabungan bulan ini: <strong className="text-emerald-800 font-mono font-bold">{sPercentage}%</strong></span>
             {sPercentage >= 100 ? (
               <span className="text-emerald-700 font-bold">🎯 Target Bulanan Tercapai!</span>

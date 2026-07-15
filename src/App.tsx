@@ -397,7 +397,20 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-slate-500 leading-none">Sore, {profile.name}! ☀️</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] font-bold text-slate-500 leading-none">
+                    {(() => {
+                      const hour = new Date().getHours();
+                      if (hour < 11) return "Pagi";
+                      if (hour < 15) return "Siang";
+                      if (hour < 18) return "Sore";
+                      return "Malam";
+                    })()}, {profile.name}! ☀️
+                  </span>
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[8px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-150 tracking-tight leading-none shrink-0">
+                    Hari ke-{currentDay} dari {totalDaysInMonth}
+                  </span>
+                </div>
                 <h2 className="font-display text-base font-black text-slate-900 tracking-tight mt-0.5">
                   Dashboard
                 </h2>
@@ -530,7 +543,7 @@ export default function App() {
         
         {activeTab === "dashboard" ? (
           <>
-            {/* 1. SPENDING TODAY (TOP SECTION) - DESCRIPTIVE ONLY */}
+            {/* 1. SPENDING TODAY (TOP SECTION) - REDESIGNED */}
             {(() => {
               const startOfToday = new Date();
               startOfToday.setHours(0, 0, 0, 0);
@@ -538,63 +551,94 @@ export default function App() {
 
               let spentKebutuhanToday = 0;
               let spentKeinginanToday = 0;
-              let savedTabunganToday = 0;
               (transactions || []).forEach((tx) => {
                 if (tx.timestamp >= startOfTodayTime) {
                   if (tx.category === "kebutuhan") spentKebutuhanToday += tx.amount;
                   else if (tx.category === "keinginan") spentKeinginanToday += tx.amount;
-                  else if (tx.category === "tabungan") savedTabunganToday += tx.amount;
                 }
               });
               const spentToday = spentKebutuhanToday + spentKeinginanToday;
+
+              // DailyBudget calculation
+              const fixedExpenses = (profile.fixedRentAmount || 0) + 
+                                    (profile.fixedElectricityAmount || 0) + 
+                                    (profile.fixedLaundryAmount || 0) + 
+                                    (profile.fixedOthersAmount || 0);
+              const dailyMax = Math.max(0, Math.round((allocatedKebutuhan - fixedExpenses + allocatedKeinginan) / totalDaysInMonth));
+
+              // Status Badge
+              let statusText = "AMAN";
+              let badgeColorClass = "text-emerald-800 bg-emerald-50 border-emerald-100";
+              if (spentToday > dailyMax) {
+                statusText = "KELEBIHAN";
+                badgeColorClass = "text-rose-600 bg-rose-50 border-rose-100";
+              } else if (spentToday > dailyMax * 0.75) {
+                statusText = "PERLU DIREM";
+                badgeColorClass = "text-amber-700 bg-amber-50 border-amber-100";
+              }
+
+              const pctOfDaily = dailyMax > 0 ? Math.min(Math.round((spentToday / dailyMax) * 100), 100) : 0;
 
               return (
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm relative overflow-hidden animate-fadeIn space-y-4">
                   {/* Header */}
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 font-mono">⚡ Sekilas Hari Ini</span>
+                    <span className="text-[9px] font-mono font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded">
+                      Hari ke-{currentDay}
+                    </span>
                   </div>
 
-                  {/* Main Display: Pengeluaran Hari Ini */}
-                  <div className="space-y-1">
-                    <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 font-mono block">TOTAL PENGELUARAN</span>
-                    <h3 className="font-display text-3xl font-black tracking-tight text-slate-900">
-                      {formatIDR(spentToday)}
-                    </h3>
+                  {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="space-y-1">
+                      <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 font-mono block">TOTAL PENGELUARAN HARI INI</span>
+                      <h3 className="font-display text-3xl font-black tracking-tight text-slate-900">
+                        {formatIDR(spentToday)}
+                      </h3>
+                    </div>
+                    <div className={`px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider shrink-0 uppercase ${badgeColorClass}`}>
+                      {statusText}
+                    </div>
                   </div>
 
-                  {/* Breakdown Grid */}
-                  <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-[10px]">
-                    {/* Kebutuhan */}
+                  {/* Daily Limit & Progress Bar */}
+                  <div className="space-y-2 pt-2">
+                    <div className="flex justify-between text-[11px] font-medium text-slate-500">
+                      <span>Batas Harian: <strong className="text-slate-800 font-mono font-bold">{formatIDR(dailyMax)}</strong></span>
+                      <span className="font-mono text-slate-500">{pctOfDaily}% terpakai</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                      <div 
+                        className={`h-full rounded-full transition-all duration-550 ${
+                          spentToday > dailyMax ? "bg-rose-600" : spentToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-emerald-800"
+                        }`}
+                        style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* 2-col mini breakdown */}
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-[10px]">
+                    {/* Pokok */}
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
-                        <Wallet className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                        <span>Kebutuhan</span>
+                      <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
+                        <Wallet className="h-3.5 w-3.5 text-emerald-800 shrink-0" />
+                        <span>Pokok</span>
                       </div>
-                      <p className="font-mono text-xs font-black text-slate-800">
+                      <p className="font-mono text-sm font-black text-slate-800">
                         {formatIDR(spentKebutuhanToday)}
                       </p>
                     </div>
 
-                    {/* Keinginan */}
+                    {/* Jajan */}
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
-                        <ShoppingBag className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                        <span>Keinginan</span>
+                      <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
+                        <ShoppingBag className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                        <span>Jajan</span>
                       </div>
-                      <p className="font-mono text-xs font-black text-slate-800">
+                      <p className="font-mono text-sm font-black text-slate-800">
                         {formatIDR(spentKeinginanToday)}
-                      </p>
-                    </div>
-
-                    {/* Tabungan */}
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
-                        <PiggyBank className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
-                        <span>Tabungan</span>
-                      </div>
-                      <p className="font-mono text-xs font-black text-slate-800">
-                        {formatIDR(savedTabunganToday)}
                       </p>
                     </div>
                   </div>
@@ -665,7 +709,8 @@ export default function App() {
               <PaceBar 
                 categories={categoriesData} 
                 cycleDay={currentDay} 
-                cycleLength={totalDaysInMonth} 
+                cycleLength={totalDaysInMonth}
+                moneyPersonality={profile.moneyPersonality}
               />
             </div>
 

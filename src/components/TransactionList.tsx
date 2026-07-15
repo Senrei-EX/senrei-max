@@ -309,8 +309,8 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   onChange={(e) => setEditCategory(e.target.value as TransactionCategory)}
                   className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 >
-                  <option value={TransactionCategory.Kebutuhan}>Kebutuhan (50%)</option>
-                  <option value={TransactionCategory.Keinginan}>Keinginan (30%)</option>
+                  <option value={TransactionCategory.Kebutuhan}>Pokok (50%)</option>
+                  <option value={TransactionCategory.Keinginan}>Jajan (30%)</option>
                   <option value={TransactionCategory.Tabungan}>Tabungan (20%)</option>
                 </select>
               </div>

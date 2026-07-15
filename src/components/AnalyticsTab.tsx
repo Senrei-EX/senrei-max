@@ -659,7 +659,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
 
           {/* Kebutuhan vs Keinginan */}
           <div className="space-y-3 pt-3 border-t border-slate-150">
-            <h3 className="font-serif text-sm font-bold text-slate-800">Kebutuhan vs Keinginan</h3>
+            <h3 className="font-serif text-sm font-bold text-slate-800">Pokok vs Jajan</h3>
             {(() => {
               const needsAmt = currentMonthTransactions.filter(t => t.category === TransactionCategory.Kebutuhan).reduce((sum, t) => sum + t.amount, 0);
               const wantsAmt = currentMonthTransactions.filter(t => t.category === TransactionCategory.Keinginan).reduce((sum, t) => sum + t.amount, 0);
@@ -677,8 +677,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
                     <div className="h-full bg-teal-500 flex-1" style={{ width: `${savingsPct}%` }} />
                   </div>
                   <div className="grid grid-cols-3 gap-1 text-[9px] text-slate-500 font-mono text-center">
-                    <span className="truncate">Kebutuhan: {needsPct}%</span>
-                    <span className="truncate">Keinginan: {wantsPct}%</span>
+                    <span className="truncate">Pokok: {needsPct}%</span>
+                    <span className="truncate">Jajan: {wantsPct}%</span>
                     <span className="truncate">Tabungan: {savingsPct}%</span>
                   </div>
                 </div>
@@ -746,11 +746,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 text-xs">
-                  <span className="text-[9px] text-slate-500 block">Kebutuhan</span>
+                  <span className="text-[9px] text-slate-500 block">Pokok</span>
                   <span className="font-mono text-amber-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.kebutuhanToday)}</span>
                 </div>
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 text-xs">
-                  <span className="text-[9px] text-slate-500 block">Keinginan</span>
+                  <span className="text-[9px] text-slate-500 block">Jajan</span>
                   <span className="font-mono text-rose-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.keinginanToday)}</span>
                 </div>
               </div>

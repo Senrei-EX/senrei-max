@@ -180,7 +180,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   <Wallet className="h-3.5 w-3.5" /> Pengeluaran Tetap Wajib (Bulanan)
                 </h3>
                 <p className="text-[10px] text-slate-600 leading-relaxed mt-0.5">
-                  Uang kos, listrik, laundry, dll. akan otomatis memotong alokasi <strong>Kebutuhan (50%)</strong> sebelum menghitung batas belanja harian agar aman!
+                  Uang kos, listrik, laundry, dll. akan otomatis memotong alokasi <strong>Pokok (50%)</strong> sebelum menghitung batas belanja harian agar aman!
                 </p>
               </div>
 

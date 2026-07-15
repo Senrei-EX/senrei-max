@@ -280,8 +280,8 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                 }}
                 className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
               >
-                <option value={TransactionCategory.Kebutuhan}>Kebutuhan</option>
-                <option value={TransactionCategory.Keinginan}>Keinginan</option>
+                <option value={TransactionCategory.Kebutuhan}>Pokok</option>
+                <option value={TransactionCategory.Keinginan}>Jajan</option>
                 <option value={TransactionCategory.Tabungan}>Tabungan</option>
               </select>
             </div>
