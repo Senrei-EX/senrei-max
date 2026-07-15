@@ -357,8 +357,9 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
       if (/kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack/i.test(subCat)) subCat = "Kopi & Cemilan";
       else if (/makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso/i.test(subCat)) subCat = "Makanan Pokok";
       else if (/transport|ojek|grab|gojek|bensin|uber/i.test(subCat)) subCat = "Transportasi";
-      else if (/tagihan|listrik|air|wifi|utilitas/i.test(subCat)) subCat = "Tagihan & Utilitas";
-      else if (/belanja|jajan|shop|supermarket/i.test(subCat)) subCat = "Belanja Harian";
+      else if (/tagihan|listrik|air|wifi|utilitas|kos|sewa|kontrakan/i.test(subCat)) subCat = "Tagihan & Utilitas";
+      else if (/fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro/i.test(subCat)) subCat = "Pakaian & Fashion";
+      else if (/belanja|jajan|shop|supermarket|mart|alfa|indo/i.test(subCat)) subCat = "Belanja Harian";
       else if (/hiburan|cinema|bioskop|game|nonton/i.test(subCat)) subCat = "Gaya Hidup & Hiburan";
       else if (/sehat|obat|dokter|klinik|apotek/i.test(subCat)) subCat = "Kesehatan";
       else if (/didik|buku|kursus|kuliah|sekolah/i.test(subCat)) subCat = "Pendidikan";

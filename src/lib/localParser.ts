@@ -8,7 +8,8 @@ const POKOK_KEYWORDS = [
   "obat", "dokter", "sakit", "klinik", "apotek", "vitamin", "makan siang", "warteg", "sembako", "belanja bulanan",
   "sayur", "lauk", "daging", "indomie", "sabun", "odol", "shampoo", "belanjaan", "bpjs", "tagihan", "cicilan",
   "padang", "soto", "bakso", "pecel", "sate", "warung makan", "nasi", "mie", "ayam", "pasar", "supermarket", 
-  "groceries", "sayuran", "lauk pauk", "rm sederhana", "warung"
+  "groceries", "sayuran", "lauk pauk", "rm sederhana", "warung", "mart", "alfa", "indo", "indomaret", "alfamart",
+  "hypermart", "carefour", "belanja bulanan", "tisu", "deterjen"
 ];
 
 const JAJAN_KEYWORDS = [
@@ -17,7 +18,8 @@ const JAJAN_KEYWORDS = [
   "genshin", "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "liburan",
   "hotel", "tiket pesawat", "travel", "nongkrong", "cafe", "kafe", "mall", "shopee", "tokopedia", "tokped",
   "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke",
-  "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin"
+  "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin", "fashion", "uniqlo", "zara", "h&m",
+  "distro", "pakaian", "celana"
 ];
 
 const TABUNGAN_KEYWORDS = [
@@ -238,11 +240,13 @@ export function fallbackLocalParser(text: string) {
     merchantCategory = "Kopi & Cemilan";
   } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercase)) {
     merchantCategory = "Makanan Pokok";
-  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos)\b/.test(lowercase)) {
+  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos|sewa|kontrakan|spp|sekolah|kuliah)\b/.test(lowercase)) {
     merchantCategory = "Tagihan Bulanan";
   } else if (/\b(?:reksadana|saham|emas|invest|tabung|crypto|bitcoin|deposito)\b/.test(lowercase)) {
     merchantCategory = "Investasi";
-  } else if (/\b(?:baju|sepatu|celana|belanja|supermarket|mart|alfa|indo|carefour|hypermart)\b/.test(lowercase)) {
+  } else if (/\b(?:baju|sepatu|celana|kaos|jaket|jeans|tas|sneakers|fashion|pakaian|uniqlo|zara|h&m|distro)\b/.test(lowercase)) {
+    merchantCategory = "Pakaian & Fashion";
+  } else if (/\b(?:belanja|supermarket|mart|alfa|indo|carefour|hypermart|indomaret|alfamart|sabun|shampoo|odol|tisu|deterjen)\b/.test(lowercase)) {
     merchantCategory = "Belanja Harian";
   } else if (/\b(?:bioskop|film|nonton|liburan|game|steam|konser|hobi|karaoke)\b/.test(lowercase)) {
     merchantCategory = "Gaya Hidup";

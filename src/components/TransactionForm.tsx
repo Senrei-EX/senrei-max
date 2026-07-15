@@ -156,12 +156,18 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
       if (descLower.includes("netflix") || descLower.includes("spotify")) {
         setMerchantChannel("Subscription");
       }
-    } else if (descLower.includes("bensin") || descLower.includes("gojek") || descLower.includes("grab") || descLower.includes("ojek") || descLower.includes("parkir") || descLower.includes("mrt")) {
+    } else if (descLower.includes("baju") || descLower.includes("sepatu") || descLower.includes("celana") || descLower.includes("kaos") || descLower.includes("jaket") || descLower.includes("jeans") || descLower.includes("tas") || descLower.includes("sneakers") || descLower.includes("fashion") || descLower.includes("uniqlo") || descLower.includes("zara") || descLower.includes("h&m") || descLower.includes("distro") || descLower.includes("pakaian")) {
+      setCategory(TransactionCategory.Keinginan);
+      setMerchantCategory("Pakaian & Fashion");
+    } else if (descLower.includes("bensin") || descLower.includes("gojek") || descLower.includes("grab") || descLower.includes("ojek") || descLower.includes("parkir") || descLower.includes("mrt") || descLower.includes("krl")) {
       setCategory(TransactionCategory.Kebutuhan);
       setMerchantCategory("Transportasi");
-    } else if (descLower.includes("listrik") || descLower.includes("air") || descLower.includes("wifi") || descLower.includes("token") || descLower.includes("tagihan")) {
+    } else if (descLower.includes("listrik") || descLower.includes("air") || descLower.includes("wifi") || descLower.includes("token") || descLower.includes("tagihan") || descLower.includes("kos") || descLower.includes("sewa") || descLower.includes("kontrakan") || descLower.includes("pdam")) {
       setCategory(TransactionCategory.Kebutuhan);
       setMerchantCategory("Tagihan Bulanan");
+    } else if (descLower.includes("supermarket") || descLower.includes("mart") || descLower.includes("alfa") || descLower.includes("indo") || descLower.includes("indomaret") || descLower.includes("alfamart") || descLower.includes("hypermart") || descLower.includes("carefour") || descLower.includes("sabun") || descLower.includes("shampoo")) {
+      setCategory(TransactionCategory.Kebutuhan);
+      setMerchantCategory("Belanja Harian");
     } else if (descLower.includes("reksadana") || descLower.includes("saham") || descLower.includes("emas") || descLower.includes("invest") || descLower.includes("tabung")) {
       setCategory(TransactionCategory.Tabungan);
       setMerchantCategory("Investasi");
@@ -517,6 +523,7 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                   <option value="Umum">Umum</option>
                   <option value="Makanan Pokok">Makanan Pokok</option>
                   <option value="Kopi & Cemilan">Kopi & Cemilan</option>
+                  <option value="Pakaian & Fashion">Pakaian & Fashion</option>
                   <option value="Gaya Hidup">Gaya Hidup / Hiburan</option>
                   <option value="Transportasi">Transportasi / Ojek</option>
                   <option value="Tagihan Bulanan">Tagihan Bulanan</option>

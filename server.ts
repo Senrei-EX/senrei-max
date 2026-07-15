@@ -228,11 +228,13 @@ function fallbackLocalParser(text: string) {
     merchantCategory = "Kopi & Cemilan";
   } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercaseText)) {
     merchantCategory = "Makanan Pokok";
-  } else if (lowercaseText.includes("listrik") || lowercaseText.includes("air") || lowercaseText.includes("token") || lowercaseText.includes("pulsa") || lowercaseText.includes("wifi") || lowercaseText.includes("tagihan")) {
+  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos|sewa|kontrakan|spp|sekolah|kuliah)\b/.test(lowercaseText)) {
     merchantCategory = "Tagihan Bulanan";
   } else if (lowercaseText.includes("reksadana") || lowercaseText.includes("saham") || lowercaseText.includes("emas") || lowercaseText.includes("invest") || lowercaseText.includes("tabung")) {
     merchantCategory = "Investasi";
-  } else if (lowercaseText.includes("baju") || lowercaseText.includes("sepatu") || lowercaseText.includes("celana") || lowercaseText.includes("belanja") || lowercaseText.includes("supermarket") || lowercaseText.includes("mart")) {
+  } else if (/\b(?:baju|sepatu|celana|kaos|jaket|jeans|tas|sneakers|fashion|pakaian|uniqlo|zara|h&m|distro)\b/.test(lowercaseText)) {
+    merchantCategory = "Pakaian & Fashion";
+  } else if (/\b(?:belanja|supermarket|mart|alfa|indo|carefour|hypermart|indomaret|alfamart|sabun|shampoo|odol|tisu|deterjen)\b/.test(lowercaseText)) {
     merchantCategory = "Belanja Harian";
   } else if (lowercaseText.includes("bioskop") || lowercaseText.includes("film") || lowercaseText.includes("nonton") || lowercaseText.includes("liburan") || lowercaseText.includes("game")) {
     merchantCategory = "Gaya Hidup";
@@ -364,6 +366,7 @@ Nama spesifik toko, warung, atau merchant (misal: "RM Sederhana", "Starbucks", "
 Kategori pengeluaran ritel yang asyik:
 - "Makanan Pokok" (untuk makanan esensial, makan siang nasi padang, warteg, soto, sembako, groceries belanja bulanan dapur, beras, dll). Otomatis masuk kategori "kebutuhan".
 - "Kopi & Cemilan" (untuk kopi kenangan/starbucks/fore, boba, mixue, roti, donat, es krim, jco, cakalang jajan, kafe nongkrong, camilan/snack). Otomatis masuk kategori "keinginan".
+- "Pakaian & Fashion" (untuk baju, sepatu, celana, kaos, jaket, jeans, tas, sneakers, distro, uniqlo, zara, h&m, dsb). Otomatis masuk kategori "keinginan".
 - "Pendidikan", "Gaya Hidup", "Transportasi", "Layanan Digital", "Investasi", "Kesehatan", "Tagihan Bulanan", "Belanja Harian", "Umum".
 
 Format output harus berupa JSON murni tanpa penanda markdown (jangan dibungkus \`\`\`json).
@@ -385,7 +388,7 @@ Skema JSON:
     "fundingSource": string, // e.g., "BCA", "GoPay", "SPayLater", "Cash Wallet"
     "merchantChannel": "Offline Store" | "Online Store" | "Marketplace" | "Subscription" | null,
     "merchant": string | null, // e.g. "RM Sederhana", "Starbucks", "Netflix", null
-    "merchantCategory": string // e.g., "Makanan Pokok", "Kopi & Cemilan", "Gaya Hidup", "Tagihan Bulanan", "Investasi", "Transportasi", "Belanja Harian", "Umum"
+    "merchantCategory": string // e.g., "Makanan Pokok", "Kopi & Cemilan", "Pakaian & Fashion", "Gaya Hidup", "Tagihan Bulanan", "Investasi", "Transportasi", "Belanja Harian", "Umum"
   }
 }
 
