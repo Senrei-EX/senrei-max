@@ -2,24 +2,44 @@ import { TransactionCategory, PaymentMethod, MoneyPersonality } from "../types";
 
 // Comprehensive Dictionary for Offline Parsing
 const POKOK_KEYWORDS = [
-  "beras", "minyak", "gas", "galon", "air", "listrik", "pln", "token", "kos", "sewa", "kontrakan", "laundry",
-  "wifi", "indihome", "internet", "pulsa", "paket data", "bensin", "pertamax", "pertalite", "shell", "tol",
-  "parkir", "krl", "mrt", "lrt", "angkot", "busway", "transjakarta", "spp", "sekolah", "kuliah", "susu", "pampers",
-  "obat", "dokter", "sakit", "klinik", "apotek", "vitamin", "makan siang", "warteg", "sembako", "belanja bulanan",
-  "sayur", "lauk", "daging", "indomie", "sabun", "odol", "shampoo", "belanjaan", "bpjs", "tagihan", "cicilan",
-  "padang", "soto", "bakso", "pecel", "sate", "warung makan", "nasi", "mie", "ayam", "pasar", "supermarket", 
-  "groceries", "sayuran", "lauk pauk", "rm sederhana", "warung", "mart", "alfa", "indo", "indomaret", "alfamart",
-  "hypermart", "carefour", "belanja bulanan", "tisu", "deterjen"
+  // Makanan Pokok & Sembako
+  "beras", "minyak", "gas", "galon", "air", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
+  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
+  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung", "nasi", "mie", 
+  "soto", "bakso", "pecel", "sate", "warung makan", "ayam", "ikan", "tahu", "tempe",
+  // Rumah & Utilitas
+  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "air bersih", "wifi", 
+  "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
+  "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
+  // Transportasi Harian
+  "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway", 
+  "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
+  // Kesehatan & Edukasi
+  "spp", "sekolah", "kuliah", "susu", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
+  "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
+  // Kewajiban & Tagihan
+  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater"
 ];
 
 const JAJAN_KEYWORDS = [
-  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "nonton", "bioskop",
-  "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "game", "steam", "topup", "mlbb", "pubg",
-  "genshin", "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "liburan",
-  "hotel", "tiket pesawat", "travel", "nongkrong", "cafe", "kafe", "mall", "shopee", "tokopedia", "tokped",
-  "baju", "sneakers", "konser", "jajan", "cemilan", "snack", "rokok", "vape", "gaya hidup", "cinema", "karaoke",
-  "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin", "fashion", "uniqlo", "zara", "h&m",
-  "distro", "pakaian", "celana", "tiket", "tiket bioskop", "tiket nonton", "tiket konser"
+  // Kopi, Cemilan & Minuman Kekinian
+  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa", 
+  "kopi susu", "es teh", "esteh", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin", 
+  "cemilan", "snack", "chiki", "cokelat", "permen",
+  // Nongkrong & Restoran Mewah
+  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
+  // Hiburan & Layanan Digital
+  "nonton", "bioskop", "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "hbo", "prime",
+  "game", "steam", "topup", "mlbb", "pubg", "genshin", "top up", "voucher game", "karaoke",
+  // Hobi, Konser & Liburan
+  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi", 
+  "novel", "komik", "tiket", "tiket bioskop", "tiket nonton", "tiket konser",
+  // Pakaian, Belanja Online & Gaya Hidup
+  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", 
+  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped", 
+  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup",
+  // Lain-lain / Gaya Hidup Non-Esensial
+  "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
 ];
 
 const TABUNGAN_KEYWORDS = [
