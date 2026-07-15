@@ -20,9 +20,10 @@ interface PaceBarProps {
   cycleDay: number;
   cycleLength: number;
   moneyPersonality?: MoneyPersonality;
+  fixedExpenses?: number;
 }
 
-export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality }: PaceBarProps) {
+export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0 }: PaceBarProps) {
   // Helper to format currency to IDR
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -116,6 +117,11 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 Pokok (50%)
               </h4>
               <p className="text-[10px] text-slate-500 mt-0.5">Belanja wajib, makan rutin, tagihan, bensin</p>
+              {fixedExpenses > 0 && (
+                <p className="text-[9px] text-emerald-800 font-semibold mt-0.5 leading-none">
+                  * Terpotong biaya tetap: {formatIDR(fixedExpenses)}
+                </p>
+              )}
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${kPace.textClass}`}>
               {kPace.icon}

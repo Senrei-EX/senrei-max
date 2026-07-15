@@ -337,7 +337,12 @@ export default function App() {
     }
   });
 
-  const allocatedKebutuhan = Math.round(profile.incomeMonthly * 0.5);
+  const fixedExpenses = (profile.fixedRentAmount || 0) + 
+                        (profile.fixedElectricityAmount || 0) + 
+                        (profile.fixedLaundryAmount || 0) + 
+                        (profile.fixedOthersAmount || 0);
+
+  const allocatedKebutuhan = Math.max(0, Math.round(profile.incomeMonthly * 0.5) - fixedExpenses);
   const allocatedKeinginan = Math.round(profile.incomeMonthly * 0.3);
   const allocatedTabungan = Math.round(profile.incomeMonthly * 0.2);
 
@@ -569,11 +574,7 @@ export default function App() {
               const spentToday = spentKebutuhanToday + spentKeinginanToday;
 
               // DailyBudget calculation
-              const fixedExpenses = (profile.fixedRentAmount || 0) + 
-                                    (profile.fixedElectricityAmount || 0) + 
-                                    (profile.fixedLaundryAmount || 0) + 
-                                    (profile.fixedOthersAmount || 0);
-              const dailyMax = Math.max(0, Math.round((allocatedKebutuhan - fixedExpenses + allocatedKeinginan) / totalDaysInMonth));
+              const dailyMax = Math.max(0, Math.round((allocatedKebutuhan + allocatedKeinginan) / totalDaysInMonth));
 
               // Status Badge
               let statusText = "AMAN";
@@ -712,6 +713,7 @@ export default function App() {
                 cycleDay={currentDay} 
                 cycleLength={totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
+                fixedExpenses={fixedExpenses}
               />
             </div>
 
