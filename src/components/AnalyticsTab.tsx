@@ -345,54 +345,48 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
     };
   }, [currentMonthTransactions, dailyLimit, currentDay, limitAman]);
 
-  // 5. EXTREMELY ACCURATE KATEGORI STATS
-  const categoriesDetailed = useMemo(() => {
-    const categorySums: Record<string, number> = {
-      "Makanan & Minuman": 0,
-      "Transportasi": 0,
-      "Tagihan & Utilitas": 0,
-      "Belanja & Jajan": 0,
-      "Hiburan": 0,
-      "Kesehatan": 0,
-      "Pendidikan": 0,
-      "Langganan": 0,
-      "Cicilan": 0,
-      "Lainnya": 0
-    };
-
-    const categoryCounts: Record<string, number> = {};
-    const categoryMaxTx: Record<string, number> = {};
+  // 5. EXTREMELY ACCURATE KATEGORI STATS BROKEN DOWN BY POKOK VS JAJAN
+  const detailedBreakdown = useMemo(() => {
+    const pokokSums: Record<string, number> = {};
+    const jajanSums: Record<string, number> = {};
 
     currentMonthTransactions.forEach(tx => {
-      // Map AI merchant category or standard to our list
-      let cat = "Lainnya";
-      const aiCat = tx.aiDetails?.merchantCategory || "";
-      if (/makan|minum|food|kuliner/i.test(aiCat) || tx.notes?.toLowerCase().includes("makan") || tx.notes?.toLowerCase().includes("kopi")) cat = "Makanan & Minuman";
-      else if (/transport|ojek|grab|gojek|bensin|uber/i.test(aiCat)) cat = "Transportasi";
-      else if (/tagihan|listrik|air|wifi|utilitas/i.test(aiCat)) cat = "Tagihan & Utilitas";
-      else if (/belanja|jajan|shop|supermarket/i.test(aiCat)) cat = "Belanja & Jajan";
-      else if (/hiburan|cinema|bioskop|game|nonton/i.test(aiCat)) cat = "Hiburan";
-      else if (/sehat|obat|dokter|klinik|apotek/i.test(aiCat)) cat = "Kesehatan";
-      else if (/didik|buku|kursus|kuliah|sekolah/i.test(aiCat)) cat = "Pendidikan";
-      else if (/langganan|spotify|netflix|youtube/i.test(aiCat)) cat = "Langganan";
-      else if (/cicil|paylater|kredit/i.test(aiCat) || tx.aiDetails?.paymentMethodDetail === "PayLater") cat = "Cicilan";
+      let subCat = tx.aiDetails?.merchantCategory || "Lainnya";
+      
+      // Clean/standardize subcategories
+      if (/makan|minum|food|kuliner/i.test(subCat)) subCat = "Makanan & Minuman";
+      else if (/transport|ojek|grab|gojek|bensin|uber/i.test(subCat)) subCat = "Transportasi";
+      else if (/tagihan|listrik|air|wifi|utilitas/i.test(subCat)) subCat = "Tagihan & Utilitas";
+      else if (/belanja|jajan|shop|supermarket/i.test(subCat)) subCat = "Belanja Harian";
+      else if (/hiburan|cinema|bioskop|game|nonton/i.test(subCat)) subCat = "Gaya Hidup & Hiburan";
+      else if (/sehat|obat|dokter|klinik|apotek/i.test(subCat)) subCat = "Kesehatan";
+      else if (/didik|buku|kursus|kuliah|sekolah/i.test(subCat)) subCat = "Pendidikan";
+      else if (/langganan|spotify|netflix|youtube/i.test(subCat)) subCat = "Langganan";
+      else if (/cicil|paylater|kredit/i.test(subCat)) subCat = "Cicilan";
 
-      categorySums[cat] = (categorySums[cat] || 0) + tx.amount;
-      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-      if (!categoryMaxTx[cat] || tx.amount > categoryMaxTx[cat]) {
-        categoryMaxTx[cat] = tx.amount;
+      if (tx.category === TransactionCategory.Kebutuhan) {
+        pokokSums[subCat] = (pokokSums[subCat] || 0) + tx.amount;
+      } else if (tx.category === TransactionCategory.Keinginan) {
+        jajanSums[subCat] = (jajanSums[subCat] || 0) + tx.amount;
       }
     });
 
-    const totalSpent = Object.values(categorySums).reduce((a, b) => a + b, 0);
+    const totalPokok = Object.values(pokokSums).reduce((a, b) => a + b, 0);
+    const totalJajan = Object.values(jajanSums).reduce((a, b) => a + b, 0);
 
-    return Object.entries(categorySums).map(([name, amount]) => ({
+    const pokokList = Object.entries(pokokSums).map(([name, amount]) => ({
       name,
       amount,
-      count: categoryCounts[name] || 0,
-      percentage: totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0,
-      maxTx: categoryMaxTx[name] || 0
+      percentage: totalPokok > 0 ? Math.round((amount / totalPokok) * 100) : 0,
     })).sort((a, b) => b.amount - a.amount);
+
+    const jajanList = Object.entries(jajanSums).map(([name, amount]) => ({
+      name,
+      amount,
+      percentage: totalJajan > 0 ? Math.round((amount / totalJajan) * 100) : 0,
+    })).sort((a, b) => b.amount - a.amount);
+
+    return { pokokList, jajanList, totalPokok, totalJajan };
   }, [currentMonthTransactions]);
 
   // 6. DANA DARURAT (MOCK PROGRESSIVE METRICS)
@@ -633,27 +627,68 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
           </div>
 
           {/* Pengeluaran berdasarkan Kategori */}
-          <div className="space-y-3 pt-1 border-t border-slate-150">
-            <h3 className="font-serif text-sm font-bold text-slate-800">Pengeluaran berdasarkan Kategori</h3>
-            <div className="space-y-2">
-              {categoriesDetailed.slice(0, 4).map((item, index) => {
-                const maxAmt = categoriesDetailed[0]?.amount || 1;
-                const barPct = (item.amount / maxAmt) * 100;
-                return (
-                  <div key={item.name} className="space-y-1">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-slate-700 font-medium">{item.name}</span>
-                      <div className="text-right font-mono text-[11px]">
-                        <span className="text-slate-800 font-bold">{formatIDR(item.amount)}</span>
-                        <span className="text-slate-500 ml-1.5">({item.percentage}%)</span>
+          {/* Detailed Breakdown: Pokok & Jajan */}
+          <div className="grid grid-cols-1 gap-4 pt-1 border-t border-slate-150">
+            {/* Section 1: Pokok */}
+            <div className="bg-emerald-50/10 border border-emerald-100 p-4 rounded-2xl space-y-3">
+              <h3 className="font-display text-xs font-black text-emerald-800 flex items-center gap-1.5 uppercase tracking-wider">
+                <Wallet className="h-3.5 w-3.5" /> Rincian Kategori Pokok
+              </h3>
+              {detailedBreakdown.pokokList.length > 0 ? (
+                <div className="space-y-2.5">
+                  {detailedBreakdown.pokokList.map((item) => {
+                    const maxAmt = detailedBreakdown.pokokList[0]?.amount || 1;
+                    const barPct = (item.amount / maxAmt) * 100;
+                    return (
+                      <div key={item.name} className="space-y-1">
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span className="text-slate-700 font-medium">{item.name}</span>
+                          <div className="text-right font-mono">
+                            <span className="text-slate-800 font-bold">{formatIDR(item.amount)}</span>
+                            <span className="text-slate-500 ml-1.5 text-[10px]">({item.percentage}%)</span>
+                          </div>
+                        </div>
+                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-emerald-800 rounded-full" style={{ width: `${barPct}%` }} />
+                        </div>
                       </div>
-                    </div>
-                    <div className="h-1 w-full bg-slate-50 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-705/80 rounded-full" style={{ width: `${barPct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[10px] text-slate-500 italic">Belum ada pengeluaran Pokok bulan ini.</p>
+              )}
+            </div>
+
+            {/* Section 2: Jajan */}
+            <div className="bg-amber-50/10 border border-amber-100 p-4 rounded-2xl space-y-3">
+              <h3 className="font-display text-xs font-black text-amber-800 flex items-center gap-1.5 uppercase tracking-wider">
+                <ShoppingBag className="h-3.5 w-3.5" /> Rincian Kategori Jajan
+              </h3>
+              {detailedBreakdown.jajanList.length > 0 ? (
+                <div className="space-y-2.5">
+                  {detailedBreakdown.jajanList.map((item) => {
+                    const maxAmt = detailedBreakdown.jajanList[0]?.amount || 1;
+                    const barPct = (item.amount / maxAmt) * 100;
+                    return (
+                      <div key={item.name} className="space-y-1">
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span className="text-slate-700 font-medium">{item.name}</span>
+                          <div className="text-right font-mono">
+                            <span className="text-slate-800 font-bold">{formatIDR(item.amount)}</span>
+                            <span className="text-slate-500 ml-1.5 text-[10px]">({item.percentage}%)</span>
+                          </div>
+                        </div>
+                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-amber-600 rounded-full" style={{ width: `${barPct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[10px] text-slate-500 italic">Belum ada pengeluaran Jajan bulan ini.</p>
+              )}
             </div>
           </div>
 
