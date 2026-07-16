@@ -14,6 +14,7 @@ import TransactionList from "./components/TransactionList";
 import GoalsTab from "./components/GoalsTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import ProfileTab from "./components/ProfileTab";
+import EdukasiTab from "./components/EdukasiTab";
 import Lenis from "lenis";
 import { 
   getCycleInfo, 
@@ -945,110 +946,10 @@ export default function App() {
                 <GoalsTab goals={goals} incomeMonthly={profile?.incomeMonthly || 0} stages={stages} />
               </div>
             ) : (
-              /* SECTION 3.4 & 3.6: Triangle of Income (Edukasi Khusus Sandwich Generation) */
-              <div className="space-y-4 animate-fadeIn">
-                <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100">
-                      <TrendingUp className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight">
-                        Mengenal Triangle of Income
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Komposisi pendapatan sehat untuk mencapai Sustainment
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    Kemandirian finansial sejati tidak hanya bergantung pada gaji bulananmu. Berdasarkan framework 
-                    edukasi keuangan modern, pendapatanmu idealnya ditopang oleh <strong>3 pilar segitiga</strong>:
-                  </p>
-
-                  {/* Triangle Visualization card */}
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 relative overflow-hidden flex flex-col items-center">
-                    <div className="w-0 h-0 border-l-[60px] border-l-transparent border-r-[60px] border-r-transparent border-b-[100px] border-b-emerald-800/20 relative flex justify-center items-end my-4">
-                      {/* Top: Active */}
-                      <span className="absolute -top-6 text-[10px] font-mono font-bold text-emerald-800 uppercase">1. Active Income</span>
-                      {/* Bottom Left: Portfolio */}
-                      <span className="absolute -bottom-5 -left-12 text-[10px] font-mono font-bold text-cyan-600 uppercase">2. Portfolio</span>
-                      {/* Bottom Right: Productive */}
-                      <span className="absolute -bottom-5 -right-12 text-[10px] font-mono font-bold text-indigo-650 uppercase">3. Productive</span>
-                    </div>
-                  </div>
-
-                  {/* Breakdown metrics dynamically simulated from user monthly income */}
-                  <div className="space-y-3 pt-3">
-                    {/* 1. Active Income */}
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-md bg-emerald-50 text-emerald-800 flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                        1
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-bold text-slate-850">Active Income (Gaji Pokok)</span>
-                        <p className="text-[10px] text-slate-500 leading-normal">
-                          Pilar utama saat memulai karir. Angka aktifmu saat ini diset sebesar{" "}
-                          <strong className="text-emerald-805 font-mono">{formatIDR(profile.incomeMonthly)}</strong> per bulan. 
-                          Dana ini harus disalurkan dengan bijak untuk kebutuhan harian, hiburan, dan penuntasan Tangga Prioritas.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 2. Portfolio Income */}
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-md bg-cyan-50 text-cyan-700 flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                        2
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-bold text-slate-850">Portfolio Income (Aset & Investasi)</span>
-                        <p className="text-[10px] text-slate-500 leading-normal">
-                          Hasil dari menabung berurutan. Setelah <strong>Dana Darurat</strong> dan <strong>Tempat Tinggal</strong> terlunasi, 
-                          akumulasi uangmu yang diinvestasikan pada reksa dana, obligasi, atau saham akan menghasilkan dividen dan capital gain yang terus bertumbuh otomatis.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 3. Productive Income */}
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-md bg-indigo-55 text-indigo-700 flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                        3
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-bold text-slate-850">Productive Income (Bisnis Sampingan)</span>
-                        <p className="text-[10px] text-slate-500 leading-normal">
-                          Pendapatan sampingan (*side hustle*) dari aset produktif, royalti, usaha waralaba, atau mengomersialkan keahlian khusus yang kamu miliki di luar jam kerja utama.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sandwich Generation check / Unmeshment alert card */}
-                <div className="p-5 bg-amber-50 border border-amber-250 rounded-2xl space-y-3.5">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-amber-100/50 text-amber-800 border border-amber-200/50">
-                      <ShieldCheck className="h-4 w-4" />
-                    </div>
-                    <h4 className="text-sm font-bold text-amber-900 uppercase tracking-wider">
-                      Misi Senrei: Hentikan Sandwich Generation
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    Di Indonesia, banyak milenial dan Gen Z terjebak membiayai anak sekaligus orang tua di saat bersamaan. 
-                    Ini dinamakan <strong>Sandwich Generation</strong>. 
-                  </p>
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    Senrei hadir dengan logika <strong>Tangga Prioritas Berurutan</strong> agar kamu dipaksa mendanai 
-                    kesejahteraan hari tuamu terlebih dahulu di Tangga ke-4. Dengan lunasnya pensiunmu, kamu memutus 
-                    rantai sandwich generation agar anakmu kelak tidak terbebani menyokongmu saat kamu menua.
-                  </p>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[10px] text-slate-550 italic">
-                    “Anak kita butuh warisan berupa orang tua yang mandiri secara finansial di hari tua.” — Prita Ghozie
-                  </div>
-                </div>
-              </div>
+              <EdukasiTab 
+                monthlyIncome={profile?.incomeMonthly || 0} 
+                moneyPersonality={profile?.moneyPersonality || "Focus"} 
+              />
             )}
           </div>
         ) : (
