@@ -382,8 +382,9 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                   { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
                   { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
                   { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
-                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
-                ].filter(s => preferredFundingSources.includes(s.id)).map(s => (
+                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" },
+                  ...(profile.customFundingSources || [])
+                ].filter(s => preferredFundingSources.includes(s.id) && (s.category === "Kartu Kredit" || s.category === "PayLater / Limit Kredit")).map(s => (
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
               </select>
@@ -615,7 +616,11 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
                     }
                     return true;
                   }).map(catName => {
-                    const sourcesInCat = ALL_FUNDING_SOURCES.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
+                    const combinedSources = [
+                      ...ALL_FUNDING_SOURCES,
+                      ...(profile.customFundingSources || [])
+                    ];
+                    const sourcesInCat = combinedSources.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
                     if (sourcesInCat.length === 0) return null;
                     return (
                       <optgroup key={catName} label={catName}>

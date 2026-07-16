@@ -52,6 +52,7 @@ export interface UserProfile {
   aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input: gemini, custom endpoint, or local offline
   pinLockEnabled?: boolean;           // Apakah kunci PIN aktif
   pinLockCode?: string;               // Kode PIN (string 4-6 digit)
+  customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources
 }
 
 export interface Transaction {

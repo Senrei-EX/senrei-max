@@ -143,6 +143,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [preferredFundingSources, setPreferredFundingSources] = useState<string[]>(
     profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]
   );
+  const [customFundingSources, setCustomFundingSources] = useState<{ id: string; label: string; category: string }[]>(
+    profile.customFundingSources || []
+  );
 
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
@@ -182,6 +185,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomRetirement(profile.customRetirementTarget || 150000000);
     setPreferredPaymentMethods(profile.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"]);
     setPreferredFundingSources(profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"]);
+    setCustomFundingSources(profile.customFundingSources || []);
     setPinLockEnabled(profile.pinLockEnabled || false);
     setPinLockCode(profile.pinLockCode || "");
   }, [profile]);
@@ -227,6 +231,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       fixedOthersAmount: fixedOthers,
       preferredPaymentMethods,
       preferredFundingSources,
+      customFundingSources,
       avatarUrl,
       customAiEndpoint: customAiEndpoint.trim() || undefined,
       customAiKey: customAiKey.trim() || undefined,
@@ -563,18 +568,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               
               <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
                 {[
-                  { id: "BCA Visa", label: "💳 BCA Visa" },
-                  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard" },
-                  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card" },
-                  { id: "CIMB JCB", label: "💳 CIMB JCB" },
-                  { id: "SPayLater", label: "💸 SPayLater" },
-                  { id: "GoPay Later", label: "💸 GoPay Later" },
-                  { id: "Kredivo", label: "💸 Kredivo" },
-                  { id: "Akulaku", label: "💸 Akulaku" },
-                  { id: "Indodana", label: "💸 Indodana" },
-                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater" },
-                  { id: "OVO PayLater", label: "💸 OVO PayLater" }
-                ].filter(card => preferredFundingSources.includes(card.id)).map(card => {
+                  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
+                  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
+                  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
+                  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
+                  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
+                  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
+                  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
+                  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
+                  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
+                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
+                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" },
+                  ...customFundingSources
+                ].filter(card => preferredFundingSources.includes(card.id) && (card.category === "Kartu Kredit" || card.category === "PayLater / Limit Kredit")).map(card => {
                   const currentCycle = billingCycles[card.id] || { statementDay: 15, dueDay: 25 };
                   return (
                     <div key={card.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
@@ -809,39 +815,130 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 })}
               </div>
             </div>
-
             {/* 2. Preferred Funding Sources */}
-            <div className="space-y-2 pt-2 border-t border-slate-200">
+            <div className="space-y-3 pt-2 border-t border-slate-200">
               <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Daftar Rekening & Dompet Digital</span>
               <div className="grid grid-cols-2 gap-1.5">
-                {ALL_FUNDING_SOURCES.map((item) => {
+                {[
+                  ...ALL_FUNDING_SOURCES,
+                  ...customFundingSources
+                ].map((item) => {
                   const isChecked = preferredFundingSources.includes(item.id);
+                  const isCustom = customFundingSources.some(c => c.id === item.id);
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (isChecked) {
-                          if (preferredFundingSources.length > 1) {
-                            setPreferredFundingSources(preferredFundingSources.filter((x) => x !== item.id));
+                    <div key={item.id} className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isChecked) {
+                            if (preferredFundingSources.length > 1) {
+                              setPreferredFundingSources(preferredFundingSources.filter((x) => x !== item.id));
+                            }
+                          } else {
+                            setPreferredFundingSources([...preferredFundingSources, item.id]);
                           }
-                        } else {
-                          setPreferredFundingSources([...preferredFundingSources, item.id]);
-                        }
-                      }}
-                      className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
-                        isChecked 
-                          ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold" 
-                          : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
-                      }`}
-                    >
-                      <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-800 border-emerald-700 text-white" : "border-slate-300"}`}>
-                        {isChecked && "✓"}
-                      </span>
-                    </button>
+                        }}
+                        className={`w-full p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                          isChecked 
+                            ? "bg-emerald-50 border-emerald-250 text-emerald-800 font-bold" 
+                            : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700"
+                        }`}
+                      >
+                        <span className="truncate mr-1">{item.label}</span>
+                        <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-800 border-emerald-700 text-white" : "border-slate-300"}`}>
+                          {isChecked && "✓"}
+                        </span>
+                      </button>
+                      
+                      {isCustom && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (confirm(`Hapus custom rekening/kartu "${item.id}"?`)) {
+                              setCustomFundingSources(customFundingSources.filter(c => c.id !== item.id));
+                              setPreferredFundingSources(preferredFundingSources.filter(x => x !== item.id));
+                            }
+                          }}
+                          className="absolute -top-1.5 -right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[7px] font-black shadow-sm cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
+              </div>
+
+              {/* Add Custom Funding Source Form */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 mt-2">
+                <span className="text-[9px] font-bold text-slate-700 block uppercase tracking-wider">➕ Tambah Rekening / Kartu Baru</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-slate-500 font-bold block font-sans">Nama Kartu/Bank</span>
+                    <input
+                      type="text"
+                      placeholder="Contoh: CC BNI Style"
+                      id="custom-source-name"
+                      className="w-full text-xs rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-slate-500 font-bold block font-sans">Jenis</span>
+                    <select
+                      id="custom-source-category"
+                      className="w-full text-xs rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none"
+                    >
+                      <option value="Kartu Kredit">💳 Kartu Kredit</option>
+                      <option value="PayLater / Limit Kredit">💸 PayLater / BNPL</option>
+                      <option value="Bank Account">🏦 Rekening Bank</option>
+                      <option value="E-Wallet">📲 E-Wallet</option>
+                      <option value="Tunai / Kas Kecil">💵 Tunai / Kas</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nameInput = document.getElementById("custom-source-name") as HTMLInputElement;
+                    const catSelect = document.getElementById("custom-source-category") as HTMLSelectElement;
+                    if (!nameInput || !catSelect) return;
+                    const name = nameInput.value.trim();
+                    const category = catSelect.value;
+                    if (!name) {
+                      alert("Nama rekening/kartu tidak boleh kosong!");
+                      return;
+                    }
+                    
+                    const combined = [
+                      ...ALL_FUNDING_SOURCES,
+                      ...customFundingSources
+                    ];
+                    if (combined.some(c => c.id.toLowerCase() === name.toLowerCase())) {
+                      alert("Rekening/kartu dengan nama ini sudah ada!");
+                      return;
+                    }
+
+                    let emoji = "🏦";
+                    if (category === "Kartu Kredit") emoji = "💳";
+                    else if (category === "PayLater / Limit Kredit") emoji = "💸";
+                    else if (category === "E-Wallet") emoji = "📲";
+                    else if (category === "Tunai / Kas Kecil") emoji = "💵";
+
+                    const newSource = {
+                      id: name,
+                      label: `${emoji} ${name}`,
+                      category
+                    };
+
+                    setCustomFundingSources([...customFundingSources, newSource]);
+                    setPreferredFundingSources([...preferredFundingSources, name]);
+                    nameInput.value = "";
+                  }}
+                  className="w-full py-1.5 bg-emerald-800 text-white rounded-lg text-xs font-bold hover:bg-emerald-900 transition-colors cursor-pointer"
+                >
+                  Tambahkan Rekening/Kartu
+                </button>
               </div>
             </div>
           </div>
