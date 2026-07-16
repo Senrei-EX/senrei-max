@@ -1003,6 +1003,29 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     Dapatkan kunci API gratis di <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-850 underline font-bold">Google AI Studio</a>.
                   </p>
                 </div>
+
+                {/* Connection Test Button & Status */}
+                <div className="space-y-2 pt-2 border-t border-slate-150">
+                  <button
+                    type="button"
+                    onClick={handleTestConnection}
+                    disabled={isTestingConnection || !customAiKey.trim()}
+                    className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-55 text-slate-700 font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 text-emerald-800 ${isTestingConnection ? "animate-spin" : ""}`} />
+                    {isTestingConnection ? "Menghubungkan..." : "Tes Koneksi API"}
+                  </button>
+
+                  {testConnectionResult && (
+                    <div className={`p-2.5 rounded-xl text-[10.5px] leading-normal border animate-fadeIn ${
+                      testConnectionResult.success 
+                        ? "bg-emerald-50 border-emerald-100 text-emerald-800 font-semibold" 
+                        : "bg-rose-50 border-rose-100 text-rose-800"
+                    }`}>
+                      {testConnectionResult.message}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
