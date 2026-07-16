@@ -145,6 +145,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   // Sync state if profile prop changes
   useEffect(() => {
@@ -262,7 +263,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     await syncStagesProgress();
 
     setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    setShowToast(true);
+    setTimeout(() => {
+      setSaveSuccess(false);
+      setShowToast(false);
+    }, 3000);
   };
 
   const formatIDR = (num: number) => {
@@ -275,7 +280,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn pb-8">
+    <div className="space-y-4 animate-fadeIn pb-8 relative">
+      {/* Toast Notification */}
+      {showToast && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-emerald-800 text-white p-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-emerald-700/50 animate-slideDown">
+          <ShieldCheck className="h-5 w-5 text-teal-300 shrink-0" />
+          <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan!</span>
+        </div>
+      )}
+
       {/* HEADER */}
       <div className="flex items-center justify-between">
         <div>
