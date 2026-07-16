@@ -182,6 +182,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setPinLockCode(profile.pinLockCode || "");
   }, [profile]);
 
+  // Reset test connection feedback when config changes
+  useEffect(() => {
+    setTestConnectionResult(null);
+  }, [aiMode, customAiEndpoint, customAiKey, customAiModel]);
+
   // Handle live calculation recommendations for previewing targets
   const tempProfile: UserProfile = {
     name,
@@ -1069,6 +1074,29 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <p>• **Ollama (Lokal)**: Set Base URL ke `http://localhost:11434/v1`, biarkan API Key kosong, set Model ke `llama3` atau `mistral` (pastikan Ollama sudah berjalan dan model telah di-pull).</p>
                   <p>• **LM Studio**: Set Base URL ke `http://localhost:1234/v1`, biarkan API Key kosong, biarkan Model sesuai yang di-load.</p>
                   <p>• **DeepSeek**: Set Base URL ke `https://api.deepseek.com/v1`, masukkan API Key DeepSeek Anda, set Model ke `deepseek-chat`.</p>
+                </div>
+
+                {/* Connection Test Button & Status */}
+                <div className="space-y-2 pt-2 border-t border-slate-150">
+                  <button
+                    type="button"
+                    onClick={handleTestConnection}
+                    disabled={isTestingConnection || !customAiEndpoint.trim()}
+                    className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-55 text-slate-700 font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 text-emerald-800 ${isTestingConnection ? "animate-spin" : ""}`} />
+                    {isTestingConnection ? "Menghubungkan..." : "Tes Koneksi API"}
+                  </button>
+
+                  {testConnectionResult && (
+                    <div className={`p-2.5 rounded-xl text-[10.5px] leading-normal border animate-fadeIn ${
+                      testConnectionResult.success 
+                        ? "bg-emerald-50 border-emerald-100 text-emerald-800 font-semibold" 
+                        : "bg-rose-50 border-rose-100 text-rose-800"
+                    }`}>
+                      {testConnectionResult.message}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
