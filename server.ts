@@ -483,7 +483,12 @@ Teks Input Pengguna: "${text}"
   }
 
   // Otherwise, use standard Gemini API
-  const client = getGeminiClient();
+  let client: GoogleGenAI | null = null;
+  if (customAiKey && customAiKey.trim() !== "") {
+    client = new GoogleGenAI({ apiKey: customAiKey.trim() });
+  } else {
+    client = getGeminiClient();
+  }
 
   if (!client) {
     console.log("Gemini API key is not configured. Using local rule-based parser.");
@@ -611,7 +616,13 @@ ${JSON.stringify(clusters, null, 2)}
   }
 
   // Gemini API
-  const client = getGeminiClient();
+  let client: GoogleGenAI | null = null;
+  if (customAiKey && customAiKey.trim() !== "") {
+    client = new GoogleGenAI({ apiKey: customAiKey.trim() });
+  } else {
+    client = getGeminiClient();
+  }
+
   if (!client) {
     return res.json({ narrative: fallbackEstimateNarrative(clusters) });
   }

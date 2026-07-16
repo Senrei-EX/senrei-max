@@ -954,11 +954,36 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
             {/* CONDITIONAL INFO & FIELDS */}
             {aiMode === "gemini" && (
-              <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1 animate-slideDown">
-                <span className="text-[10px] font-bold text-emerald-800 block">ℹ️ Catatan Mode Gemini Cloud</span>
-                <p className="text-[10px] text-slate-500 leading-normal">
-                  Mode ini aktif secara default dan mengirim teks transaksi ke server Gemini untuk diuraikan secara cerdas. Cocok untuk penggunaan standar tanpa instalasi lokal tambahan.
-                </p>
+              <div className="space-y-3 pt-2 border-t border-slate-200 animate-slideDown">
+                <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
+                  <span className="text-[10px] font-bold text-emerald-800 block">ℹ️ Catatan Mode Gemini Cloud</span>
+                  <p className="text-[10px] text-slate-500 leading-normal">
+                    Menggunakan model `gemini-3.5-flash` untuk mengurai transaksi. Secara default menggunakan API Key dari server utama. Namun, Anda juga dapat menggunakan API Key pribadi Anda untuk menghindari batas kuota!
+                  </p>
+                </div>
+                {/* Custom Gemini API Key */}
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">API Key Gemini Pribadi (Opsional)</label>
+                  <div className="relative">
+                    <input
+                      type={showAiKey ? "text" : "password"}
+                      placeholder="Masukkan API Key Gemini Anda (AIzaSy...)"
+                      value={customAiKey}
+                      onChange={(e) => setCustomAiKey(e.target.value)}
+                      className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAiKey(!showAiKey)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <p className="text-[9px] text-slate-450">
+                    Dapatkan kunci API gratis di <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline font-bold">Google AI Studio</a>. Kunci disimpan aman secara lokal di perangkat Anda.
+                  </p>
+                </div>
               </div>
             )}
 
