@@ -105,7 +105,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
   const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
   const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
-  const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "gemini");
+  const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
   const [showAiKey, setShowAiKey] = useState(false);
 
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
@@ -158,7 +158,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomAiEndpoint(profile.customAiEndpoint || "");
     setCustomAiKey(profile.customAiKey || "");
     setCustomAiModel(profile.customAiModel || "");
-    setAiMode(profile.aiMode || "gemini");
+    setAiMode(profile.aiMode || "local");
     setCycleStartDay(profile.cycleStartDay || 1);
     setBillingCycles(profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
@@ -918,6 +918,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     desc: "Pencatatan cerdas instan langsung di browser HP menggunakan aturan pola (RegEx). Aman & privat."
                   },
                   {
+                    id: "gemini",
+                    title: "🤖 Google Gemini API (Pribadi)",
+                    desc: "Gunakan model Gemini 3.5-Flash resmi dengan memasukkan API Key Anda sendiri dari Google AI Studio."
+                  },
+                  {
                     id: "custom",
                     title: "🔌 Custom AI Endpoint (Mandiri)",
                     desc: "Hubungkan ke server API OpenAI-compatible Anda (Ollama, LM Studio, DeepSeek, dll)."
@@ -947,7 +952,39 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               </div>
             </div>
 
-            {/* CONDITIONAL INFO & FIELDS */}
+            {aiMode === "gemini" && (
+              <div className="space-y-3 pt-2 border-t border-slate-200 animate-slideDown">
+                <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
+                  <span className="text-[10px] font-bold text-emerald-800 block">ℹ️ Petunjuk Kunci API Gemini</span>
+                  <p className="text-[10px] text-slate-550 leading-normal">
+                    Mode ini mengirim teks transaksi ke Google Gemini menggunakan Kunci API pribadi Anda. Kunci ini akan disimpan aman di browser lokal Anda.
+                  </p>
+                </div>
+                {/* Custom Gemini API Key */}
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">API Key Gemini Pribadi</label>
+                  <div className="relative">
+                    <input
+                      type={showAiKey ? "text" : "password"}
+                      placeholder="Masukkan Kunci API Gemini Anda (AIzaSy...)"
+                      value={customAiKey}
+                      onChange={(e) => setCustomAiKey(e.target.value)}
+                      className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAiKey(!showAiKey)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <p className="text-[9px] text-slate-450">
+                    Dapatkan kunci API gratis di <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-850 underline font-bold">Google AI Studio</a>.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {aiMode === "local" && (
               <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl space-y-1 animate-slideDown">
