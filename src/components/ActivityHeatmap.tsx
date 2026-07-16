@@ -5,11 +5,20 @@ import { Calendar, Wallet, ShoppingBag, PiggyBank } from "lucide-react";
 interface ActivityHeatmapProps {
   transactions: Transaction[];
   onSelectDayTransactions?: (txs: Transaction[], dateStr: string) => void;
+  onAddTransactionAtTimestamp?: (timestamp: number) => void;
+  onEditTransaction?: (tx: Transaction) => void;
+  onDeleteTransaction?: (txId: number) => void;
 }
 
-export default function ActivityHeatmap({ transactions }: ActivityHeatmapProps) {
+export default function ActivityHeatmap({ 
+  transactions,
+  onAddTransactionAtTimestamp,
+  onEditTransaction,
+  onDeleteTransaction
+}: ActivityHeatmapProps) {
   const [selectedDayInfo, setSelectedDayInfo] = useState<{
     dateStr: string;
+    dayNum: number;
     txs: Transaction[];
   } | null>(null);
 
@@ -67,6 +76,7 @@ export default function ActivityHeatmap({ transactions }: ActivityHeatmapProps) 
     const dateString = `${dayNum} ${monthNames[month]} ${year}`;
     setSelectedDayInfo({
       dateStr: dateString,
+      dayNum,
       txs,
     });
   };
@@ -155,26 +165,41 @@ export default function ActivityHeatmap({ transactions }: ActivityHeatmapProps) 
             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-emerald-800" /> Detail: {selectedDayInfo.dateStr}
             </span>
-            <button
-              onClick={() => setSelectedDayInfo(null)}
-              className="text-[10px] text-slate-400 hover:text-slate-655 underline"
-            >
-              Tutup
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetTimestamp = new Date(year, month, selectedDayInfo.dayNum, 12, 0, 0).getTime();
+                  onAddTransactionAtTimestamp?.(targetTimestamp);
+                }}
+                className="text-[9px] bg-emerald-800 text-white px-2 py-1 rounded-lg font-bold hover:bg-emerald-900 transition-all cursor-pointer flex items-center gap-0.5"
+              >
+                <span>➕ Tambah di Hari Ini</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedDayInfo(null)}
+                className="text-[10px] text-slate-400 hover:text-slate-655 underline cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
 
           {selectedDayInfo.txs.length === 0 ? (
-            <p className="text-xs text-slate-500 italic text-center py-2">
-              Tidak ada riwayat transaksi pada tanggal ini.
-            </p>
+            <div className="py-4 text-center space-y-2">
+              <p className="text-xs text-slate-550 italic">
+                Tidak ada riwayat transaksi pada tanggal ini.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
               {selectedDayInfo.txs.map((tx) => (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-150"
+                  className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-150 gap-2"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className={`p-1.5 rounded-lg shrink-0 border ${
                       tx.category === TransactionCategory.Kebutuhan
                         ? "bg-amber-50 text-amber-805 border-amber-100"
@@ -197,11 +222,41 @@ export default function ActivityHeatmap({ transactions }: ActivityHeatmapProps) 
                       </p>
                     </div>
                   </div>
-                  <span className={`text-xs font-mono font-bold shrink-0 ${
-                    tx.category === TransactionCategory.Tabungan ? "text-emerald-700" : "text-rose-600"
-                  }`}>
-                    {tx.category === TransactionCategory.Tabungan ? "+" : "-"} {formatIDR(tx.amount)}
-                  </span>
+                  
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className={`text-xs font-mono font-bold shrink-0 ${
+                      tx.category === TransactionCategory.Tabungan ? "text-emerald-700" : "text-rose-600"
+                    }`}>
+                      {tx.category === TransactionCategory.Tabungan ? "+" : "-"} {formatIDR(tx.amount)}
+                    </span>
+                    
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onEditTransaction?.(tx)}
+                        className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+                        title="Edit Transaksi"
+                      >
+                        <span className="text-[10px] block">✏️</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Hapus transaksi "${tx.description}"?`)) {
+                            onDeleteTransaction?.(tx.id!);
+                            setSelectedDayInfo({
+                              ...selectedDayInfo,
+                              txs: selectedDayInfo.txs.filter(x => x.id !== tx.id)
+                            });
+                          }
+                        }}
+                        className="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 transition-colors cursor-pointer"
+                        title="Hapus Transaksi"
+                      >
+                        <span className="text-[10px] block">🗑️</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>

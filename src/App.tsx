@@ -63,6 +63,9 @@ export default function App() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security">("profil");
   
+  const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  
   // Install PWA Prompt State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallBtn, setShowInstallBtn] = useState(false);
@@ -197,6 +200,7 @@ export default function App() {
   };
 
   const handleAddTransaction = async (txData: {
+    id?: number;
     amount: number;
     category: TransactionCategory;
     description: string;
@@ -213,40 +217,56 @@ export default function App() {
     source?: "manual" | "ai_parsed";
     rawInput?: string;
     aiDetails?: any;
+    timestamp?: number;
   }) => {
     const tenor = txData.tenor || 1;
     const isInstallment = txData.isInstallment;
+    const finalTimestamp = txData.timestamp || Date.now();
 
-    if (isInstallment && tenor > 1) {
-      const monthlyAmount = Math.round(txData.amount / tenor);
-      const baseDate = new Date();
-      for (let i = 0; i < tenor; i++) {
-        const t = new Date(baseDate.getTime());
-        t.setMonth(baseDate.getMonth() + i);
+    if (txData.id !== undefined) {
+      // Edit Mode
+      const updatedTx = {
+        ...txData,
+        id: txData.id,
+        timestamp: finalTimestamp,
+        source: txData.source || "manual",
+      } as Transaction;
+      await db.transactions.put(updatedTx);
+    } else {
+      // Add Mode
+      if (isInstallment && tenor > 1) {
+        const monthlyAmount = Math.round(txData.amount / tenor);
+        const baseDate = new Date(finalTimestamp);
+        for (let i = 0; i < tenor; i++) {
+          const t = new Date(baseDate.getTime());
+          t.setMonth(baseDate.getMonth() + i);
+          const newTx: Transaction = {
+            ...txData,
+            amount: monthlyAmount,
+            description: `${txData.description} (Bulan ${i + 1}/${tenor})`,
+            timestamp: t.getTime(),
+            source: txData.source || "manual",
+            isInstallment: true,
+            tenor,
+            installmentIndex: i + 1,
+          };
+          await db.transactions.add(newTx);
+        }
+      } else {
         const newTx: Transaction = {
           ...txData,
-          amount: monthlyAmount,
-          description: `${txData.description} (Bulan ${i + 1}/${tenor})`,
-          timestamp: t.getTime(),
+          timestamp: finalTimestamp,
           source: txData.source || "manual",
-          isInstallment: true,
-          tenor,
-          installmentIndex: i + 1,
         };
         await db.transactions.add(newTx);
       }
-    } else {
-      const newTx: Transaction = {
-        ...txData,
-        timestamp: Date.now(),
-        source: txData.source || "manual",
-      };
-      await db.transactions.add(newTx);
     }
     
     await syncStagesProgress();
     setShowAddManual(false);
     setShowAddModal(false);
+    setEditingTransaction(null);
+    setSelectedTimestampForAdd(null);
   };
 
   const handleDeleteTransaction = async (id: number) => {
@@ -899,7 +919,22 @@ export default function App() {
 
             {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
             <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
-              <ActivityHeatmap transactions={transactions || []} />
+              <ActivityHeatmap 
+                transactions={transactions || []} 
+                onAddTransactionAtTimestamp={(ts) => {
+                  setSelectedTimestampForAdd(ts);
+                  setEditingTransaction(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onEditTransaction={(tx) => {
+                  setEditingTransaction(tx);
+                  setSelectedTimestampForAdd(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
             </div>
 
             {/* RECENT HISTORIC TRANSACTION LIST */}
@@ -998,7 +1033,11 @@ export default function App() {
               </div>
 
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  setEditingTransaction(null);
+                  setSelectedTimestampForAdd(null);
+                }}
                 className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 border border-slate-200 transition-colors cursor-pointer text-[10px] font-bold"
               >
                 Tutup
@@ -1017,6 +1056,8 @@ export default function App() {
                   stages={stages} 
                   goals={goals}
                   activeStageId={activeStage?.id || "dana_darurat"} 
+                  initialData={editingTransaction}
+                  initialTimestamp={selectedTimestampForAdd}
                   onSubmit={handleAddTransaction} 
                 />
               )}

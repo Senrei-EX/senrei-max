@@ -22,7 +22,10 @@ interface TransactionFormProps {
   stages: Stage[];
   goals?: Goal[];
   activeStageId: string;
+  initialData?: any;
+  initialTimestamp?: number | null;
   onSubmit: (transaction: {
+    id?: number;
     amount: number;
     category: TransactionCategory;
     subCategory?: "cash" | "investasi";
@@ -37,6 +40,7 @@ interface TransactionFormProps {
     installmentIndex?: number;
     isCcPayment?: boolean;
     paidCardId?: string;
+    timestamp?: number;
     aiDetails?: {
       activity?: string;
       item?: string;
@@ -103,7 +107,14 @@ const ALL_FUNDING_SOURCES = [
   { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
 ];
 
-export default function TransactionForm({ stages, goals = [], activeStageId, onSubmit }: TransactionFormProps) {
+export default function TransactionForm({ 
+  stages, 
+  goals = [], 
+  activeStageId, 
+  initialData = null, 
+  initialTimestamp = null, 
+  onSubmit 
+}: TransactionFormProps) {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
   const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
@@ -128,8 +139,52 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
   const [tenor, setTenor] = useState<number>(12);
   const [isCcPayment, setIsCcPayment] = useState(false);
   const [paidCardId, setPaidCardId] = useState<string>("SPayLater");
+  const [transactionDate, setTransactionDate] = useState("");
 
   const [isPersonalizing, setIsPersonalizing] = useState(false);
+
+  const formatDateForInput = (timestamp: number) => {
+    const d = new Date(timestamp);
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${year}-${month}-${day}`;
+  };
+
+  useEffect(() => {
+    if (initialData) {
+      setDescription(initialData.description);
+      setAmount(initialData.amount);
+      setCategory(initialData.category);
+      setIsFixedExpense(initialData.isFixedExpense || false);
+      setPaymentMethodDetail(initialData.aiDetails?.paymentMethodDetail || "QRIS");
+      setFundingSource(initialData.aiDetails?.fundingSource || "BCA");
+      setMerchantChannel(initialData.aiDetails?.merchantChannel || "Offline Store");
+      setMerchant(initialData.aiDetails?.merchant || "");
+      setMerchantCategory(initialData.aiDetails?.merchantCategory || "Umum");
+      setAllocationLink(
+        initialData.stageLink 
+          ? `stage:${initialData.stageLink}` 
+          : initialData.goalLink 
+          ? `goal:${initialData.goalLink}` 
+          : `stage:${activeStageId}`
+      );
+      setSubCategory(initialData.subCategory || "cash");
+      setInvestmentType(initialData.investmentType || "reksadana");
+      setIsInstallment(initialData.isInstallment || false);
+      setTenor(initialData.tenor || 12);
+      setIsCcPayment(initialData.isCcPayment || false);
+      setPaidCardId(initialData.paidCardId || "SPayLater");
+      setTransactionDate(formatDateForInput(initialData.timestamp));
+    } else {
+      setDescription("");
+      setAmount("");
+      setCategory(TransactionCategory.Kebutuhan);
+      setIsFixedExpense(false);
+      const ts = initialTimestamp || new Date().getTime();
+      setTransactionDate(formatDateForInput(ts));
+    }
+  }, [initialData, initialTimestamp]);
 
   // Sync default primary paymentMethod and fundingSource depending on category
   const [showAdvanced, setShowAdvanced] = useState(true);
@@ -256,7 +311,18 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
     const finalDescription = isCcPayment ? `Bayar Tagihan ${paidCardId}` : description.trim();
     const finalCategory = isCcPayment ? TransactionCategory.Kebutuhan : category;
 
+    const selectedDate = new Date(transactionDate);
+    const now = new Date();
+    if (initialData) {
+      const origDate = new Date(initialData.timestamp);
+      selectedDate.setHours(origDate.getHours(), origDate.getMinutes(), origDate.getSeconds(), origDate.getMilliseconds());
+    } else {
+      selectedDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    }
+
     onSubmit({
+      id: initialData?.id,
+      timestamp: selectedDate.getTime(),
       description: finalDescription,
       amount: Number(amount),
       category: finalCategory,
@@ -359,6 +425,17 @@ export default function TransactionForm({ stages, goals = [], activeStageId, onS
 
         {/* Basic Information section */}
         <div className="grid grid-cols-2 gap-3.5">
+          <div className="space-y-1 col-span-2">
+            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Tanggal Transaksi</label>
+            <input
+              type="date"
+              required
+              value={transactionDate}
+              onChange={(e) => setTransactionDate(e.target.value)}
+              className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
+            />
+          </div>
+
           {isCcPayment ? (
             <div className="col-span-2 space-y-1">
               <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Pilih CC / PayLater Yang Dilunasi</label>
