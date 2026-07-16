@@ -154,7 +154,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       preferredPaymentMethods,
       preferredFundingSources,
       avatarUrl,
-      aiMode: "gemini",
+      aiMode: "local",
     };
 
     onComplete(finalProfile);
