@@ -277,6 +277,56 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }, 3000);
   };
 
+  const handleTestConnection = async () => {
+    setIsTestingConnection(true);
+    setTestConnectionResult(null);
+
+    try {
+      const response = await fetch("/api/parse-transaction", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: "tes 10rb",
+          customAiEndpoint: aiMode === "custom" ? customAiEndpoint.trim() : undefined,
+          customAiKey: customAiKey.trim(),
+          customAiModel: aiMode === "custom" ? customAiModel.trim() : undefined,
+          aiMode: aiMode,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned status code ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data && data.amount === 10000 && !data.isFallback) {
+        setTestConnectionResult({
+          success: true,
+          message: `Koneksi Berhasil! Model "${data.aiDetails?.merchantCategory ? 'Gemini/Custom' : 'AI'}" merespon dengan benar.`,
+        });
+      } else if (data && data.isFallback) {
+        setTestConnectionResult({
+          success: false,
+          message: "Koneksi Gagal: Kunci API salah atau tidak merespon (sistem beralih ke local fallback).",
+        });
+      } else {
+        setTestConnectionResult({
+          success: false,
+          message: "Koneksi Gagal: Format data respon AI tidak sesuai spesifikasi.",
+        });
+      }
+    } catch (err: any) {
+      setTestConnectionResult({
+        success: false,
+        message: `Koneksi Gagal: ${err.message || "Kesalahan jaringan."}`,
+      });
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
