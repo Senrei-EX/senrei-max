@@ -22,7 +22,9 @@ import {
   computeDailySpendingSummary, 
   getDueDate,
   getStatusStyle,
-  getDailyStatus
+  getDailyStatus,
+  isSameCycle,
+  getCycleStartDate
 } from "./lib/dailyBudget";
 
 import { 
@@ -452,6 +454,39 @@ export default function App() {
   const cycleDay = cycleInfo.cycleDay;
   const totalDaysInMonth = cycleInfo.totalDays;
 
+  // Partial First Cycle logic detection
+  let isFirstCyclePartial = false;
+  let isFirstCyclePartialSkipped = false;
+  let onboardingRemainingCash: number | null = null;
+  let onboardingCycleDay = 1;
+  let trackedDay = cycleDay;
+  let trackedLength = totalDaysInMonth;
+
+  if (profile && profile.onboardedAt) {
+    const onboardedDate = new Date(profile.onboardedAt);
+    if (isSameCycle(today, onboardedDate, startDay)) {
+      const onboardedCycleInfo = getCycleInfo(onboardedDate, startDay);
+      if (onboardedCycleInfo.cycleDay > 1) {
+        if (profile.onboarding_remaining_cash !== undefined && profile.onboarding_remaining_cash !== null) {
+          isFirstCyclePartial = true;
+          onboardingRemainingCash = profile.onboarding_remaining_cash;
+          onboardingCycleDay = onboardedCycleInfo.cycleDay;
+          
+          // tracked_day (hari sejak onboarding, mulai dari 1)
+          const diffTime = today.getTime() - onboardedDate.getTime();
+          const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+          trackedDay = Math.max(1, diffDays + 1);
+          
+          // tracked_length = effective_length = cycle_length - cycle_day + 1
+          trackedLength = totalDaysInMonth - onboardingCycleDay + 1;
+          trackedDay = Math.min(trackedDay, trackedLength);
+        } else {
+          isFirstCyclePartialSkipped = true;
+        }
+      }
+    }
+  }
+
   const year = today.getFullYear();
   const month = today.getMonth();
   const day = today.getDate();
@@ -470,10 +505,10 @@ export default function App() {
   let spentKeinginan = 0;
   let savedTabungan = 0;
 
-  const fixedExpenses = (profile.fixedRentAmount || 0) + 
-                        (profile.fixedElectricityAmount || 0) + 
-                        (profile.fixedLaundryAmount || 0) + 
-                        (profile.fixedOthersAmount || 0);
+  const fixedExpenses = (profile?.fixedRentAmount || 0) + 
+                        (profile?.fixedElectricityAmount || 0) + 
+                        (profile?.fixedLaundryAmount || 0) + 
+                        (profile?.fixedOthersAmount || 0);
 
   const CC_PAYLATER_IDS = [
     "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
@@ -483,7 +518,9 @@ export default function App() {
 
   (transactions || []).forEach((tx) => {
     // Only query transactions in the active cycle up to now
-    if (tx.timestamp >= cycleStartTime && tx.timestamp <= today.getTime()) {
+    // If it's a partial first cycle, only count transactions since onboarding completed
+    const cycleStartConstraint = isFirstCyclePartial ? (profile?.onboardedAt || cycleStartTime) : cycleStartTime;
+    if (tx.timestamp >= cycleStartConstraint && tx.timestamp <= today.getTime()) {
       const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
       const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
                              tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
@@ -502,9 +539,17 @@ export default function App() {
     }
   });
 
-  const allocatedKebutuhan = Math.max(0, Math.round(profile.incomeMonthly * 0.5) - fixedExpenses);
-  const allocatedKeinginan = Math.round(profile.incomeMonthly * 0.3);
-  const allocatedTabungan = Math.round(profile.incomeMonthly * 0.2);
+  const allocatedKebutuhan = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? Math.round(onboardingRemainingCash * 0.625)
+    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * 0.5) - fixedExpenses);
+
+  const allocatedKeinginan = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? Math.round(onboardingRemainingCash * 0.375)
+    : Math.round((profile?.incomeMonthly || 0) * 0.3);
+
+  const allocatedTabungan = isFirstCyclePartial
+    ? 0
+    : Math.round((profile?.incomeMonthly || 0) * 0.2);
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
@@ -725,7 +770,10 @@ export default function App() {
                 transactions || [],
                 today,
                 fixedExpenses,
-                profile.monthlySavingsContribution
+                profile.monthlySavingsContribution,
+                onboardingRemainingCash,
+                onboardingCycleDay,
+                isFirstCyclePartial
               );
 
               const spentToday = summary.spentToday;
@@ -747,6 +795,14 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 font-mono">⚡ Sekilas Hari Ini</span>
                   </div>
+
+                  {/* Warning badge if partial cycle skipped */}
+                  {isFirstCyclePartialSkipped && (
+                    <div className="p-2 bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span>Estimasi dari gaji penuh, mungkin lebih longgar dari sisa aktual kamu.</span>
+                    </div>
+                  )}
 
                   {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
                   <div className="flex items-end justify-between gap-4">
@@ -875,12 +931,52 @@ export default function App() {
             <div className="animate-fadeIn" style={{ animationDelay: "150ms" }}>
               <PaceBar 
                 categories={categoriesData} 
-                cycleDay={cycleDay} 
-                cycleLength={totalDaysInMonth}
+                cycleDay={isFirstCyclePartial ? trackedDay : cycleDay} 
+                cycleLength={isFirstCyclePartial ? trackedLength : totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
               />
             </div>
+
+            {/* standalone Trigger #4 high debt ratio alert card */}
+            {(() => {
+              const CC_PAYLATER_IDS = [
+                "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
+                "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
+                "Traveloka PayLater", "OVO PayLater"
+              ];
+              let ccOutstanding = 0;
+              (transactions || []).forEach(tx => {
+                if (tx.timestamp <= today.getTime()) {
+                  const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+                  const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
+                                         tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
+                                         tx.aiDetails?.paymentMethodDetail === "PayLater" ||
+                                         isCardFunding;
+                  if (isCcOrPaylater && !tx.isCcPayment) {
+                    ccOutstanding += tx.amount;
+                  }
+                }
+              });
+
+              const totalDebt = (profile.existing_debt_balance || 0) + ccOutstanding;
+              const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
+              if (debtRatio > 0.3) {
+                const percentage = Math.round(debtRatio * 100);
+                return (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-250 flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
+                    <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="text-xs font-bold text-rose-800 uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Total kewajiban utang & cicilan aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap batasi penggunaan BNPL dan stop utang baru!
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
             {/* 4.5. CC & PAYLATER OUTSTANDING DEBTS CARD */}
             {(() => {
@@ -945,6 +1041,26 @@ export default function App() {
                       <p className="text-[9px] text-slate-450 mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
                     </div>
                   </div>
+
+                  {(() => {
+                    const totalDebt = (profile.existing_debt_balance || 0) + cardDebts.reduce((sum, c) => sum + c.outstanding, 0);
+                    const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
+                    if (debtRatio > 0.3) {
+                      const percentage = Math.round(debtRatio * 100);
+                      return (
+                        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 animate-fadeIn">
+                          <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                          <div className="space-y-0.5">
+                            <span className="text-[9px] font-bold text-rose-700 uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                            <p className="text-[10px] text-slate-700 leading-normal">
+                              Total utang aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap segera rem belanja non-esensial!
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
 
                   {cardDebts.length === 0 ? (
                     <div className="py-2 text-center text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center gap-1.5">
@@ -1029,7 +1145,7 @@ export default function App() {
           </>
         ) : activeTab === "analisis" ? (
           <div className="animate-fadeIn">
-            <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} />
+            <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} profile={profile} />
           </div>
         ) : activeTab === "report" ? (
           <div className="animate-fadeIn">

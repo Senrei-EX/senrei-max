@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { Transaction, TransactionCategory, PaymentMethod } from "../types";
+import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
+import { getCycleInfo } from "../lib/dailyBudget";
 import { 
   TrendingUp, 
   Wallet, 
@@ -41,6 +42,7 @@ import {
 interface AnalyticsTabProps {
   transactions: Transaction[];
   monthlyIncome: number;
+  profile?: UserProfile;
 }
 
 type MainTab = "ringkasan" | "pengeluaran" | "anggaran" | "rencana";
@@ -48,7 +50,7 @@ type SiklusSubTab = "pacing" | "proyeksi";
 type PerencanaanSubTab = "darurat" | "tagihan" | "target" | "cashflow" | "riwayat";
 type RiwayatSubTab = "perbandingan" | "bulanan" | "tahunan" | "export";
 
-export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsTabProps) {
+export default function AnalyticsTab({ transactions, monthlyIncome, profile }: AnalyticsTabProps) {
   // Main and sub tab states
   const [activeMainTab, setActiveMainTab] = useState<MainTab>("ringkasan");
   const [trenFilter, setTrenFilter] = useState<"harian" | "mingguan" | "siklus">("harian");
@@ -94,6 +96,28 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
   // DATA COMPUTATIONS & DERIVATIONS
   // -------------------------------------------------------------
   const realToday = useMemo(() => new Date(), []);
+
+  const outstandingDebt = useMemo(() => {
+    let debt = 0;
+    const CC_PAYLATER_IDS = [
+      "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
+      "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
+      "Traveloka PayLater", "OVO PayLater"
+    ];
+    transactions.forEach(tx => {
+      const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+      const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
+                             tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
+                             tx.aiDetails?.paymentMethodDetail === "PayLater" ||
+                             isCardFunding;
+      if (isCcOrPaylater && !tx.isCcPayment) {
+        // Find total purchases minus total payments
+        // For simplicity inside Analytics Tab, we can approximate CC liabilities by summing up unpaid transactions of this category
+        debt += tx.amount;
+      }
+    });
+    return debt;
+  }, [transactions]);
 
   const isCurrentMonth = useMemo(() => {
     return selectedMonth.getFullYear() === realToday.getFullYear() && 
@@ -621,12 +645,29 @@ export default function AnalyticsTab({ transactions, monthlyIncome }: AnalyticsT
           </div>
 
           {/* Insight Card */}
-          <div className="p-3 bg-emerald-950/15 border border-emerald-500/20 rounded-2xl">
-            <span className="text-[9px] text-emerald-705 font-bold uppercase tracking-wider block mb-0.5">Insight</span>
-            <p className="text-xs text-slate-700 font-serif leading-relaxed">
-              Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
-            </p>
-          </div>
+          {(() => {
+            const totalDebt = (profile?.existing_debt_balance || 0) + outstandingDebt;
+            const debtRatio = monthlyIncome > 0 ? totalDebt / monthlyIncome : 0;
+            if (debtRatio > 0.3) {
+              const percentage = Math.round(debtRatio * 100);
+              return (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl animate-fadeIn">
+                  <span className="text-[9px] text-rose-700 font-bold uppercase tracking-wider block mb-0.5">⚠️ Alert Insight (Trigger #4)</span>
+                  <p className="text-xs text-rose-800 font-medium leading-relaxed">
+                    Total kewajiban utang/cicilan aktif Anda (<strong>{formatIDR(totalDebt)}</strong>) telah mencapai <strong>{percentage}%</strong> dari penghasilan bulanan. Batas aman cicilan bulanan adalah maksimal 30%. Harap kurangi belanja non-esensial dan hindari penambahan cicilan baru!
+                  </p>
+                </div>
+              );
+            }
+            return (
+              <div className="p-3 bg-emerald-950/15 border border-emerald-500/20 rounded-2xl">
+                <span className="text-[9px] text-emerald-705 font-bold uppercase tracking-wider block mb-0.5">Insight</span>
+                <p className="text-xs text-slate-700 font-serif leading-relaxed">
+                  Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
+                </p>
+              </div>
+            );
+          })()}
 
           {/* Pengeluaran berdasarkan Kategori */}
           {/* Detailed Breakdown: Pokok & Jajan */}

@@ -59,6 +59,16 @@ export interface UserProfile {
   pinLockCode?: string;               // Kode PIN (string 4-6 digit)
   customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources
   recalculatedEmergencyNotification?: { oldTarget: number; newTarget: number; cyclesCount: number };
+  // Initial stage currents (savings they already have)
+  customEmergencyCurrent?: number;
+  customHousingCurrent?: number;
+  customChildCurrent?: number;
+  customRetirementCurrent?: number;
+  // Active aggregate debt balance
+  existing_debt_balance?: number;
+  // Remaining cash on hand for partial first cycle gajian
+  onboarding_remaining_cash?: number | null;
+  onboardedAt?: number; // Timestamp of onboarding completion
 }
 
 export interface Transaction {

@@ -38,6 +38,36 @@ export function getCycleInfo(today: Date, cycleStartDay: number = 1): CycleInfo 
 }
 
 /**
+ * Menghitung tanggal mulai siklus berjalan untuk suatu tanggal.
+ */
+export function getCycleStartDate(date: Date, cycleStartDay: number = 1): Date {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
+
+  let cycleStartMonth = day >= cycleStartDay ? month : month - 1;
+  let cycleStartYear = year;
+  if (cycleStartMonth < 0) {
+    cycleStartMonth = 11;
+    cycleStartYear--;
+  }
+
+  const clampedStartDay = Math.min(cycleStartDay, new Date(cycleStartYear, cycleStartMonth + 1, 0).getDate());
+  const start = new Date(cycleStartYear, cycleStartMonth, clampedStartDay);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+
+/**
+ * Memeriksa apakah dua tanggal berada di dalam siklus yang sama.
+ */
+export function isSameCycle(dateA: Date, dateB: Date, cycleStartDay: number = 1): boolean {
+  const startA = getCycleStartDate(dateA, cycleStartDay);
+  const startB = getCycleStartDate(dateB, cycleStartDay);
+  return startA.getTime() === startB.getTime();
+}
+
+/**
  * Menghitung batas harian berdasarkan profil user.
  * Fixed monthly costs dipotong dari alokasi Kebutuhan (50%).
  */
@@ -45,8 +75,17 @@ export function calculateDailyBudget(
   incomeMonthly: number,
   totalDays: number,
   fixedMonthlyCosts: number = 0, // Ignored
-  monthlySavingsContribution?: number
+  monthlySavingsContribution?: number,
+  onboardingRemainingCash?: number | null,
+  onboardingCycleDay?: number,
+  isFirstCyclePartial?: boolean
 ): number {
+  if (isFirstCyclePartial && onboardingRemainingCash !== undefined && onboardingRemainingCash !== null && onboardingCycleDay !== undefined) {
+    const effectiveLength = totalDays - onboardingCycleDay + 1;
+    if (effectiveLength <= 0) return 0;
+    return Math.round(onboardingRemainingCash / effectiveLength);
+  }
+
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
   
   // Default to 10% of income if not explicitly set
@@ -83,7 +122,10 @@ export function computeDailySpendingSummary(
   transactions: Transaction[],
   today: Date = new Date(),
   fixedMonthlyCosts: number = 0, // Ignored
-  monthlySavingsContribution?: number
+  monthlySavingsContribution?: number,
+  onboardingRemainingCash?: number | null,
+  onboardingCycleDay?: number,
+  isFirstCyclePartial?: boolean
 ): DailyBudgetResult & { breakdown: CategoryBreakdown } {
   const startOfToday = new Date(today);
   startOfToday.setHours(0, 0, 0, 0);
@@ -126,7 +168,15 @@ export function computeDailySpendingSummary(
 
   const paceToday = spentKebutuhanToday + spentKeinginanToday;
   const spentToday = spentKebutuhanToday + spentKeinginanToday + spentTetapToday;
-  const dailyMax = calculateDailyBudget(incomeMonthly, totalDays, 0, monthlySavingsContribution);
+  const dailyMax = calculateDailyBudget(
+    incomeMonthly,
+    totalDays,
+    0,
+    monthlySavingsContribution,
+    onboardingRemainingCash,
+    onboardingCycleDay,
+    isFirstCyclePartial
+  );
 
   let status: "AMAN" | "PERLU DIREM" | "KELEBIHAN" = "AMAN";
   if (paceToday > dailyMax) {

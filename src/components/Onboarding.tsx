@@ -44,6 +44,18 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const [customCityName, setCustomCityName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
 
+  // States for initial savings currents (Step 6)
+  const [emergencyCurrent, setEmergencyCurrent] = useState<number>(0);
+  const [housingCurrent, setHousingCurrent] = useState<number>(0);
+  const [childCurrent, setChildCurrent] = useState<number>(0);
+  const [retirementCurrent, setRetirementCurrent] = useState<number>(0);
+
+  // State for active aggregate debt balance (Step 7)
+  const [existingDebtBalance, setExistingDebtBalance] = useState<number>(0);
+
+  // State for onboarding remaining cash (Step 4.5)
+  const [onboardingRemainingCash, setOnboardingRemainingCash] = useState<number | null>(null);
+
   // Auto-sync savings target when income changes during onboarding
   React.useEffect(() => {
     setMonthlySavingsContribution(Math.round(incomeMonthly * 0.1));
@@ -72,11 +84,33 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const defaultTargets = calculateStageTargets(tempProfile);
 
   const handleNextStep = () => {
-    setStep(step + 1);
+    if (step === 4) {
+      const cycleInfo = getCycleInfo(new Date(), cycleStartDay);
+      if (cycleInfo.cycleDay > 1) {
+        setStep(4.5);
+      } else {
+        setStep(5);
+      }
+    } else if (step === 4.5) {
+      setStep(5);
+    } else {
+      setStep(step + 1);
+    }
   };
 
   const handlePrevStep = () => {
-    if (step > 1) setStep(step - 1);
+    if (step === 5) {
+      const cycleInfo = getCycleInfo(new Date(), cycleStartDay);
+      if (cycleInfo.cycleDay > 1) {
+        setStep(4.5);
+      } else {
+        setStep(4);
+      }
+    } else if (step === 4.5) {
+      setStep(4);
+    } else if (step > 1) {
+      setStep(step - 1);
+    }
   };
 
   const handleFinish = () => {
@@ -100,6 +134,16 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       customHousingTarget: isHousingManual ? customHousing : undefined,
       customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
       customRetirementTarget: isRetirementManual ? customRetirement : undefined,
+      // Initial Stage currents
+      customEmergencyCurrent: emergencyCurrent || undefined,
+      customHousingCurrent: housingCurrent || undefined,
+      customChildCurrent: childCurrent || undefined,
+      customRetirementCurrent: retirementCurrent || undefined,
+      // Active debt balance
+      existing_debt_balance: existingDebtBalance || 0,
+      // Remaining cash for partial cycle
+      onboarding_remaining_cash: onboardingRemainingCash,
+      onboardedAt: Date.now(),
       isOnboarded: true,
       cycleStartDay,
       monthlySavingsContribution,
@@ -146,9 +190,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {/* Visual Step Progress Indicator */}
       <div className="w-full max-w-md mb-6 bg-white border border-slate-200 p-3.5 rounded-2xl flex items-center justify-between text-xs text-slate-500 font-sans shadow-sm">
-        <span className="font-semibold text-emerald-800">Langkah {step} dari 8</span>
+        <span className="font-semibold text-emerald-800">
+          Langkah {step === 4.5 ? "4 (Penyesuaian)" : step > 4.5 ? Math.floor(step) : step} dari 8
+        </span>
         <div className="w-36 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-          <div className="h-full bg-emerald-800 rounded-full transition-all duration-300" style={{ width: `${(step / 8) * 100}%` }} />
+          <div className="h-full bg-emerald-800 rounded-full transition-all duration-300" style={{ width: `${((step === 4.5 ? 4.5 : step > 4.5 ? Math.floor(step) : step) / 8) * 100}%` }} />
         </div>
       </div>
 
@@ -429,6 +475,62 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         </div>
       )}
 
+      {step === 4.5 && (() => {
+        const cycleInfo = getCycleInfo(new Date(), cycleStartDay);
+        return (
+          /* STEP 4.5: Penyesuaian Siklus Pertama (Conditional Sisipan) */
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+            <div>
+              <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Clock className="h-5 w-5 text-emerald-800" /> Siklus Pertama Berjalan
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Kamu mulai di hari ke-<strong>{cycleInfo.cycleDay}</strong> dari {cycleInfo.totalDays} hari siklus gajian ini.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 bg-amber-50/20 border border-amber-100 rounded-2xl space-y-2">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  Biar perhitungan lebih akurat, kira-kira berapa sisa uang kamu sekarang? (opsional)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
+                  <input
+                    type="number"
+                    value={onboardingRemainingCash === null ? "" : onboardingRemainingCash}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setOnboardingRemainingCash(val === "" ? null : Math.max(0, parseInt(val, 10) || 0));
+                    }}
+                    className="w-full text-sm font-mono rounded-2xl bg-white border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
+                    placeholder="Masukkan sisa uang Anda"
+                  />
+                </div>
+                <p className="text-[10px] text-slate-500 leading-normal">
+                  Jika dikosongkan, Senrei akan membagi gaji bulanan penuh untuk siklus pertama ini. Namun estimasi bisa menjadi terlalu longgar dari kondisi sisa saldo aslimu.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={handlePrevStep}
+                className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              >
+                Kembali
+              </button>
+              <button
+                onClick={handleNextStep}
+                className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+              >
+                Lanjut <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {step === 5 && (
         /* STEP 5: Target Kontribusi Tabungan */
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
@@ -496,9 +598,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === 6 && (() => {
         const onboardingEmergencyTarget = Math.round(3 * (incomeMonthly - monthlySavingsContribution) * 0.625);
-        const monthsNeeded = (targetAmount: number) => {
+        const monthsNeeded = (targetAmount: number, currentAmount: number = 0) => {
           if (monthlySavingsContribution <= 0) return "∞";
-          return Math.ceil(targetAmount / monthlySavingsContribution);
+          const gap = Math.max(0, targetAmount - currentAmount);
+          return Math.ceil(gap / monthlySavingsContribution);
         };
 
         const currentEmergency = isEmergencyManual ? customEmergency : onboardingEmergencyTarget;
@@ -554,8 +657,24 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     />
                   </div>
                 )}
+
+                {/* Initial savings input */}
+                <div className="space-y-1 mt-1.5">
+                  <label className="text-[9px] font-semibold text-slate-550 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
+                    <input
+                      type="number"
+                      value={emergencyCurrent || ""}
+                      onChange={(e) => setEmergencyCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
                 <p className="text-[10px] text-emerald-800 font-medium">
-                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentEmergency)} bulan
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentEmergency, emergencyCurrent)} bulan
                 </p>
               </div>
 
@@ -592,8 +711,24 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     />
                   </div>
                 )}
+
+                {/* Initial savings input */}
+                <div className="space-y-1 mt-1.5">
+                  <label className="text-[9px] font-semibold text-slate-550 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
+                    <input
+                      type="number"
+                      value={housingCurrent || ""}
+                      onChange={(e) => setHousingCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
                 <p className="text-[10px] text-emerald-800 font-medium">
-                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentHousing)} bulan
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentHousing, housingCurrent)} bulan
                 </p>
               </div>
 
@@ -631,8 +766,24 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       />
                     </div>
                   )}
+
+                  {/* Initial savings input */}
+                  <div className="space-y-1 mt-1.5">
+                    <label className="text-[9px] font-semibold text-slate-555 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                    <div className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
+                      <input
+                        type="number"
+                        value={childCurrent || ""}
+                        onChange={(e) => setChildCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                        placeholder="0"
+                      />
+                    </div>
+                  </div>
+
                   <p className="text-[10px] text-emerald-800 font-medium">
-                    Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentChild)} bulan
+                    Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentChild, childCurrent)} bulan
                   </p>
                 </div>
               )}
@@ -670,8 +821,24 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     />
                   </div>
                 )}
+
+                {/* Initial savings input */}
+                <div className="space-y-1 mt-1.5">
+                  <label className="text-[9px] font-semibold text-slate-555 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
+                    <input
+                      type="number"
+                      value={retirementCurrent || ""}
+                      onChange={(e) => setRetirementCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
                 <p className="text-[10px] text-emerald-800 font-medium">
-                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentRetirement)} bulan
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentRetirement, retirementCurrent)} bulan
                 </p>
               </div>
             </div>
@@ -811,6 +978,31 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 })}
               </div>
             </div>
+
+            {/* 3. Conditional Aggregate Debt Input */}
+            {(preferredPaymentMethods.includes("Credit Card") ||
+              preferredPaymentMethods.includes("PayLater") ||
+              preferredFundingSources.some((x) => ["SPayLater", "GoPay Later", "Kredivo"].includes(x))) && (
+              <div className="space-y-1.5 p-3 rounded-2xl bg-amber-50/20 border border-amber-200 animate-fadeIn">
+                <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Kewajiban Aktif</span>
+                <label className="text-[11px] font-semibold text-slate-700 block">
+                  Kira-kira berapa total cicilan/utang aktif kamu sekarang? (opsional)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500 font-bold">Rp</span>
+                  <input
+                    type="number"
+                    value={existingDebtBalance || ""}
+                    onChange={(e) => setExistingDebtBalance(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-full text-xs font-mono rounded-xl bg-white border border-slate-250 p-2.5 pl-8 text-slate-950 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    placeholder="Contoh: 3000000"
+                  />
+                </div>
+                <p className="text-[8.5px] text-slate-500 leading-normal">
+                  Satu angka total utang cicilan aktif Anda. Ini digunakan untuk menghitung rasio kewajiban terhadap income sejak hari pertama.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3">

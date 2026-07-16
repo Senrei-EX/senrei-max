@@ -179,7 +179,15 @@ export async function syncStagesProgress() {
     const target = targets[stgRef.id] || 0;
     const cash = savingsCashByStage[stgRef.id] || 0;
     const invest = savingsInvestByStage[stgRef.id] || 0;
-    const current = cash + invest;
+    
+    // Initial amount already saved by the user (onboarding input)
+    let initialCurrent = 0;
+    if (stgRef.id === "dana_darurat") initialCurrent = profile.customEmergencyCurrent || 0;
+    else if (stgRef.id === "tempat_tinggal") initialCurrent = profile.customHousingCurrent || 0;
+    else if (stgRef.id === "dana_anak") initialCurrent = profile.customChildCurrent || 0;
+    else if (stgRef.id === "dana_pensiun") initialCurrent = profile.customRetirementCurrent || 0;
+
+    const current = initialCurrent + cash + invest;
     
     let status: "locked" | "active" | "completed" | "skipped" = "locked";
     
