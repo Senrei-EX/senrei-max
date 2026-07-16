@@ -107,6 +107,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
   const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
   const [showAiKey, setShowAiKey] = useState(false);
+  const [isTestingConnection, setIsTestingConnection] = useState(false);
+  const [testConnectionResult, setTestConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
 
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
   const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
