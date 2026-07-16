@@ -127,14 +127,23 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center py-10 px-4">
-      {/* Title Logo Accent */}
-      <div className="mb-8 text-center">
-        <h1 className="font-display text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2 justify-center">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-800 to-emerald-800">Senrei</span> Finance
+      {/* Title Logo Accent with Branding Guidelines */}
+      <div className="mb-6 text-center flex flex-col items-center">
+        <div className="bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl shadow-sm mb-2 shrink-0">
+          <img src="/senrei-mark.svg" alt="Senrei" className="h-10 w-10 object-contain" />
+        </div>
+        <h1 className="font-display text-2xl font-black tracking-tight text-slate-900">
+          Senrei Finance
         </h1>
-        <p className="text-xs text-slate-500 font-sans tracking-wide mt-1">
-          Tangga Prioritas Finansial • Offline-First PWA
-        </p>
+        {step === 1 ? (
+          <p className="text-[10px] uppercase font-bold tracking-widest text-emerald-800 font-mono mt-1">
+            Prioritize. Plan. Prosper.
+          </p>
+        ) : (
+          <p className="text-xs text-slate-500 font-sans tracking-wide mt-1">
+            Tangga Prioritas Finansial • Offline-First PWA
+          </p>
+        )}
       </div>
 
       {/* Visual Step Progress Indicator */}
