@@ -659,7 +659,8 @@ export default function App() {
                 totalDaysInMonth,
                 transactions || [],
                 today,
-                fixedExpenses
+                fixedExpenses,
+                profile.monthlySavingsContribution
               );
 
               const spentToday = summary.spentToday;

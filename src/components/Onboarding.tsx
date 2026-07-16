@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
 import { MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
 import MoneyPersonalityQuiz from "./MoneyPersonalityQuiz";
-import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle } from "lucide-react";
+import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle, Calendar, ShieldCheck, Clock } from "lucide-react";
+import { getCycleInfo, calculateDailyBudget } from "../lib/dailyBudget";
 
 interface OnboardingProps {
   onComplete: (profile: UserProfile) => void;
@@ -36,6 +37,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   const [isRetirementManual, setIsRetirementManual] = useState(false);
   const [customRetirement, setCustomRetirement] = useState<number>(150000000);
+
+  const [cycleStartDay, setCycleStartDay] = useState<number>(25);
+  const [monthlySavingsContribution, setMonthlySavingsContribution] = useState<number>(500000);
+
+  // Auto-sync savings target when income changes during onboarding
+  React.useEffect(() => {
+    setMonthlySavingsContribution(Math.round(incomeMonthly * 0.1));
+  }, [incomeMonthly]);
 
   // Personalized Payment Methods & Funding Sources (Revisi 4.5)
   const [preferredPaymentMethods, setPreferredPaymentMethods] = useState<string[]>([
@@ -81,10 +90,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
       customRetirementTarget: isRetirementManual ? customRetirement : undefined,
       isOnboarded: true,
-      fixedRentAmount: fixedRent,
-      fixedElectricityAmount: fixedElectricity,
-      fixedLaundryAmount: fixedLaundry,
-      fixedOthersAmount: fixedOthers,
+      cycleStartDay,
+      monthlySavingsContribution,
+      fixedRentAmount: 0,
+      fixedElectricityAmount: 0,
+      fixedLaundryAmount: 0,
+      fixedOthersAmount: 0,
       preferredPaymentMethods,
       preferredFundingSources,
       aiMode: "gemini",
@@ -174,106 +185,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               </p>
             </div>
 
-            {/* Pengeluaran Tetap Wajib Bulanan (Revisi 4.0) */}
-            <div className="border-t border-slate-100 pt-4 mt-2 space-y-3">
-              <div>
-                <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1">
-                  <Wallet className="h-3.5 w-3.5" /> Pengeluaran Tetap Wajib (Bulanan)
-                </h3>
-                <p className="text-[10px] text-slate-600 leading-relaxed mt-0.5">
-                  Uang kos, listrik, laundry, dll. akan otomatis memotong alokasi <strong>Pokok (50%)</strong> sebelum menghitung batas belanja harian agar aman!
-                </p>
-              </div>
-
-              {/* Checkbox to use manual tracking (optional fixed expenses) */}
-              <div className="flex items-start gap-2.5 p-3 bg-emerald-50/15 border border-emerald-100/50 rounded-xl">
-                <input
-                  type="checkbox"
-                  id="use-manual-tracking"
-                  checked={useManualTracking}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setUseManualTracking(checked);
-                    if (checked) {
-                      setFixedRent(0);
-                      setFixedElectricity(0);
-                      setFixedLaundry(0);
-                      setFixedOthers(0);
-                    } else {
-                      setFixedRent(1200000);
-                      setFixedElectricity(150000);
-                      setFixedLaundry(100000);
-                      setFixedOthers(0);
-                    }
-                  }}
-                  className="w-4.5 h-4.5 rounded text-emerald-800 focus:ring-emerald-800/40 border-slate-300 mt-0.5 cursor-pointer"
-                />
-                <label htmlFor="use-manual-tracking" className="text-xs font-medium text-slate-700 cursor-pointer select-none">
-                  Saya ingin mencatat semua biaya bulanan secara manual di aplikasi (Biaya Tetap = Rp 0)
-                  <span className="block text-[9px] font-normal text-slate-500 mt-0.5 leading-normal">
-                    Pilih ini jika Anda ingin menginput tagihan bulanan secara manual saat jatuh tempo.
-                  </span>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-600 font-medium">Uang Kos / Sewa</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
-                    <input
-                      type="number"
-                      value={fixedRent}
-                      disabled={useManualTracking}
-                      onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-600 font-medium">Uang Listrik / Air</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
-                    <input
-                      type="number"
-                      value={fixedElectricity}
-                      disabled={useManualTracking}
-                      onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-600 font-medium">Uang Laundry</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
-                    <input
-                      type="number"
-                      value={fixedLaundry}
-                      disabled={useManualTracking}
-                      onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-600 font-medium">Kewajiban Lainnya</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 font-bold">Rp</span>
-                    <input
-                      type="number"
-                      value={fixedOthers}
-                      disabled={useManualTracking}
-                      onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className={`w-full text-xs font-mono rounded-xl bg-[#FAF8F5] border border-slate-200 p-2 pl-7 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 ${useManualTracking ? 'opacity-40 cursor-not-allowed bg-slate-100' : ''}`}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           <button
@@ -699,11 +610,210 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               Kembali
             </button>
             <button
-              onClick={handleFinish}
+              onClick={handleNextStep}
               disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
               className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
-              Selesai & Masuk Dasbor <Sparkles className="h-4 w-4 fill-white text-white" />
+              Lanjut <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 6 && (
+        /* STEP 6: Salary Payday Date */
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+          <div>
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-emerald-800" /> Tanggal Gajian
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Kapan biasanya kamu menerima gaji bulanan?
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-650">Tanggal Gajian (1-31)</label>
+              <select
+                value={cycleStartDay}
+                onChange={(e) => setCycleStartDay(parseInt(e.target.value, 10))}
+                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
+              >
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
+                  <option key={day} value={day}>Tanggal {day}</option>
+                ))}
+              </select>
+              <p className="text-[10px] text-slate-500 leading-normal">
+                Siklus budget harian Anda akan diselaraskan dengan tanggal ini agar perhitungan pacing sisa hari tetap presisi.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={handlePrevStep}
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+            >
+              Kembali
+            </button>
+            <button
+              onClick={handleNextStep}
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+            >
+              Lanjut <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 7 && (
+        /* STEP 7: Target Savings Contribution Slider */
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+          <div>
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <PiggyBank className="h-5 w-5 text-emerald-800" /> Target Kontribusi Tabungan
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Berapa banyak dari penghasilan bulananmu yang ingin ditabung langsung ke Tangga Prioritas aktif (Dana Darurat)?
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50/20 border border-emerald-100/50 rounded-2xl space-y-3">
+              <div className="flex justify-between items-center text-xs font-bold text-slate-700">
+                <span>Target Nabung Bulanan</span>
+                <span className="font-mono text-emerald-800">{formatIDR(monthlySavingsContribution)}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={Math.round(incomeMonthly * 0.5)}
+                step={50000}
+                value={monthlySavingsContribution}
+                onChange={(e) => setMonthlySavingsContribution(Number(e.target.value))}
+                className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+              />
+              <div className="flex justify-between text-[10px] text-slate-455">
+                <span>0% (Rp 0)</span>
+                <span>Saran default: 10% ({formatIDR(Math.round(incomeMonthly * 0.1))})</span>
+                <span>50% ({formatIDR(Math.round(incomeMonthly * 0.5))})</span>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider block">Atur Manual Nominal</span>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
+                <input
+                  type="number"
+                  value={monthlySavingsContribution}
+                  onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={handlePrevStep}
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+            >
+              Kembali
+            </button>
+            <button
+              onClick={handleNextStep}
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+            >
+              Lanjut Ke Hasil <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 8 && (
+        /* STEP 8: Reveal Screen with Dynamic Greetings and initial Pacing Calculations */
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+          <div className="space-y-4">
+            {/* Dynamic Greeting */}
+            {(() => {
+              const currentHour = new Date().getHours();
+              let greeting = "Selamat malam";
+              let emoji = "🌙";
+              if (currentHour >= 4 && currentHour < 11) {
+                greeting = "Selamat pagi";
+                emoji = "🌤️";
+              } else if (currentHour >= 11 && currentHour < 15) {
+                greeting = "Selamat siang";
+                emoji = "☀️";
+              } else if (currentHour >= 15 && currentHour < 18) {
+                greeting = "Selamat sore";
+                emoji = "🌇";
+              }
+
+              // Calculate initial daily budget preview
+              const cycleInfo = getCycleInfo(new Date(), cycleStartDay);
+              const dailyMax = calculateDailyBudget(incomeMonthly, cycleInfo.totalDays, 0, monthlySavingsContribution);
+
+              return (
+                <div className="space-y-5">
+                  <div className="space-y-1">
+                    <h2 className="font-display text-xl font-bold text-slate-900 tracking-tight">
+                      {greeting}, {name || "Kawan Senrei"}! {emoji}
+                    </h2>
+                    <p className="text-xs text-slate-550 leading-relaxed font-sans">
+                      Perhitungan rencana keuangan pertamamu sudah siap.
+                    </p>
+                  </div>
+
+                  {/* Calculated Budget Display Box */}
+                  <div className="p-6 rounded-3xl bg-gradient-to-br from-emerald-800 to-teal-900 text-white text-center space-y-2 shadow-sm border border-emerald-950/20 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full translate-x-4 -translate-y-4 blur-xl" />
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-200 block">
+                      Jatah Belanja Hari Ini
+                    </span>
+                    <h3 className="text-2xl font-mono font-black tracking-tight block py-1.5">
+                      {formatIDR(dailyMax)}
+                    </h3>
+                    <p className="text-[9px] text-emerald-100/80 leading-normal max-w-[240px] mx-auto">
+                      Ini estimasi awal, bakal makin akurat setelah beberapa minggu pemakaian.
+                    </p>
+                  </div>
+
+                  {/* Summary Checklist */}
+                  <div className="space-y-2 bg-slate-50 border border-slate-150 p-4 rounded-2xl text-xs text-slate-750">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Ikhtisar Pengaturan:</span>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Penghasilan Bulanan:</span>
+                      <span className="font-mono font-bold text-slate-800">{formatIDR(incomeMonthly)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Siklus Gajian:</span>
+                      <span className="font-bold text-slate-850">Tanggal {cycleStartDay}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Target Tabungan Bulanan:</span>
+                      <span className="font-mono font-bold text-emerald-700">{formatIDR(monthlySavingsContribution)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="flex gap-3 pt-3">
+            <button
+              onClick={handlePrevStep}
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+            >
+              Kembali
+            </button>
+            <button
+              onClick={handleFinish}
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+            >
+              Mulai Petualangan <Sparkles className="h-4 w-4 fill-white text-white" />
             </button>
           </div>
         </div>

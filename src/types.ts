@@ -36,6 +36,7 @@ export interface UserProfile {
   customRetirementTarget?: number;
   isOnboarded: boolean;
   cycleStartDay?: number; // Billing cycle start date (1-28), default 1
+  monthlySavingsContribution?: number; // Custom target savings monthly contribution
   billingCycles?: Record<string, { statementDay: number; dueDay: number }>; // CC/PayLater statement/due config
   staircaseDisplayModeOverride?: "locked_visible" | "locked_collapsed"; // New display mode setting override
   // Fixed monthly expenses (Revisi 4.0)

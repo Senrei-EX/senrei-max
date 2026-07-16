@@ -44,14 +44,18 @@ export function getCycleInfo(today: Date, cycleStartDay: number = 1): CycleInfo 
 export function calculateDailyBudget(
   incomeMonthly: number,
   totalDays: number,
-  fixedMonthlyCosts: number = 0
+  fixedMonthlyCosts: number = 0,
+  monthlySavingsContribution?: number
 ): number {
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
-  const kebutuhanPortion = incomeMonthly * 0.5;
-  const keinginanPortion = incomeMonthly * 0.3;
-  const availableKebutuhan = Math.max(0, kebutuhanPortion - fixedMonthlyCosts);
-  const availableBudget = availableKebutuhan + keinginanPortion;
-  return Math.round(availableBudget / totalDays);
+  
+  // Default to 20% of income if not explicitly set
+  const savingsPortion = monthlySavingsContribution !== undefined 
+    ? monthlySavingsContribution 
+    : incomeMonthly * 0.2;
+
+  const remainingVariable = Math.max(0, incomeMonthly - savingsPortion - fixedMonthlyCosts);
+  return Math.round(remainingVariable / totalDays);
 }
 
 export interface DailyBudgetResult {
@@ -75,7 +79,8 @@ export function computeDailySpendingSummary(
   totalDays: number,
   transactions: Transaction[],
   today: Date = new Date(),
-  fixedMonthlyCosts: number = 0
+  fixedMonthlyCosts: number = 0,
+  monthlySavingsContribution?: number
 ): DailyBudgetResult & { breakdown: CategoryBreakdown } {
   const startOfToday = new Date(today);
   startOfToday.setHours(0, 0, 0, 0);
@@ -115,7 +120,7 @@ export function computeDailySpendingSummary(
   });
 
   const spentToday = spentKebutuhanToday + spentKeinginanToday;
-  const dailyMax = calculateDailyBudget(incomeMonthly, totalDays, fixedMonthlyCosts);
+  const dailyMax = calculateDailyBudget(incomeMonthly, totalDays, fixedMonthlyCosts, monthlySavingsContribution);
 
   let status: "AMAN" | "PERLU DIREM" | "KELEBIHAN" = "AMAN";
   if (spentToday > dailyMax) {
