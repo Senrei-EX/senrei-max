@@ -1,19 +1,21 @@
 import Dexie, { Table } from "dexie";
-import { Transaction, Stage, UserProfile, TransactionCategory, Goal } from "../types";
+import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache } from "../types";
 
 class SenreiDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
   stages!: Table<Stage, string>;
   userProfile!: Table<UserProfile, string>;
   goals!: Table<Goal, number>;
+  livingCostEstimateCache!: Table<LivingCostEstimateCache, string>;
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(2).stores({
+    this.version(3).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
       goals: "++id, status",
+      livingCostEstimateCache: "id",
     });
   }
 }

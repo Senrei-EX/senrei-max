@@ -1,0 +1,550 @@
+import React, { useState, useEffect } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../lib/db";
+import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
+import { Transaction, UserProfile } from "../types";
+
+export function ReportTab() {
+  const profile = useLiveQuery(() => db.userProfile.get("current"));
+  const transactions = useLiveQuery(() => db.transactions.toArray());
+  const cache = useLiveQuery(() => db.livingCostEstimateCache.get("current"));
+
+  const [aiNarrative, setAiNarrative] = useState<string>("");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+  const [clusters, setClusters] = useState<any[]>([]);
+  const [cycleBreakdowns, setCycleBreakdowns] = useState<any[]>([]);
+
+  // Format currency in IDR
+  const formatIDR = (num: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
+
+  // Helper to determine cycle key (e.g. "Mei 2026")
+  const getCycleKey = (timestamp: number, cycleStartDay: number = 25) => {
+    const date = new Date(timestamp);
+    let year = date.getFullYear();
+    let month = date.getMonth(); // 0-11
+    
+    // If the day is before the cycleStartDay, it belongs to the previous month's cycle
+    if (date.getDate() < cycleStartDay) {
+      month -= 1;
+      if (month < 0) {
+        month = 11;
+        year -= 1;
+      }
+    }
+    
+    const monthNames = [
+      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", 
+      "Jul", "Agt", "Sep", "Okt", "Nov", "Des"
+    ];
+    return `${monthNames[month]} ${year}`;
+  };
+
+  // Sync cache contents to local states
+  useEffect(() => {
+    if (cache && cache.result) {
+      setAiNarrative(cache.result.narrative);
+      setClusters(cache.result.clusters || []);
+    } else {
+      setAiNarrative("");
+      setClusters([]);
+    }
+  }, [cache]);
+
+  // Load cycle composition data reactively on load
+  useEffect(() => {
+    if (!transactions || !profile) return;
+
+    const cycleStartDay = profile.cycleStartDay || 25;
+
+    // Group all transactions by cycle for the composition breakdown
+    const cyclesMap: Record<string, { pokok: number; jajan: number; tetap: number }> = {};
+    
+    transactions.forEach(t => {
+      const cycleKey = getCycleKey(t.timestamp || Date.now(), cycleStartDay);
+      if (!cyclesMap[cycleKey]) {
+        cyclesMap[cycleKey] = { pokok: 0, jajan: 0, tetap: 0 };
+      }
+      
+      const amt = t.amount || 0;
+      if (t.category === "kebutuhan") {
+        cyclesMap[cycleKey].pokok += amt;
+      } else if (t.category === "keinginan") {
+        cyclesMap[cycleKey].jajan += amt;
+      } else if (t.category === "tetap") {
+        cyclesMap[cycleKey].tetap += amt;
+      }
+    });
+
+    // Convert cycle breakdowns to sorted array (last 3 cycles)
+    const sortedCycles = Object.entries(cyclesMap)
+      .map(([key, vals]) => ({
+        cycle: key,
+        ...vals,
+        total: vals.pokok + vals.jajan + vals.tetap
+      }))
+      .slice(-3); // Get last 3 cycles
+    
+    setCycleBreakdowns(sortedCycles);
+  }, [transactions, profile]);
+
+  const tetapTx = transactions ? transactions.filter(t => t.category === "tetap") : [];
+  const currentTetapCount = tetapTx.length;
+
+  const handleGenerate = async () => {
+    if (!transactions || !profile) return;
+    setIsLoading(true);
+    setError("");
+    try {
+      const currentTetap = transactions.filter(t => t.category === "tetap");
+      const cleanDesc = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const tempClusters: any[] = [];
+
+      currentTetap.forEach(tx => {
+        const txDesc = cleanDesc(tx.description);
+        const txAmt = tx.amount;
+
+        let found = false;
+        for (const cluster of tempClusters) {
+          const descMatch = cluster.descriptions.some((d: string) => {
+            return d === txDesc || d.includes(txDesc) || txDesc.includes(d);
+          });
+
+          const avgAmt = cluster.sum / cluster.count;
+          const amtDiffRatio = Math.abs(txAmt - avgAmt) / Math.max(txAmt, avgAmt);
+          const amtMatch = amtDiffRatio <= 0.10;
+
+          if (descMatch && amtMatch) {
+            cluster.transactions.push(tx);
+            cluster.amounts.push(txAmt);
+            cluster.sum += txAmt;
+            cluster.count += 1;
+            if (!cluster.descriptions.includes(txDesc)) {
+              cluster.descriptions.push(txDesc);
+            }
+            found = true;
+            break;
+          }
+        }
+
+        if (!found) {
+          tempClusters.push({
+            name: tx.description,
+            descriptions: [txDesc],
+            transactions: [tx],
+            amounts: [txAmt],
+            sum: txAmt,
+            count: 1
+          });
+        }
+      });
+
+      const processedClusters = tempClusters.map(c => {
+        const avg = Math.round(c.sum / c.count);
+        const minAmt = Math.min(...c.amounts);
+        const maxAmt = Math.max(...c.amounts);
+        const isStable = ((maxAmt - minAmt) / Math.max(maxAmt, 1)) <= 0.02;
+
+        return {
+          name: c.name,
+          avg,
+          minAmt,
+          maxAmt,
+          isStable,
+          amounts: c.amounts,
+          count: c.count
+        };
+      });
+
+      const response = await fetch("/api/generate-living-cost-estimate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          userId: "current",
+          userName: profile?.name || "Kawan Senrei",
+          customCityName: profile?.customCityName || profile?.city || "Lainnya",
+          incomeMonthly: profile?.incomeMonthly || 0,
+          clusters: processedClusters.map(c => ({
+            name: c.name,
+            averageAmount: c.avg,
+            amounts: c.amounts,
+            frequency: c.count
+          }))
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Gagal mengambil analisis AI");
+      }
+
+      const data = await response.json();
+
+      // Write results to IndexedDB cache
+      await db.livingCostEstimateCache.put({
+        id: "current",
+        generated_at: Date.now(),
+        result: {
+          narrative: data.narrative,
+          clusters: processedClusters
+        },
+        based_on_transaction_count: currentTetap.length
+      });
+
+      setAiNarrative(data.narrative);
+      setClusters(processedClusters);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Gagal menghubungkan ke asisten AI.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-24">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-black text-slate-900 flex items-center gap-2">
+            <FileText className="h-6 w-6 text-emerald-800" /> Analisis Biaya & Pola
+          </h1>
+          <p className="text-xs text-slate-550 mt-1">
+            Mesin AI mendeteksi pengeluaran tetap berulang dan fluktuasinya secara real-time.
+          </p>
+        </div>
+      </div>
+
+      {/* Recalculated Emergency Target Alert */}
+      {profile?.recalculatedEmergencyNotification && (
+        <div className="p-4 bg-teal-50 border border-teal-200 text-teal-850 rounded-2xl flex items-start gap-2.5 text-xs animate-fadeIn shadow-sm">
+          <Sparkles className="h-5 w-5 text-teal-650 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold text-teal-905 text-sm">Dana Darurat Diupdate Otomatis!</p>
+            <p className="leading-relaxed font-sans text-slate-650">
+              Berdasarkan riwayat pengeluaran Pokok riil Anda selama <strong>{profile.recalculatedEmergencyNotification.cyclesCount} siklus</strong> terakhir, target Dana Darurat telah disesuaikan dari <strong>{formatIDR(profile.recalculatedEmergencyNotification.oldTarget)}</strong> menjadi <strong>{formatIDR(profile.recalculatedEmergencyNotification.newTarget)}</strong>.
+            </p>
+            <button 
+              onClick={async () => {
+                await db.userProfile.update("current", { recalculatedEmergencyNotification: undefined });
+              }}
+              className="mt-2 text-xs font-bold text-teal-800 underline hover:text-teal-700 cursor-pointer block"
+            >
+              Saya Paham, Tutup Notifikasi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* CONDITIONAL ESTIMATE VIEWS */}
+      {!cache ? (
+        /* CASE A: Empty Cache State */
+        <div className="p-8 bg-white border border-slate-200 rounded-3xl text-center space-y-4 shadow-sm animate-fadeIn">
+          <div className="h-16 w-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-800 border border-emerald-100">
+            <FileText className="h-8 w-8" />
+          </div>
+          <div className="space-y-1.5 max-w-sm mx-auto">
+            <h3 className="text-sm font-bold text-slate-800">Evaluasi Pengeluaran Rutin</h3>
+            <p className="text-[11px] text-slate-500 leading-relaxed font-sans">
+              Ketuk tombol di bawah untuk mendeteksi item pengeluaran tetap berulang (seperti kos, listrik, Netflix, laundry) dan memprediksi biaya hidup rutin Anda dengan AI.
+            </p>
+          </div>
+          
+          <button
+            onClick={handleGenerate}
+            disabled={isLoading}
+            className="px-6 h-11 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs tracking-wide rounded-2xl transition-all shadow-sm active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 mx-auto cursor-pointer"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Menganalisis...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 text-teal-400 fill-teal-400" />
+                <span>Analisis Pengeluaran Rutin</span>
+              </>
+            )}
+          </button>
+        </div>
+      ) : (
+        /* CASE B & C: Cache Exists */
+        <div className="space-y-6 animate-fadeIn">
+          {/* Badge Alert for New Data (Case C) */}
+          {currentTetapCount > cache.based_on_transaction_count && (
+            <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl flex items-center justify-between gap-3 text-xs animate-fadeIn shadow-sm">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4.5 w-4.5 text-amber-600 shrink-0" />
+                <span className="font-semibold text-[11px] text-amber-900 font-sans">Ada transaksi "Tetap" baru sejak analisis terakhir.</span>
+              </div>
+              <button
+                onClick={handleGenerate}
+                disabled={isLoading}
+                className="px-3.5 h-8 bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                {isLoading ? (
+                  <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Perbarui</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Quick stats grid */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+              <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">
+                Pengeluaran Tetap Aktif
+              </span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-lg font-mono font-black text-slate-900">
+                  {formatIDR(clusters.reduce((acc, c) => acc + c.avg, 0))}
+                </span>
+                <span className="text-[10px] text-slate-400">/siklus</span>
+              </div>
+              <p className="text-[9px] text-slate-500 mt-1 leading-normal">
+                Dihitung dari rata-rata {clusters.length} item tetap yang terdeteksi.
+              </p>
+            </div>
+
+            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+              <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">
+                Alokasi Pendapatan
+              </span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-lg font-mono font-black text-emerald-800">
+                  {profile?.incomeMonthly 
+                    ? `${Math.round((clusters.reduce((acc, c) => acc + c.avg, 0) / profile.incomeMonthly) * 100)}%`
+                    : "0%"
+                  }
+                </span>
+                <span className="text-[10px] text-slate-400">gaji</span>
+              </div>
+              <p className="text-[9px] text-slate-500 mt-1 leading-normal">
+                Rekomendasi alokasi biaya tetap ideal adalah di bawah 50%.
+              </p>
+            </div>
+          </div>
+
+          {/* AI Narrative Section */}
+          <div className="p-5 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-3xl border border-emerald-800/30 shadow-md relative overflow-hidden space-y-4">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
+            
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-teal-400 fill-teal-400" />
+                <span className="text-xs uppercase font-black tracking-widest text-emerald-350">Narrative Pattern Engine</span>
+              </div>
+              <span className="text-[8px] bg-emerald-800/80 text-teal-350 border border-teal-500/20 px-2 py-0.5 rounded-full font-sans uppercase font-bold tracking-wide">
+                Verified AI
+              </span>
+            </div>
+
+            {isLoading ? (
+              <div className="space-y-2 py-2 animate-pulse">
+                <div className="h-3.5 bg-white/10 rounded-lg w-3/4" />
+                <div className="h-3.5 bg-white/10 rounded-lg w-5/6" />
+                <div className="h-3.5 bg-white/10 rounded-lg w-2/3" />
+              </div>
+            ) : error ? (
+              <div className="flex items-center gap-2 p-3 bg-red-955/40 border border-red-500/20 rounded-2xl text-xs text-red-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <p>{error}</p>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-slate-200 font-sans font-light">
+                {aiNarrative}
+              </p>
+            )}
+
+            {/* Minor link update option (Case B) */}
+            {cache && cache.based_on_transaction_count === currentTetapCount && !isLoading && (
+              <div className="flex justify-end pt-1">
+                <button
+                  onClick={handleGenerate}
+                  className="text-[9px] text-emerald-200 hover:text-white flex items-center gap-1 cursor-pointer transition-all border-b border-dashed border-emerald-500/30 hover:border-white pb-0.5"
+                >
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  <span>Perbarui analisis</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Clustering Cards */}
+          <div className="space-y-3">
+            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1">
+              <Layers className="h-3.5 w-3.5" /> Item Tetap Terdeteksi
+            </h2>
+
+            {clusters.length === 0 ? (
+              <div className="p-6 text-center bg-white border border-slate-200 rounded-2xl text-xs text-slate-400 font-sans">
+                Belum ada item berulang terdeteksi. Catat pengeluaran rutin Anda seperti Kos, Netflix, atau Listrik dengan kategori "Tetap".
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {clusters.map((c, i) => (
+                  <div key={i} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col justify-between space-y-3">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-800 capitalize leading-snug">
+                          {c.name}
+                        </h3>
+                        <p className="text-[10px] text-slate-400 mt-0.5">
+                          Rata-rata: <strong className="font-mono text-slate-600">{formatIDR(c.avg)}</strong>
+                        </p>
+                      </div>
+                      <span className={`text-[8px] font-sans uppercase font-bold tracking-wide px-2 py-0.5 rounded-full border ${
+                        c.isStable 
+                          ? "bg-emerald-50 border-emerald-250 text-emerald-800" 
+                          : "bg-amber-50 border-amber-250 text-amber-800"
+                      }`}>
+                        {c.isStable ? "Stabil" : "Fluktuatif"}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                      <div className="flex justify-between text-[8px] uppercase font-bold text-slate-400 tracking-wider">
+                        <span>Rentang Nominal</span>
+                        <span>Frekuensi</span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-mono font-medium text-slate-700">
+                          {c.isStable ? formatIDR(c.avg) : `${formatIDR(c.minAmt)} - ${formatIDR(c.maxAmt)}`}
+                        </span>
+                        <span className="font-sans font-bold text-slate-600">
+                          {c.count}x siklus
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Composition Chart Section (Always visible) */}
+      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+        <div>
+          <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
+            <TrendingUp className="h-3.5 w-3.5" /> Komposisi & Tren 3 Siklus Terakhir
+          </h2>
+          <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+            Breakdown Pokok (kebutuhan), Jajan (keinginan), dan Tetap (kos/rutin) untuk mengukur alokasi.
+          </p>
+        </div>
+
+        {cycleBreakdowns.length === 0 ? (
+          <div className="p-6 text-center text-xs text-slate-400 font-sans">
+            Butuh histori transaksi minimal 1 siklus untuk menampilkan tren.
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {cycleBreakdowns.map((cb, idx) => {
+              const pokokPct = cb.total > 0 ? (cb.pokok / cb.total) * 100 : 0;
+              const jajanPct = cb.total > 0 ? (cb.jajan / cb.total) * 100 : 0;
+              const tetapPct = cb.total > 0 ? (cb.tetap / cb.total) * 100 : 0;
+
+              return (
+                <div key={idx} className="space-y-2">
+                  <div className="flex justify-between text-xs items-baseline">
+                    <span className="font-bold text-slate-800">{cb.cycle}</span>
+                    <span className="text-[10px] text-slate-450 font-mono">Total: {formatIDR(cb.total)}</span>
+                  </div>
+
+                  {/* Stacked bar */}
+                  <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+                    {pokokPct > 0 && (
+                      <div 
+                        className="h-full bg-emerald-800 transition-all duration-300 relative group"
+                        style={{ width: `${pokokPct}%` }}
+                        title={`Pokok: ${formatIDR(cb.pokok)} (${Math.round(pokokPct)}%)`}
+                      />
+                    )}
+                    {jajanPct > 0 && (
+                      <div 
+                        className="h-full bg-amber-500 transition-all duration-300 relative group"
+                        style={{ width: `${jajanPct}%` }}
+                        title={`Jajan: ${formatIDR(cb.jajan)} (${Math.round(jajanPct)}%)`}
+                      />
+                    )}
+                    {tetapPct > 0 && (
+                      <div 
+                        className="h-full bg-slate-500 transition-all duration-300 relative group"
+                        style={{ width: `${tetapPct}%` }}
+                        title={`Tetap: ${formatIDR(cb.tetap)} (${Math.round(tetapPct)}%)`}
+                      />
+                    )}
+                  </div>
+
+                  {/* Legend percentage labels */}
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-sans font-semibold text-slate-500">
+                    <div className="flex items-center gap-1">
+                      <span className="w-2 h-2 rounded bg-emerald-800 block" />
+                      <span>Pokok: {formatIDR(cb.pokok)} ({Math.round(pokokPct)}%)</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="w-2 h-2 rounded bg-amber-500 block" />
+                      <span>Jajan: {formatIDR(cb.jajan)} ({Math.round(jajanPct)}%)</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="w-2 h-2 rounded bg-slate-500 block" />
+                      <span>Tetap: {formatIDR(cb.tetap)} ({Math.round(tetapPct)}%)</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Trend of "Tetap" Bar Chart (Always visible if data exists) */}
+      {cycleBreakdowns.length > 0 && cycleBreakdowns.some(c => c.tetap > 0) && (
+        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+          <div>
+            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
+              <TrendingUp className="h-3.5 w-3.5" /> Tren Pengeluaran Tetap Bulanan
+            </h2>
+            <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+              Jumlah nominal pengeluaran kategori Tetap di tiap siklus.
+            </p>
+          </div>
+
+          <div className="h-32 w-full flex items-end justify-around border-b border-slate-200 pb-2 px-4">
+            {cycleBreakdowns.map((cb, idx) => {
+              const maxTetap = Math.max(...cycleBreakdowns.map(c => c.tetap), 100000);
+              const heightPct = (cb.tetap / maxTetap) * 100;
+
+              return (
+                <div key={idx} className="flex flex-col items-center gap-2 h-full justify-end">
+                  <span className="text-[9px] font-mono text-slate-655 font-bold">{formatIDR(cb.tetap)}</span>
+                  <div 
+                    className="w-12 bg-gradient-to-t from-slate-600 to-slate-500 rounded-t-lg transition-all duration-500 hover:opacity-80"
+                    style={{ height: `${heightPct * 0.7}%` }} // Scale to fit text
+                  />
+                  <span className="text-[10px] text-slate-600 font-semibold">{cb.cycle}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

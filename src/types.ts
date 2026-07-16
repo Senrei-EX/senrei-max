@@ -1,6 +1,7 @@
 export enum TransactionCategory {
   Kebutuhan = "kebutuhan",
   Keinginan = "keinginan",
+  Tetap = "tetap",
   Tabungan = "tabungan"
 }
 
@@ -25,12 +26,15 @@ export interface UserProfile {
   name: string;
   incomeMonthly: number;
   city: string;
+  customCityName?: string;
+  hasBnplMethod?: boolean;
   maritalStatus: "single" | "married" | "married_with_kids";
   numChildren: number;
   moneyPersonality: MoneyPersonality;
   currencyPreference: string;
   // Custom manual targets if set by user
   customEmergencyTarget?: number;
+  isEmergencyEstimasiAwal?: boolean;
   customHousingTarget?: number;
   customChildTarget?: number;
   customRetirementTarget?: number;
@@ -54,6 +58,7 @@ export interface UserProfile {
   pinLockEnabled?: boolean;           // Apakah kunci PIN aktif
   pinLockCode?: string;               // Kode PIN (string 4-6 digit)
   customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources
+  recalculatedEmergencyNotification?: { oldTarget: number; newTarget: number; cyclesCount: number };
 }
 
 export interface Transaction {
@@ -114,6 +119,7 @@ export interface Stage {
     investmentContribution: number;
     investmentLinked: boolean;
   };
+  isEstimasiAwal?: boolean; // Penanda target estimasi awal untuk recalculate otomatis
 }
 
 export interface MacroContext {
@@ -121,4 +127,14 @@ export interface MacroContext {
   umrLocal: number;
   inflationRate: number;
   avgCostOfLiving: number;
+}
+
+export interface LivingCostEstimateCache {
+  id: string; // 'current'
+  generated_at: number;
+  result: {
+    narrative: string;
+    clusters: any[];
+  };
+  based_on_transaction_count: number;
 }

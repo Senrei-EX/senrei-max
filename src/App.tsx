@@ -49,15 +49,17 @@ import {
   Unlock,
   CheckCircle2,
   AlertTriangle,
-  CreditCard
+  CreditCard,
+  FileText
 } from "lucide-react";
+import { ReportTab } from "./components/ReportTab";
 
 export default function App() {
   const [showAddManual, setShowAddManual] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [modalInputTab, setModalInputTab] = useState<"ai" | "manual">("ai");
-  const [activeTab, setActiveTab] = useState<"dashboard" | "analisis" | "goals" | "edukasi" | "profil">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "analisis" | "report" | "goals" | "edukasi" | "profil">("dashboard");
   const [goalsSubTab, setGoalsSubTab] = useState<"target" | "edukasi">("target");
   const [showLimitBreakdown, setShowLimitBreakdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -120,6 +122,68 @@ export default function App() {
   if (stages !== undefined) {
     hasLoadedOnce.current = true;
   }
+
+  // Background Sync: Recalculate target Dana Darurat if user has >= 2 cycles of transaction data
+  useEffect(() => {
+    if (!transactions || !profile || !stages || transactions.length === 0) return;
+
+    const danaDaruratStage = stages.find(s => s.id === "dana_darurat");
+    if (!danaDaruratStage || !danaDaruratStage.isEstimasiAwal) return;
+
+    // Group Pokok transactions by cycles
+    const cycleStartDay = profile.cycleStartDay || 25;
+    
+    const getCycleKeyLocal = (timestamp: number) => {
+      const date = new Date(timestamp);
+      let year = date.getFullYear();
+      let month = date.getMonth();
+      if (date.getDate() < cycleStartDay) {
+        month -= 1;
+        if (month < 0) {
+          month = 11;
+          year -= 1;
+        }
+      }
+      return `${month}-${year}`;
+    };
+
+    const cyclePokokTotals: Record<string, number> = {};
+    transactions.forEach(tx => {
+      if (tx.category === "kebutuhan") {
+        const key = getCycleKeyLocal(tx.timestamp || Date.now());
+        cyclePokokTotals[key] = (cyclePokokTotals[key] || 0) + tx.amount;
+      }
+    });
+
+    const uniqueCycles = Object.keys(cyclePokokTotals);
+    if (uniqueCycles.length >= 2) {
+      const totalPokok = Object.values(cyclePokokTotals).reduce((sum, val) => sum + val, 0);
+      const avgPokok = totalPokok / uniqueCycles.length;
+      const newTarget = Math.round(3 * avgPokok);
+
+      const oldTarget = danaDaruratStage.targetAmount;
+      const diffRatio = Math.abs(newTarget - oldTarget) / Math.max(oldTarget, 1);
+
+      if (diffRatio >= 0.20) {
+        (async () => {
+          // Update IndexedDB stages table
+          await db.stages.update("dana_darurat", {
+            targetAmount: newTarget,
+            isEstimasiAwal: false // Marked as recalculated!
+          });
+          // Save notification to profile
+          await db.userProfile.update("current", {
+            recalculatedEmergencyNotification: {
+              oldTarget,
+              newTarget,
+              cyclesCount: uniqueCycles.length
+            }
+          } as any);
+          console.log(`Dana Darurat recalculated from ${oldTarget} to ${newTarget} based on ${uniqueCycles.length} cycles.`);
+        })();
+      }
+    }
+  }, [transactions, stages, profile]);
 
   // Watch for completed stages to trigger the celebration modal!
   // We compare previous currentAmounts to see if a stage just got completed
@@ -192,6 +256,7 @@ export default function App() {
           investmentContribution: 0,
           investmentLinked: false,
         },
+        isEstimasiAwal: stg.id === "dana_darurat" ? newProfile.isEmergencyEstimasiAwal : undefined,
       };
     });
 
@@ -301,7 +366,9 @@ export default function App() {
     return (
       <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-4">
-          <span className="text-4xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl select-none shadow-sm">洗</span>
+          <div className="bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl shadow-sm shrink-0">
+            <img src="/senrei-mark.svg" alt="Senrei" className="h-10 w-10 object-contain" />
+          </div>
           <div className="text-center">
             <p className="text-sm font-bold text-slate-700">Senrei Finance</p>
             <p className="text-xs text-slate-400 mt-1">Memuat data...</p>
@@ -473,7 +540,9 @@ export default function App() {
         <div>
           {activeTab === "profil" ? (
             <div className="flex items-center gap-2.5">
-              <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
+              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
+                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
+              </div>
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">PENGATURAN</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -483,7 +552,9 @@ export default function App() {
             </div>
           ) : activeTab === "analisis" ? (
             <div className="flex items-center gap-2.5">
-              <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
+              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
+                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
+              </div>
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">ANALISIS</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -493,7 +564,9 @@ export default function App() {
             </div>
           ) : activeTab === "goals" ? (
             <div className="flex items-center gap-2.5">
-              <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
+              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
+                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
+              </div>
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">TARGET FINANSIAL</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -503,7 +576,9 @@ export default function App() {
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
-              <span className="text-xl font-black text-emerald-800 font-sans bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl select-none shrink-0">洗</span>
+              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
+                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
+              </div>
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-slate-800 leading-none">
                   {(() => {
@@ -664,15 +739,17 @@ export default function App() {
               );
 
               const spentToday = summary.spentToday;
+              const paceToday = summary.paceToday;
               const dailyMax = summary.dailyMax;
               const statusText = summary.status;
               const spentKebutuhanToday = summary.spentKebutuhanToday;
               const spentKeinginanToday = summary.spentKeinginanToday;
+              const spentTetapToday = summary.spentTetapToday;
 
               const style = getStatusStyle(statusText);
               const badgeColorClass = `${style.textClass} ${style.bgClass}`;
 
-              const pctOfDaily = dailyMax > 0 ? Math.min(Math.round((spentToday / dailyMax) * 100), 100) : 0;
+              const pctOfDaily = dailyMax > 0 ? Math.min(Math.round((paceToday / dailyMax) * 100), 100) : 0;
 
               return (
                 <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm relative overflow-hidden animate-fadeIn space-y-4">
@@ -697,13 +774,13 @@ export default function App() {
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-slate-500">
-                      <span>Batas Harian: <strong className="text-slate-800 font-mono font-bold">{formatIDR(dailyMax)}</strong></span>
-                      <span className="font-mono text-slate-500">{pctOfDaily}% terpakai</span>
+                      <span>Pacing Belanja: <strong className="text-slate-850 font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
+                      <span className="font-mono text-slate-550">{pctOfDaily}% terpakai</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                       <div 
                         className={`h-full rounded-full transition-all duration-550 ${
-                          spentToday > dailyMax ? "bg-rose-600" : spentToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-emerald-800"
+                          paceToday > dailyMax ? "bg-rose-600" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-emerald-800"
                         }`}
                         style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
                       />
@@ -724,7 +801,7 @@ export default function App() {
                     </div>
 
                     {/* Jajan */}
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
+                    <div className="p-2.5 rounded-xl bg-[#FAF8F5]/80 border border-slate-200 flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
                         <ShoppingBag className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                         <span>Jajan</span>
@@ -733,6 +810,19 @@ export default function App() {
                         {formatIDR(spentKeinginanToday)}
                       </p>
                     </div>
+
+                    {/* Tetap (Row 3, spans 2 columns) */}
+                    {spentTetapToday > 0 && (
+                      <div className="col-span-2 p-2.5 rounded-xl bg-slate-50/50 border border-slate-200/50 flex items-center justify-between text-slate-500">
+                        <div className="flex items-center gap-1.5 text-slate-400 font-bold uppercase tracking-wider text-[8px] font-mono">
+                          <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Pengeluaran Tetap</span>
+                        </div>
+                        <p className="font-mono text-xs font-bold text-slate-500">
+                          {formatIDR(spentTetapToday)}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -951,6 +1041,10 @@ export default function App() {
           <div className="animate-fadeIn">
             <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} />
           </div>
+        ) : activeTab === "report" ? (
+          <div className="animate-fadeIn">
+            <ReportTab />
+          </div>
         ) : activeTab === "goals" ? (
           <div className="space-y-4 animate-fadeIn">
             {/* Sliding Sub-tab for Goals/Edukasi */}
@@ -1110,6 +1204,19 @@ export default function App() {
             <Plus className="h-6 w-6 text-white stroke-[3.5]" />
           </button>
         </div>
+
+        {/* Right Slot 0: Report */}
+        <button
+          onClick={() => setActiveTab("report")}
+          className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
+          title="Laporan Evaluasi"
+          id="nav-report"
+        >
+          {activeTab === "report" && (
+            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
+          )}
+          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
+        </button>
 
         {/* Right Slot 1: Target Saya & Edukasi */}
         <button

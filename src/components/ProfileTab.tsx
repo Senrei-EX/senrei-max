@@ -108,11 +108,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "gemini");
   const [showAiKey, setShowAiKey] = useState(false);
 
-  // Fixed Monthly Expenses
-  const [fixedRent, setFixedRent] = useState<number>(profile.fixedRentAmount || 0);
-  const [fixedElectricity, setFixedElectricity] = useState<number>(profile.fixedElectricityAmount || 0);
-  const [fixedLaundry, setFixedLaundry] = useState<number>(profile.fixedLaundryAmount || 0);
-  const [fixedOthers, setFixedOthers] = useState<number>(profile.fixedOthersAmount || 0);
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
   const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
     profile.billingCycles || {
@@ -164,10 +159,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomAiKey(profile.customAiKey || "");
     setCustomAiModel(profile.customAiModel || "");
     setAiMode(profile.aiMode || "gemini");
-    setFixedRent(profile.fixedRentAmount || 0);
-    setFixedElectricity(profile.fixedElectricityAmount || 0);
-    setFixedLaundry(profile.fixedLaundryAmount || 0);
-    setFixedOthers(profile.fixedOthersAmount || 0);
     setCycleStartDay(profile.cycleStartDay || 1);
     setBillingCycles(profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
@@ -225,10 +216,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       isOnboarded: true,
       cycleStartDay,
       billingCycles,
-      fixedRentAmount: fixedRent,
-      fixedElectricityAmount: fixedElectricity,
-      fixedLaundryAmount: fixedLaundry,
-      fixedOthersAmount: fixedOthers,
+      fixedRentAmount: 0,
+      fixedElectricityAmount: 0,
+      fixedLaundryAmount: 0,
+      fixedOthersAmount: 0,
       preferredPaymentMethods,
       preferredFundingSources,
       customFundingSources,
@@ -466,69 +457,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "expenses" && (
           <div className="space-y-4 animate-fadeIn">
-            <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl">
-              <p className="text-[10px] text-slate-700 leading-normal flex items-start gap-1.5">
-                <Info className="h-3.5 w-3.5 text-emerald-800 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Biaya Wajib Bulanan</strong>: Membantu memproyeksikan target <strong>Dana Darurat</strong> dan biaya hidup riil Anda secara akurat. Jika Anda ingin mencatat biaya ini secara manual sebagai pengeluaran sehari-hari, Anda bisa menyetel nilai-nilai di bawah ke <strong>Rp 0</strong>.
-                </span>
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center py-6 space-y-2">
+              <TrendingUp className="h-8 w-8 text-slate-400 mx-auto" />
+              <h4 className="text-xs font-bold text-slate-800">Biaya Tetap Otomatis</h4>
+              <p className="text-[10px] text-slate-600 leading-relaxed max-w-[280px] mx-auto font-sans">
+                Senrei tidak lagi meminta input biaya tetap manual. Mesin AI secara otomatis mengelompokkan dan melacak pengeluaran rutin Anda (seperti kos, listrik, internet, Netflix, laundry) melalui pencatatan transaksi berkategori <strong>"Tetap"</strong>. Laporannya dapat Anda evaluasi secara real-time di tab <strong>Report</strong>!
               </p>
-            </div>
-
-            {/* 1. Rent */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Biaya Kos / Sewa Tempat Tinggal</label>
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
-                <input
-                  type="number"
-                  value={fixedRent}
-                  onChange={(e) => setFixedRent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
-                />
-              </div>
-            </div>
-
-            {/* 2. Electricity */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Listrik, Air & Internet</label>
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
-                <input
-                  type="number"
-                  value={fixedElectricity}
-                  onChange={(e) => setFixedElectricity(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
-                />
-              </div>
-            </div>
-
-            {/* 3. Laundry */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Laundry & Kebersihan</label>
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
-                <input
-                  type="number"
-                  value={fixedLaundry}
-                  onChange={(e) => setFixedLaundry(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
-                />
-              </div>
-            </div>
-
-            {/* 4. Others */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Pengeluaran Wajib Bulanan Lainnya</label>
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
-                <input
-                  type="number"
-                  value={fixedOthers}
-                  onChange={(e) => setFixedOthers(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
-                />
-              </div>
             </div>
 
             {/* 5. Billing Cycle Start Day */}
@@ -625,6 +559,20 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   );
                 })}
               </div>
+
+              {preferredFundingSources.filter(id => {
+                const pre = ["BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB", "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana", "Traveloka PayLater", "OVO PayLater"];
+                const isCustomCcPayLater = customFundingSources.some(c => c.id === id && (c.category === "Kartu Kredit" || c.category === "PayLater / Limit Kredit"));
+                return pre.includes(id) || isCustomCcPayLater;
+              }).length === 0 && (
+                <div className="p-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-[10px] text-slate-500 font-sans mt-2">
+                  Belum ada Kartu Kredit atau PayLater yang aktif. Aktifkan kartu Anda terlebih dahulu di sub-tab <strong>"Akun"</strong> di menu atas.
+                </div>
+              )}
+              
+              <p className="text-[9px] text-slate-500 mt-2.5 leading-normal font-sans">
+                💡 <strong>Tip</strong>: Kartu kredit atau PayLater baru hanya akan muncul di daftar konfigurasi di atas jika Anda telah mencentangnya sebagai rekening aktif pada sub-tab <strong>"Akun"</strong>.
+              </p>
             </div>
           </div>
         )}

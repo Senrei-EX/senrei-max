@@ -44,31 +44,34 @@ export function getCycleInfo(today: Date, cycleStartDay: number = 1): CycleInfo 
 export function calculateDailyBudget(
   incomeMonthly: number,
   totalDays: number,
-  fixedMonthlyCosts: number = 0,
+  fixedMonthlyCosts: number = 0, // Ignored
   monthlySavingsContribution?: number
 ): number {
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
   
-  // Default to 20% of income if not explicitly set
+  // Default to 10% of income if not explicitly set
   const savingsPortion = monthlySavingsContribution !== undefined 
     ? monthlySavingsContribution 
-    : incomeMonthly * 0.2;
+    : Math.round(incomeMonthly * 0.1);
 
-  const remainingVariable = Math.max(0, incomeMonthly - savingsPortion - fixedMonthlyCosts);
-  return Math.round(remainingVariable / totalDays);
+  const remainingAfterSavings = Math.max(0, incomeMonthly - savingsPortion);
+  return Math.round(remainingAfterSavings / totalDays);
 }
 
 export interface DailyBudgetResult {
-  spentToday: number;
+  spentToday: number; // total_today = Pokok + Jajan + Tetap
+  paceToday: number;  // pace_today = Pokok + Jajan
   dailyMax: number;
   status: "AMAN" | "PERLU DIREM" | "KELEBIHAN";
   spentKebutuhanToday: number;
   spentKeinginanToday: number;
+  spentTetapToday: number;
 }
 
 export interface CategoryBreakdown {
   kebutuhan: number;
   keinginan: number;
+  tetap: number;
 }
 
 /**
@@ -79,7 +82,7 @@ export function computeDailySpendingSummary(
   totalDays: number,
   transactions: Transaction[],
   today: Date = new Date(),
-  fixedMonthlyCosts: number = 0,
+  fixedMonthlyCosts: number = 0, // Ignored
   monthlySavingsContribution?: number
 ): DailyBudgetResult & { breakdown: CategoryBreakdown } {
   const startOfToday = new Date(today);
@@ -88,6 +91,7 @@ export function computeDailySpendingSummary(
 
   let spentKebutuhanToday = 0;
   let spentKeinginanToday = 0;
+  let spentTetapToday = 0;
 
   const CC_PAYLATER_IDS = [
     "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
@@ -97,8 +101,7 @@ export function computeDailySpendingSummary(
 
   transactions.forEach((tx) => {
     // Hanya hitung transaksi hari ini yang bukan merupakan pembayaran tagihan CC/PayLater
-    // dan bukan fixed expense (jika ada flag pengecualian)
-    if (tx.timestamp >= startOfTodayTime && !tx.isFixedExpense && !tx.isCcPayment) {
+    if (tx.timestamp >= startOfTodayTime && !tx.isCcPayment) {
       const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
       const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
                              tx.paymentMethod === "pinjol" || 
@@ -114,30 +117,36 @@ export function computeDailySpendingSummary(
           spentKebutuhanToday += tx.amount;
         } else if (tx.category === TransactionCategory.Keinginan) {
           spentKeinginanToday += tx.amount;
+        } else if (tx.category === TransactionCategory.Tetap) {
+          spentTetapToday += tx.amount;
         }
       }
     }
   });
 
-  const spentToday = spentKebutuhanToday + spentKeinginanToday;
-  const dailyMax = calculateDailyBudget(incomeMonthly, totalDays, fixedMonthlyCosts, monthlySavingsContribution);
+  const paceToday = spentKebutuhanToday + spentKeinginanToday;
+  const spentToday = spentKebutuhanToday + spentKeinginanToday + spentTetapToday;
+  const dailyMax = calculateDailyBudget(incomeMonthly, totalDays, 0, monthlySavingsContribution);
 
   let status: "AMAN" | "PERLU DIREM" | "KELEBIHAN" = "AMAN";
-  if (spentToday > dailyMax) {
+  if (paceToday > dailyMax) {
     status = "KELEBIHAN";
-  } else if (spentToday > dailyMax * 0.75) {
+  } else if (paceToday > dailyMax * 0.75) {
     status = "PERLU DIREM";
   }
 
   return {
     spentToday,
+    paceToday,
     dailyMax,
     status,
     spentKebutuhanToday,
     spentKeinginanToday,
+    spentTetapToday,
     breakdown: {
       kebutuhan: spentKebutuhanToday,
       keinginan: spentKeinginanToday,
+      tetap: spentTetapToday
     },
   };
 }

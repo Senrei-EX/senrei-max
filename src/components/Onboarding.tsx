@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
 import { MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
 import MoneyPersonalityQuiz from "./MoneyPersonalityQuiz";
-import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle, Calendar, ShieldCheck, Clock } from "lucide-react";
+import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle, Calendar, ShieldCheck, Clock, Upload } from "lucide-react";
 import { getCycleInfo, calculateDailyBudget } from "../lib/dailyBudget";
 
 interface OnboardingProps {
@@ -41,6 +41,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const [cycleStartDay, setCycleStartDay] = useState<number>(25);
   const [monthlySavingsContribution, setMonthlySavingsContribution] = useState<number>(500000);
 
+  const [customCityName, setCustomCityName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+
   // Auto-sync savings target when income changes during onboarding
   React.useEffect(() => {
     setMonthlySavingsContribution(Math.round(incomeMonthly * 0.1));
@@ -77,15 +80,23 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   const handleFinish = () => {
+    const hasBnpl = preferredPaymentMethods.includes("PayLater") ||
+                    preferredFundingSources.some(x => ["SPayLater", "GoPay Later", "Kredivo"].includes(x));
+
+    const onboardingEmergencyTarget = Math.round(3 * (incomeMonthly - monthlySavingsContribution) * 0.625);
+
     const finalProfile: UserProfile = {
       name: name.trim() || "Kawan Senrei",
       incomeMonthly,
       city,
+      customCityName: city === "Lainnya" ? customCityName.trim() || undefined : undefined,
+      hasBnplMethod: hasBnpl,
       maritalStatus,
       numChildren: maritalStatus === "married_with_kids" ? numChildren : 0,
       moneyPersonality,
       currencyPreference: "IDR",
-      customEmergencyTarget: isEmergencyManual ? customEmergency : undefined,
+      customEmergencyTarget: isEmergencyManual ? customEmergency : onboardingEmergencyTarget,
+      isEmergencyEstimasiAwal: !isEmergencyManual,
       customHousingTarget: isHousingManual ? customHousing : undefined,
       customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
       customRetirementTarget: isRetirementManual ? customRetirement : undefined,
@@ -98,6 +109,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       fixedOthersAmount: 0,
       preferredPaymentMethods,
       preferredFundingSources,
+      avatarUrl,
       aiMode: "gemini",
     };
 
@@ -125,6 +137,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         </p>
       </div>
 
+      {/* Visual Step Progress Indicator */}
+      <div className="w-full max-w-md mb-6 bg-white border border-slate-200 p-3.5 rounded-2xl flex items-center justify-between text-xs text-slate-500 font-sans shadow-sm">
+        <span className="font-semibold text-emerald-800">Langkah {step} dari 8</span>
+        <div className="w-36 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+          <div className="h-full bg-emerald-800 rounded-full transition-all duration-300" style={{ width: `${(step / 8) * 100}%` }} />
+        </div>
+      </div>
+
       {step === 1 && (
         /* STEP 1: Basic Identity & Income */
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
@@ -138,6 +158,39 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           </div>
 
           <div className="space-y-4">
+            {/* AVATAR SELECTOR & UPLOADER */}
+            <div className="flex items-center gap-4 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
+              <div className="w-14 h-14 rounded-full border-2 border-emerald-800 overflow-hidden flex items-center justify-center bg-white shadow-xs aspect-square shrink-0">
+                <img
+                  src={avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
+                  alt="User Avatar Preview"
+                  className="w-full h-full object-cover aspect-square"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="cursor-pointer bg-white hover:bg-slate-100 text-emerald-800 border border-slate-250 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95 w-max shrink-0">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Foto Profil (Opsional)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setAvatarUrl(reader.result as string);
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                <p className="text-[8.5px] text-slate-500 leading-none">Foto 1:1, maks 1MB. Tersimpan aman di browser.</p>
+              </div>
+            </div>
+
             {/* Name Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-600">Nama Panggilan</label>
@@ -180,6 +233,18 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   <option key={cityName} value={cityName}>{cityName}</option>
                 ))}
               </select>
+              {city === "Lainnya" && (
+                <div className="space-y-1 mt-2 animate-fadeIn">
+                  <label className="text-[10px] font-semibold text-slate-500">Nama Kota Kustom (Opsional)</label>
+                  <input
+                    type="text"
+                    value={customCityName}
+                    onChange={(e) => setCustomCityName(e.target.value)}
+                    className="w-full text-xs rounded-xl bg-[#FAF8F5] border border-slate-200 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    placeholder="Misal: Purwokerto"
+                  />
+                </div>
+              )}
               <p className="text-[10px] text-slate-500 italic">
                 Ukur UMR & biaya hidup lokal untuk validitas target.
               </p>
@@ -311,172 +376,33 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       )}
 
       {step === 4 && (
-        /* STEP 4: Review recommended targets & customizable options */
+        /* STEP 4: Siklus Gajian */
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
             <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Settings className="h-5 w-5 text-emerald-800" /> Atur Sasaran Tangga
+              <Calendar className="h-5 w-5 text-emerald-800" /> Tanggal Gajian
             </h2>
             <p className="text-xs text-slate-600 mt-1">
-              Sesuaikan target dana di tiap anak tangga finansial Anda (otomatis vs kustom manual).
+              Kapan biasanya kamu menerima gaji bulanan?
             </p>
           </div>
 
-          <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
-            {/* 1. Dana Darurat Target */}
-            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-800">1. Dana Darurat</span>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isEmergencyManual}
-                    onChange={(e) => {
-                      setIsEmergencyManual(e.target.checked);
-                      if (e.target.checked) setCustomEmergency(defaultTargets.dana_darurat);
-                    }}
-                    className="rounded text-teal-500 focus:ring-emerald-800/40"
-                  />
-                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
-                </label>
-              </div>
-
-              {!isEmergencyManual ? (
-                <div className="text-xs text-slate-600 font-mono">
-                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_darurat)}</strong>
-                </div>
-              ) : (
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
-                  <input
-                    type="number"
-                    value={customEmergency}
-                    onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
-                  />
-                </div>
-              )}
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-650">Tanggal Gajian (1-31)</label>
+              <select
+                value={cycleStartDay}
+                onChange={(e) => setCycleStartDay(parseInt(e.target.value, 10))}
+                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
+              >
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
+                  <option key={day} value={day}>Tanggal {day}</option>
+                ))}
+              </select>
+              <p className="text-[10px] text-slate-500 leading-normal">
+                Siklus budget harian Anda akan diselaraskan dengan tanggal ini agar perhitungan pacing sisa hari tetap presisi.
+              </p>
             </div>
-
-            {/* 2. Tempat Tinggal Target */}
-            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-800">2. Tempat Tinggal</span>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isHousingManual}
-                    onChange={(e) => {
-                      setIsHousingManual(e.target.checked);
-                      if (e.target.checked) setCustomHousing(defaultTargets.tempat_tinggal);
-                    }}
-                    className="rounded text-teal-500 focus:ring-emerald-800/40"
-                  />
-                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
-                </label>
-              </div>
-
-              {!isHousingManual ? (
-                <div className="text-xs text-slate-600 font-mono">
-                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.tempat_tinggal)}</strong>
-                </div>
-              ) : (
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
-                  <input
-                    type="number"
-                    value={customHousing}
-                    onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* 3. Dana Anak Target */}
-            {maritalStatus === "married_with_kids" && (
-              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-800">3. Dana Pendidikan Anak</span>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isChildManual}
-                      onChange={(e) => {
-                        setIsChildManual(e.target.checked);
-                        if (e.target.checked) setCustomChild(defaultTargets.dana_anak);
-                      }}
-                      className="rounded text-teal-500 focus:ring-emerald-800/40"
-                    />
-                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
-                  </label>
-                </div>
-
-                {!isChildManual ? (
-                  <div className="text-xs text-slate-600 font-mono">
-                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_anak)}</strong>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
-                    <input
-                      type="number"
-                      value={customChild}
-                      onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 4. Dana Pensiun Target */}
-            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-800">4. Dana Pensiun Hari Tua</span>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isRetirementManual}
-                    onChange={(e) => {
-                      setIsRetirementManual(e.target.checked);
-                      if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
-                    }}
-                    className="rounded text-teal-500 focus:ring-emerald-800/40"
-                  />
-                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
-                </label>
-              </div>
-
-              {!isRetirementManual ? (
-                <div className="text-xs text-slate-600 font-mono">
-                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
-                </div>
-              ) : (
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
-                  <input
-                    type="number"
-                    value={customRetirement}
-                    onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-700/20 text-slate-650 space-y-1.5">
-            <span className="text-[10px] uppercase font-black tracking-wider text-emerald-800 block">Personalitas Terdeteksi:</span>
-            <p className="text-xs font-bold flex items-center gap-1 text-slate-900">
-              👑 {moneyPersonality} Personality
-            </p>
-            <p className="text-[10px] text-slate-600 leading-normal">
-              {moneyPersonality === "Vigilance" && "Senrei akan menyajikan data dengan nada yang menenangkan dan hati-hati agar Anda merasa aman."}
-              {moneyPersonality === "Status" && "Senrei akan memfokuskan dashboard Anda pada peningkatan level kemandirian finansial dan perayaan prestasi."}
-              {moneyPersonality === "Avoider" && "Senrei akan menyederhanakan pelacakan harian Anda dengan kuis santai & asisten AI yang tidak mendikte."}
-              {moneyPersonality === "Focus" && "Dashboard seimbang yang memberikan visualisasi presisi mengenai alokasi anggaran bulanan Anda."}
-            </p>
           </div>
 
           <div className="flex gap-3">
@@ -490,14 +416,292 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               onClick={handleNextStep}
               className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
             >
-              Lanjut Personalize <ArrowRight className="h-4 w-4" />
+              Lanjut <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
 
       {step === 5 && (
-        /* STEP 5: Personalized Accounts & Payment Methods Selection */
+        /* STEP 5: Target Kontribusi Tabungan */
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+          <div>
+            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              <PiggyBank className="h-5 w-5 text-emerald-800" /> Target Kontribusi Tabungan
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Berapa banyak dari penghasilan bulananmu yang ingin ditabung langsung ke Tangga Prioritas aktif (Dana Darurat)?
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50/20 border border-emerald-100/50 rounded-2xl space-y-3">
+              <div className="flex justify-between items-center text-xs font-bold text-slate-700">
+                <span>Target Nabung Bulanan</span>
+                <span className="font-mono text-emerald-800">{formatIDR(monthlySavingsContribution)}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={Math.round(incomeMonthly * 0.5)}
+                step={50000}
+                value={monthlySavingsContribution}
+                onChange={(e) => setMonthlySavingsContribution(Number(e.target.value))}
+                className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+              />
+              <div className="flex justify-between text-[10px] text-slate-455">
+                <span>0% (Rp 0)</span>
+                <span>Saran default: 10% ({formatIDR(Math.round(incomeMonthly * 0.1))})</span>
+                <span>50% ({formatIDR(Math.round(incomeMonthly * 0.5))})</span>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider block">Atur Manual Nominal</span>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
+                <input
+                  type="number"
+                  value={monthlySavingsContribution}
+                  onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={handlePrevStep}
+              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+            >
+              Kembali
+            </button>
+            <button
+              onClick={handleNextStep}
+              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+            >
+              Lanjut <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 6 && (() => {
+        const onboardingEmergencyTarget = Math.round(3 * (incomeMonthly - monthlySavingsContribution) * 0.625);
+        const monthsNeeded = (targetAmount: number) => {
+          if (monthlySavingsContribution <= 0) return "∞";
+          return Math.ceil(targetAmount / monthlySavingsContribution);
+        };
+
+        const currentEmergency = isEmergencyManual ? customEmergency : onboardingEmergencyTarget;
+        const currentHousing = isHousingManual ? customHousing : defaultTargets.tempat_tinggal;
+        const currentChild = isChildManual ? customChild : defaultTargets.dana_anak;
+        const currentRetirement = isRetirementManual ? customRetirement : defaultTargets.dana_pensiun;
+
+        return (
+          /* STEP 6: Konfigurasi Target Tangga Finansial */
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
+            <div>
+              <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Settings className="h-5 w-5 text-emerald-800" /> Atur Sasaran Tangga
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Sesuaikan target dana di tiap anak tangga finansial Anda (otomatis vs kustom manual).
+              </p>
+            </div>
+
+            <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
+              {/* 1. Dana Darurat Target */}
+              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-slate-800">
+                    1. Dana Darurat <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 ml-1">Estimasi awal</span>
+                  </span>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isEmergencyManual}
+                      onChange={(e) => {
+                        setIsEmergencyManual(e.target.checked);
+                        if (e.target.checked) setCustomEmergency(onboardingEmergencyTarget);
+                      }}
+                      className="rounded text-teal-500 focus:ring-emerald-800/40"
+                    />
+                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
+                  </label>
+                </div>
+
+                {!isEmergencyManual ? (
+                  <div className="text-xs text-slate-650 font-mono">
+                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(onboardingEmergencyTarget)}</strong>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                    <input
+                      type="number"
+                      value={customEmergency}
+                      onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
+                    />
+                  </div>
+                )}
+                <p className="text-[10px] text-emerald-800 font-medium">
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentEmergency)} bulan
+                </p>
+              </div>
+
+              {/* 2. Tempat Tinggal Target */}
+              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-slate-800">2. Tempat Tinggal</span>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isHousingManual}
+                      onChange={(e) => {
+                        setIsHousingManual(e.target.checked);
+                        if (e.target.checked) setCustomHousing(defaultTargets.tempat_tinggal);
+                      }}
+                      className="rounded text-teal-500 focus:ring-emerald-800/40"
+                    />
+                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
+                  </label>
+                </div>
+
+                {!isHousingManual ? (
+                  <div className="text-xs text-slate-650 font-mono">
+                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.tempat_tinggal)}</strong>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                    <input
+                      type="number"
+                      value={customHousing}
+                      onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
+                    />
+                  </div>
+                )}
+                <p className="text-[10px] text-emerald-800 font-medium">
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentHousing)} bulan
+                </p>
+              </div>
+
+              {/* 3. Dana Anak Target */}
+              {maritalStatus === "married_with_kids" && (
+                <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold text-slate-800">3. Dana Pendidikan Anak</span>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isChildManual}
+                        onChange={(e) => {
+                          setIsChildManual(e.target.checked);
+                          if (e.target.checked) setCustomChild(defaultTargets.dana_anak);
+                        }}
+                        className="rounded text-teal-500 focus:ring-emerald-800/40"
+                      />
+                      <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
+                    </label>
+                  </div>
+
+                  {!isChildManual ? (
+                    <div className="text-xs text-slate-650 font-mono">
+                      Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_anak)}</strong>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                      <input
+                        type="number"
+                        value={customChild}
+                        onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
+                      />
+                    </div>
+                  )}
+                  <p className="text-[10px] text-emerald-800 font-medium">
+                    Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentChild)} bulan
+                  </p>
+                </div>
+              )}
+
+              {/* 4. Dana Pensiun Target */}
+              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-slate-800">4. Dana Pensiun Hari Tua</span>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isRetirementManual}
+                      onChange={(e) => {
+                        setIsRetirementManual(e.target.checked);
+                        if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
+                      }}
+                      className="rounded text-teal-500 focus:ring-emerald-800/40"
+                    />
+                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
+                  </label>
+                </div>
+
+                {!isRetirementManual ? (
+                  <div className="text-xs text-slate-650 font-mono">
+                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                    <input
+                      type="number"
+                      value={customRetirement}
+                      onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
+                    />
+                  </div>
+                )}
+                <p className="text-[10px] text-emerald-800 font-medium">
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentRetirement)} bulan
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-700/20 text-slate-650 space-y-1.5">
+              <span className="text-[10px] uppercase font-black tracking-wider text-emerald-800 block">Personalitas Terdeteksi:</span>
+              <p className="text-xs font-bold flex items-center gap-1 text-slate-900">
+                👑 {moneyPersonality} Personality
+              </p>
+              <p className="text-[10px] text-slate-605 leading-normal">
+                {moneyPersonality === "Vigilance" && "Senrei akan menyajikan data dengan nada yang menenangkan dan hati-hati agar Anda merasa aman."}
+                {moneyPersonality === "Status" && "Senrei akan memfokuskan dashboard Anda pada peningkatan level kemandirian finansial dan perayaan prestasi."}
+                {moneyPersonality === "Avoider" && "Senrei akan menyederhanakan pelacakan harian Anda dengan kuis santai & asisten AI yang tidak mendikte."}
+                {moneyPersonality === "Focus" && "Dashboard seimbang yang memberikan visualisasi presisi mengenai alokasi anggaran bulanan Anda."}
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={handlePrevStep}
+                className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              >
+                Kembali
+              </button>
+              <button
+                onClick={handleNextStep}
+                className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
+              >
+                Lanjut <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {step === 7 && (
+        /* STEP 7: Personalized Accounts & Payment Methods Selection */
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
           <div>
             <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -620,118 +824,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         </div>
       )}
 
-      {step === 6 && (
-        /* STEP 6: Salary Payday Date */
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
-          <div>
-            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-emerald-800" /> Tanggal Gajian
-            </h2>
-            <p className="text-xs text-slate-600 mt-1">
-              Kapan biasanya kamu menerima gaji bulanan?
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-650">Tanggal Gajian (1-31)</label>
-              <select
-                value={cycleStartDay}
-                onChange={(e) => setCycleStartDay(parseInt(e.target.value, 10))}
-                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
-              >
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                  <option key={day} value={day}>Tanggal {day}</option>
-                ))}
-              </select>
-              <p className="text-[10px] text-slate-500 leading-normal">
-                Siklus budget harian Anda akan diselaraskan dengan tanggal ini agar perhitungan pacing sisa hari tetap presisi.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              Kembali
-            </button>
-            <button
-              onClick={handleNextStep}
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
-            >
-              Lanjut <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 7 && (
-        /* STEP 7: Target Savings Contribution Slider */
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
-          <div>
-            <h2 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
-              <PiggyBank className="h-5 w-5 text-emerald-800" /> Target Kontribusi Tabungan
-            </h2>
-            <p className="text-xs text-slate-600 mt-1">
-              Berapa banyak dari penghasilan bulananmu yang ingin ditabung langsung ke Tangga Prioritas aktif (Dana Darurat)?
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="p-4 bg-emerald-50/20 border border-emerald-100/50 rounded-2xl space-y-3">
-              <div className="flex justify-between items-center text-xs font-bold text-slate-700">
-                <span>Target Nabung Bulanan</span>
-                <span className="font-mono text-emerald-800">{formatIDR(monthlySavingsContribution)}</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={Math.round(incomeMonthly * 0.5)}
-                step={50000}
-                value={monthlySavingsContribution}
-                onChange={(e) => setMonthlySavingsContribution(Number(e.target.value))}
-                className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
-              />
-              <div className="flex justify-between text-[10px] text-slate-455">
-                <span>0% (Rp 0)</span>
-                <span>Saran default: 10% ({formatIDR(Math.round(incomeMonthly * 0.1))})</span>
-                <span>50% ({formatIDR(Math.round(incomeMonthly * 0.5))})</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider block">Atur Manual Nominal</span>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
-                <input
-                  type="number"
-                  value={monthlySavingsContribution}
-                  onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              Kembali
-            </button>
-            <button
-              onClick={handleNextStep}
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide hover:bg-emerald-700 transition-all cursor-pointer"
-            >
-              Lanjut Ke Hasil <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {step === 8 && (
         /* STEP 8: Reveal Screen with Dynamic Greetings and initial Pacing Calculations */
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 animate-fadeIn">
@@ -777,7 +869,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       {formatIDR(dailyMax)}
                     </h3>
                     <p className="text-[9px] text-emerald-100/80 leading-normal max-w-[240px] mx-auto">
-                      Ini estimasi awal, bakal makin akurat setelah beberapa minggu pemakaian.
+                      Estimasi awal, makin akurat setelah beberapa minggu pemakaian.
                     </p>
                   </div>
 
