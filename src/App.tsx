@@ -366,9 +366,7 @@ export default function App() {
     return (
       <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-4">
-          <div className="bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl shadow-sm shrink-0">
-            <img src="/senrei-mark.svg" alt="Senrei" className="h-10 w-10 object-contain" />
-          </div>
+          <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm shrink-0" />
           <div className="text-center">
             <p className="text-sm font-bold text-slate-700">Senrei Finance</p>
             <p className="text-xs text-slate-400 mt-1">Memuat data...</p>
@@ -540,9 +538,7 @@ export default function App() {
         <div>
           {activeTab === "profil" ? (
             <div className="flex items-center gap-2.5">
-              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
-                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
-              </div>
+              <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">PENGATURAN</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -552,9 +548,7 @@ export default function App() {
             </div>
           ) : activeTab === "analisis" ? (
             <div className="flex items-center gap-2.5">
-              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
-                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
-              </div>
+              <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">ANALISIS</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -564,9 +558,7 @@ export default function App() {
             </div>
           ) : activeTab === "goals" ? (
             <div className="flex items-center gap-2.5">
-              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
-                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
-              </div>
+              <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">TARGET FINANSIAL</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
@@ -576,9 +568,7 @@ export default function App() {
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
-              <div className="bg-emerald-50 border border-emerald-100 h-9 w-9 flex items-center justify-center rounded-xl shrink-0">
-                <img src="/senrei-mark.svg" alt="Senrei" className="h-5 w-5 object-contain" />
-              </div>
+              <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-slate-800 leading-none">
                   {(() => {

@@ -129,9 +129,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center py-10 px-4">
       {/* Title Logo Accent with Branding Guidelines */}
       <div className="mb-6 text-center flex flex-col items-center">
-        <div className="bg-emerald-50 border border-emerald-100 h-16 w-16 flex items-center justify-center rounded-3xl shadow-sm mb-2 shrink-0">
-          <img src="/senrei-mark.svg" alt="Senrei" className="h-10 w-10 object-contain" />
-        </div>
+        <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm mb-2 shrink-0" />
         <h1 className="font-display text-2xl font-black tracking-tight text-slate-900">
           Senrei Finance
         </h1>
