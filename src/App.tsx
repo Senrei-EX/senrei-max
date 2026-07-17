@@ -382,6 +382,14 @@ export default function App() {
     setSelectedTimestampForAdd(null);
   };
 
+  const handleAiParsedResult = (parsedTx: any) => {
+    setEditingTransaction({
+      ...parsedTx,
+      source: "ai_parsed"
+    });
+    setModalInputTab("manual");
+  };
+
   const handleDeleteTransaction = async (id: number) => {
     await db.transactions.delete(id);
     await syncStagesProgress();
@@ -1429,7 +1437,7 @@ export default function App() {
             <div className="max-h-[60vh] overflow-y-auto pr-1">
               {modalInputTab === "ai" ? (
                 <AITransactionInput 
-                  onConfirmTransaction={handleAddTransaction} 
+                  onParsedResult={handleAiParsedResult} 
                   activeStageId={activeStage?.id || "dana_darurat"}
                 />
               ) : (
