@@ -326,6 +326,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
 
     const finalProfile: UserProfile = {
+      ...profile,
       id: "current",
       name: name.trim() || "Kawan Senrei",
       incomeMonthly,
