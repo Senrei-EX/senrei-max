@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store } from "lucide-react";
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db } from "../lib/db";
 import { fallbackLocalParser } from "../lib/localParser";
+import { ALL_PAYMENT_METHODS, ALL_FUNDING_SOURCES } from "./TransactionForm";
 
 interface AITransactionInputProps {
   onConfirmTransaction: (transaction: {
@@ -37,6 +39,9 @@ interface AITransactionInputProps {
 
 export default function AITransactionInput({ onConfirmTransaction, activeStageId }: AITransactionInputProps) {
   const [inputText, setInputText] = useState("");
+  const profile = useLiveQuery(() => db.userProfile.get("current"));
+  const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
+  const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -99,7 +104,17 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
           stageLink: localData.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
           isFallback: true,
           isFixedExpense: localData.isFixedExpense,
-          aiDetails: localData.aiDetails as any,
+          aiDetails: {
+            activity: localData.aiDetails?.activity || "Bayar",
+            item: localData.aiDetails?.item || "",
+            location: localData.aiDetails?.location || null,
+            explanation: localData.aiDetails?.explanation || "",
+            paymentMethodDetail: localData.aiDetails?.paymentMethodDetail || "QRIS",
+            fundingSource: localData.aiDetails?.fundingSource || "BCA",
+            merchantChannel: localData.aiDetails?.merchantChannel || "Offline Store",
+            merchant: localData.aiDetails?.merchant || null,
+            merchantCategory: localData.aiDetails?.merchantCategory || "Umum",
+          },
         });
         
         setIsLoading(false);
@@ -149,7 +164,17 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
         stageLink: data.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
         isFallback: data.isFallback,
         isFixedExpense: data.isFixedExpense || (finalCategory !== TransactionCategory.Tabungan && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(inputText.toLowerCase())),
-        aiDetails: data.aiDetails,
+        aiDetails: {
+          activity: data.aiDetails?.activity || "Bayar",
+          item: data.aiDetails?.item || "",
+          location: data.aiDetails?.location || null,
+          explanation: data.aiDetails?.explanation || "",
+          paymentMethodDetail: data.aiDetails?.paymentMethodDetail || "QRIS",
+          fundingSource: data.aiDetails?.fundingSource || "BCA",
+          merchantChannel: data.aiDetails?.merchantChannel || "Offline Store",
+          merchant: data.aiDetails?.merchant || null,
+          merchantCategory: data.aiDetails?.merchantCategory || "Umum",
+        },
       });
     } catch (err: any) {
       console.error(err);
@@ -310,17 +335,71 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               </select>
             </div>
 
-            {/* Payment Method */}
+            {/* Cara Bayar */}
             <div>
-              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Metode Bayar</label>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Cara Bayar</label>
               <select
-                value={parsedResult.paymentMethod}
-                onChange={(e) => setParsedResult({ ...parsedResult, paymentMethod: e.target.value as PaymentMethod })}
+                value={parsedResult.aiDetails?.paymentMethodDetail || "QRIS"}
+                onChange={(e) => {
+                  const detail = e.target.value;
+                  let primaryPaymentMethod = PaymentMethod.QRIS;
+                  if (detail === "Cash") primaryPaymentMethod = PaymentMethod.Cash;
+                  else if (detail === "Bank Transfer") primaryPaymentMethod = PaymentMethod.Transfer;
+                  else if (detail === "Debit Card") primaryPaymentMethod = PaymentMethod.Transfer;
+                  else if (detail === "Credit Card") primaryPaymentMethod = PaymentMethod.Transfer;
+                  else if (detail === "E-Wallet") primaryPaymentMethod = PaymentMethod.EWallet;
+                  else if (detail === "PayLater") primaryPaymentMethod = PaymentMethod.BNPL;
+                  else if (detail === "Unpaid / Debt") primaryPaymentMethod = PaymentMethod.Pinjol;
+
+                  setParsedResult({
+                    ...parsedResult,
+                    paymentMethod: primaryPaymentMethod,
+                    aiDetails: {
+                      ...(parsedResult.aiDetails || {}),
+                      paymentMethodDetail: detail,
+                    }
+                  });
+                }}
                 className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
               >
-                {Object.values(PaymentMethod).map((method) => (
-                  <option key={method} value={method}>{method}</option>
+                {ALL_PAYMENT_METHODS.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
                 ))}
+              </select>
+            </div>
+
+            {/* Sumber Dana */}
+            <div>
+              <label className="text-[10px] text-slate-600 uppercase tracking-wider font-semibold">Sumber Dana</label>
+              <select
+                value={parsedResult.aiDetails?.fundingSource || "BCA"}
+                onChange={(e) => {
+                  const source = e.target.value;
+                  setParsedResult({
+                    ...parsedResult,
+                    aiDetails: {
+                      ...(parsedResult.aiDetails || {}),
+                      fundingSource: source,
+                    }
+                  });
+                }}
+                className="w-full text-xs rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40 cursor-pointer"
+              >
+                {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map((catName) => {
+                  const combinedSources = [
+                    ...ALL_FUNDING_SOURCES,
+                    ...(profile?.customFundingSources || [])
+                  ];
+                  const sourcesInCat = combinedSources.filter((s) => s.category === catName);
+                  if (sourcesInCat.length === 0) return null;
+                  return (
+                    <optgroup key={catName} label={catName}>
+                      {sourcesInCat.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
               </select>
             </div>
 

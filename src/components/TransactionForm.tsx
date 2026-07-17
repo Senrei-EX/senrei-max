@@ -55,7 +55,7 @@ interface TransactionFormProps {
   }) => void;
 }
 
-const ALL_PAYMENT_METHODS = [
+export const ALL_PAYMENT_METHODS = [
   { id: "Cash", label: "💵 Cash / Tunai" },
   { id: "QRIS", label: "📱 QRIS Scan" },
   { id: "Bank Transfer", label: "🏦 Bank Transfer" },
@@ -70,7 +70,7 @@ const ALL_PAYMENT_METHODS = [
   { id: "Unpaid / Debt", label: "⏳ Utang / Bon" }
 ];
 
-const ALL_FUNDING_SOURCES = [
+export const ALL_FUNDING_SOURCES = [
   { id: "Cash Wallet", label: "💵 Dompet Tunai", category: "Tunai / Kas Kecil" },
   { id: "Petty Cash", label: "🪙 Petty Cash / Laci", category: "Tunai / Kas Kecil" },
   { id: "BCA", label: "🏦 BCA", category: "Bank Account" },
@@ -469,7 +469,7 @@ export default function TransactionForm({
                   { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
                   { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
                   { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" },
-                  ...(profile.customFundingSources || [])
+                  ...(profile?.customFundingSources || [])
                 ].filter(s => preferredFundingSources.includes(s.id) && (s.category === "Kartu Kredit" || s.category === "PayLater / Limit Kredit")).map(s => (
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
@@ -706,7 +706,7 @@ export default function TransactionForm({
                   }).map(catName => {
                     const combinedSources = [
                       ...ALL_FUNDING_SOURCES,
-                      ...(profile.customFundingSources || [])
+                      ...(profile?.customFundingSources || [])
                     ];
                     const sourcesInCat = combinedSources.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
                     if (sourcesInCat.length === 0) return null;
