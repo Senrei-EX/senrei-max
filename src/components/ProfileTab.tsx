@@ -399,6 +399,37 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setIsTestingConnection(true);
     setTestConnectionResult(null);
 
+    const formatAiError = (errorStr: string): string => {
+      if (!errorStr) return "Kunci API salah atau tidak merespon (sistem beralih ke local fallback).";
+      const lowerStr = errorStr.toLowerCase();
+
+      // 1. Quota Exceeded / Rate Limit
+      if (lowerStr.includes("quota") || lowerStr.includes("resource_exhausted") || lowerStr.includes("429")) {
+        const match = errorStr.match(/retry in ([\d.]+)\s*s/i) || errorStr.match(/retryDelay":"(\d+)s"/i);
+        const seconds = match ? Math.round(parseFloat(match[1])) : null;
+        return seconds 
+          ? `Kuota API Anda sedang limit. Silakan tunggu sekitar ${seconds} detik.`
+          : "Kuota API Anda sedang limit. Silakan tunggu sejenak.";
+      }
+
+      // 2. Invalid API Key
+      if (lowerStr.includes("api_key_invalid") || lowerStr.includes("invalid key") || lowerStr.includes("invalid api key")) {
+        return "Kunci API Gemini tidak valid. Silakan periksa kembali API Key Anda.";
+      }
+
+      // 3. Timeout
+      if (lowerStr.includes("timeout") || lowerStr.includes("batas waktu")) {
+        return "Koneksi gagal karena melebihi batas waktu (timeout 10 detik).";
+      }
+
+      // 4. Failed to Fetch / Network Error
+      if (lowerStr.includes("failed to fetch") || lowerStr.includes("fetch failed") || lowerStr.includes("network") || lowerStr.includes("econnrefused")) {
+        return "Gagal menghubungkan ke server (masalah jaringan atau server offline).";
+      }
+
+      return `Koneksi Gagal: Kunci API salah atau tidak merespon.`;
+    };
+
     try {
       const response = await fetch("/api/parse-transaction", {
         method: "POST",
@@ -426,9 +457,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           message: `Koneksi Berhasil! Model "${data.aiDetails?.merchantCategory ? 'Gemini/Custom' : 'AI'}" merespon dengan benar (nominal ter-parse: ${parsedAmount}).`,
         });
       } else if (data && data.isFallback) {
+        console.error("[Gemini Connection Test Full Error]:", data.aiError);
         setTestConnectionResult({
           success: false,
-          message: `Koneksi Gagal: ${data.aiError ? `Detail error: ${data.aiError}` : "Kunci API salah atau tidak merespon (sistem beralih ke local fallback)."}`,
+          message: `Koneksi Gagal: ${formatAiError(data.aiError)}`,
         });
       } else {
         setTestConnectionResult({
@@ -437,9 +469,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         });
       }
     } catch (err: any) {
+      console.error("[Gemini Connection Test Network Error]:", err);
       setTestConnectionResult({
         success: false,
-        message: `Koneksi Gagal: ${err.message || "Kesalahan jaringan."}`,
+        message: `${formatAiError(err.message)}`,
       });
     } finally {
       setIsTestingConnection(false);
