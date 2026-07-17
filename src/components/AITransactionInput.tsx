@@ -285,6 +285,16 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
             )}
           </div>
 
+          {parsedResult.isFallback && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex gap-2 text-[11px] text-amber-800 animate-fadeIn">
+              <Info className="h-4.5 w-4.5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold block text-amber-900">Koneksi AI Terputus / Tidak Berfungsi</span>
+                <span>Sistem secara otomatis beralih ke **Pengolah Lokal (Offline)**. Hasil uraian mungkin kurang akurat, silakan sesuaikan kolom-kolom di bawah sebelum menyimpan.</span>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3.5">
             {/* Description */}
             <div className="col-span-2">
