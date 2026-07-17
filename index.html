@@ -12,6 +12,22 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/svg+xml" href="/senrei-mark.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      (function() {
+        if (location.search.includes("reset")) {
+          localStorage.clear();
+          caches.keys().then(function(ks) { ks.forEach(function(k) { caches.delete(k); }); });
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(rs) {
+              rs.forEach(function(r) { r.unregister(); });
+            });
+          }
+          var req = indexedDB.deleteDatabase("SenreiFinanceDB");
+          req.onsuccess = function() { location.href = "/"; };
+          req.onerror = function() { location.href = "/"; };
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#FAF8F5] text-slate-800 selection:bg-emerald-100 selection:text-emerald-950 antialiased">
     <div id="error-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#FAF8F5; color:#e11d48; padding:24px; z-index:999999; font-family:monospace; overflow:auto; box-sizing:border-box;">
@@ -19,7 +35,7 @@
       <pre id="error-log" style="white-space:pre-wrap; word-break:break-all; font-size:12px; line-height:1.5; background:#fff; border:1px solid #fecdd3; padding:16px; border-radius:12px; color:#9f1239; box-shadow:inset 0 1px 2px rgba(0,0,0,0.05);"></pre>
       <div style="margin-top:20px; display:flex; gap:12px;">
         <button onclick="location.reload();" style="flex:1; padding:10px 16px; background:#e2e8f0; color:#475569; border:none; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">Muat Ulang</button>
-        <button onclick="if(confirm('Hapus seluruh database lokal dan reset?')){localStorage.clear(); indexedDB.deleteDatabase('SenreiFinanceDB'); location.reload();}" style="flex:1; padding:10px 16px; background:#e11d48; color:white; border:none; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">Reset Total</button>
+        <button onclick="if(confirm('Hapus seluruh database lokal dan reset?')){localStorage.clear(); caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);})}); if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();})})} var req=indexedDB.deleteDatabase('SenreiFinanceDB'); req.onsuccess=function(){location.href='/';}; req.onerror=function(){location.href='/';}}" style="flex:1; padding:10px 16px; background:#e11d48; color:white; border:none; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">Reset Total</button>
       </div>
     </div>
     <script>
