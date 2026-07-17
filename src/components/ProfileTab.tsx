@@ -111,6 +111,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   // AI Endpoint
   const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
   const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
+  const [geminiApiKey, setGeminiApiKey] = useState(profile.geminiApiKey || "");
   const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
   const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
   
@@ -295,6 +296,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setPinLockCode(profile.pinLockCode || "");
     setCustomAiEndpoint(profile.customAiEndpoint || "");
     setCustomAiKey(profile.customAiKey || "");
+    setGeminiApiKey(profile.geminiApiKey || "");
     setCustomAiModel(profile.customAiModel || "");
     setAiMode(profile.aiMode || "local");
   }, [profile]);
@@ -318,7 +320,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     try {
       const payload: any = { isTestConnection: true, aiMode };
       if (aiMode === "gemini") {
-        payload.customAiKey = customAiKey;
+        payload.customAiKey = geminiApiKey;
       }
       if (aiMode === "custom") {
         payload.customAiEndpoint = customAiEndpoint;
@@ -376,6 +378,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       avatarUrl,
       pinLockEnabled,
       pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
+      geminiApiKey: geminiApiKey.trim() || undefined,
       customAiEndpoint: customAiEndpoint.trim() || undefined,
       customAiKey: customAiKey.trim() || undefined,
       customAiModel: customAiModel.trim() || undefined,
@@ -1545,8 +1548,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   </p>
                   <input
                     type="password"
-                    value={customAiKey}
-                    onChange={(e) => setCustomAiKey(e.target.value)}
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
                     placeholder="Masukkan Gemini API Key"
                     className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                   />

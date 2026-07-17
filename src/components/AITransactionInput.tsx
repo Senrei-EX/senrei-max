@@ -243,11 +243,15 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           }
         }
       } else {
-        // Single AI mode (custom only)
+        // Single AI mode (gemini or custom)
         const payload: Record<string, any> = { text: trimmed, aiMode: profile?.aiMode || "custom" };
-        if (profile?.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
-        if (profile?.customAiKey) payload.customAiKey = profile.customAiKey;
-        if (profile?.customAiModel) payload.customAiModel = profile.customAiModel;
+        if (profile?.aiMode === "gemini") {
+          if (profile?.geminiApiKey) payload.customAiKey = profile.geminiApiKey;
+        } else {
+          if (profile?.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
+          if (profile?.customAiKey) payload.customAiKey = profile.customAiKey;
+          if (profile?.customAiModel) payload.customAiModel = profile.customAiModel;
+        }
         try {
           const data = await parseWithPayload(payload);
           if (data.isFallback) throw new Error(data.aiError || "AI parse failed");
