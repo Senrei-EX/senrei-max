@@ -159,16 +159,27 @@ function fallbackLocalParser(text: string) {
   }
 
   if (!isCcPayment && /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/.test(lowercase)) {
-    const tMatch = lowercase.match(/(?:cicil|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)/i) ||
-                   lowercase.match(/(\d+)\s*(?:bln|bulan|x|kali)\s*(?:cicil|angsuran|tenor)/i) ||
-                   lowercase.match(/(?:cicil|angsuran)\s*(\d+)\s*(?:x|kali)/i) ||
-                   lowercase.match(/cicilan\s*(\d+)x/i);
-    
     isInstallment = true;
-    if (tMatch) {
-      tenor = parseInt(tMatch[1], 10);
+    
+    // Cari angka tenor secara robust
+    const m1 = lowercase.match(/(?:cicil|cicilan|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)?/i);
+    const m2 = lowercase.match(/(\d+)\s*(?:bln|bulan|x|kali)\s*(?:cicil|cicilan|angsuran|tenor)/i);
+    const m3 = lowercase.match(/(?:cicil|cicilan)\s*(\d+)\s*(?:x|kali)?/i);
+    const m4 = lowercase.match(/\b(\d+)\s*x\b/i);
+    const m5 = lowercase.match(/\b(\d+)\s*(?:bulan|bln)\b/i);
+
+    if (m1) {
+      tenor = parseInt(m1[1], 10);
+    } else if (m2) {
+      tenor = parseInt(m2[1], 10);
+    } else if (m3) {
+      tenor = parseInt(m3[1], 10);
+    } else if (m4) {
+      tenor = parseInt(m4[1], 10);
+    } else if (m5) {
+      tenor = parseInt(m5[1], 10);
     } else {
-      tenor = 12;
+      tenor = 12; // Default 12 bulan
     }
   }
 
@@ -600,7 +611,7 @@ Teks Input Pengguna: "${text}"
 
   try {
     const response = await client.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-1.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
