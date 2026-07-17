@@ -12,7 +12,7 @@ class SenreiDatabase extends Dexie {
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(5).stores({
+    this.version(6).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
@@ -20,8 +20,14 @@ class SenreiDatabase extends Dexie {
       livingCostEstimateCache: "id",
       subscriptions: "++id, name, isActive, lastPostedMonth",
       aiOverrides: "inputText"
+    }).upgrade(async (tx) => {
+      await tx.table("transactions").toCollection().modify((t) => t);
     });
   }
+}
+
+function dbExec<T>(fn: () => Promise<T>): Promise<T | null> {
+  return fn().catch((err) => { console.error("DB error:", err); return null; });
 }
 
 export const db = new SenreiDatabase();
@@ -119,8 +125,8 @@ export async function syncStagesProgress() {
 
   const targets = calculateStageTargets(profile);
   
-  // Get all tabungan transactions grouped by stageLink and subCategory
-  const transactions = await db.transactions.toArray();
+  // Get only tabungan transactions for stage progress calculation
+  const transactions = await db.transactions.where("category").equals("tabungan").toArray();
   const savingsCashByStage: Record<string, number> = {
     dana_darurat: 0,
     tempat_tinggal: 0,
@@ -147,29 +153,24 @@ export async function syncStagesProgress() {
   });
 
   transactions.forEach((tx) => {
-    if (tx.category === TransactionCategory.Tabungan) {
-      if (tx.stageLink) {
-        if (tx.stageLink === "dana_darurat") {
-          // Rule 3c: Dana Darurat TIDAK BOLEH menerima kontribusi investasi — wajib cash likuid
-          savingsCashByStage.dana_darurat += tx.amount;
-        } else if (tx.stageLink === "dana_anak") {
-          // Child fund is cash only as per Revision 3.1: "funding_sources — BARU — hanya untuk Tempat Tinggal & Dana Pensiun"
-          savingsCashByStage.dana_anak += tx.amount;
+    if (tx.stageLink) {
+      if (tx.stageLink === "dana_darurat") {
+        savingsCashByStage.dana_darurat += tx.amount;
+      } else if (tx.stageLink === "dana_anak") {
+        savingsCashByStage.dana_anak += tx.amount;
+      } else {
+        if (tx.subCategory === "investasi") {
+          savingsInvestByStage[tx.stageLink] += tx.amount;
         } else {
-          // tempat_tinggal or dana_pensiun
-          if (tx.subCategory === "investasi") {
-            savingsInvestByStage[tx.stageLink] += tx.amount;
-          } else {
-            savingsCashByStage[tx.stageLink] += tx.amount;
-          }
+          savingsCashByStage[tx.stageLink] += tx.amount;
         }
-      } else if (tx.goalLink !== undefined) {
-        if (savingsCashByGoal[tx.goalLink] !== undefined) {
-          if (tx.subCategory === "investasi") {
-            savingsInvestByGoal[tx.goalLink] += tx.amount;
-          } else {
-            savingsCashByGoal[tx.goalLink] += tx.amount;
-          }
+      }
+    } else if (tx.goalLink !== undefined) {
+      if (savingsCashByGoal[tx.goalLink] !== undefined) {
+        if (tx.subCategory === "investasi") {
+          savingsInvestByGoal[tx.goalLink] += tx.amount;
+        } else {
+          savingsCashByGoal[tx.goalLink] += tx.amount;
         }
       }
     }
@@ -258,29 +259,24 @@ export async function getDashboardStats() {
   if (!profile) return null;
 
   const stages = await db.stages.orderBy("order").toArray();
-  const transactions = await db.transactions.toArray();
   
-  // Calculate cycle info
-  // Define cycle as monthly, e.g. from 1st day of month or a specified payday.
-  // For simplicity, let's calculate days elapsed in the current month
   const today = new Date();
   const cycleDay = today.getDate();
   const totalDaysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-
-  // Calculate spent in current month for Kebutuhan & Keinginan
   const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+
+  // Only load current month's transactions using timestamp index
+  const monthTxs = await db.transactions.where("timestamp").above(firstOfMonth).toArray();
   
   let spentKebutuhan = 0;
   let spentKeinginan = 0;
   let savedTabungan = 0;
 
-  transactions.forEach((tx) => {
-    if (tx.timestamp >= firstOfMonth) {
-      if (tx.category === TransactionCategory.Kebutuhan) spentKebutuhan += tx.amount;
-      else if (tx.category === TransactionCategory.Keinginan) spentKeinginan += tx.amount;
-      else if (tx.category === TransactionCategory.Tabungan) savedTabungan += tx.amount;
-    }
-  });
+  for (const tx of monthTxs) {
+    if (tx.category === TransactionCategory.Kebutuhan) spentKebutuhan += tx.amount;
+    else if (tx.category === TransactionCategory.Keinginan) spentKeinginan += tx.amount;
+    else if (tx.category === TransactionCategory.Tabungan) savedTabungan += tx.amount;
+  }
 
   // Allocations (e.g. standard rule 50-30-20 of income)
   const allocatedKebutuhan = Math.round(profile.incomeMonthly * 0.5);
