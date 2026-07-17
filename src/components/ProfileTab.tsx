@@ -412,7 +412,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     });
 
     await db.stages.bulkPut(updatedStages);
-    await syncStagesProgress();
+    try { await syncStagesProgress(); } catch (_) {}
 
     setSaveSuccess(true);
     setShowToast(true);
