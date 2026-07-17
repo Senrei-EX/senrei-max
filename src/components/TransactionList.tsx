@@ -6,11 +6,9 @@ interface TransactionListProps {
   transactions: Transaction[];
   onDeleteTransaction: (id: number) => void;
   onUpdateTransaction: (transaction: Transaction) => void;
-  selectedDate: Date;
-  onResetDate: () => void;
 }
 
-export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDate, onResetDate }: TransactionListProps) {
+export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction }: TransactionListProps) {
   // State for Edit Modal
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editDescription, setEditDescription] = useState("");
@@ -186,80 +184,73 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     setEditingTx(null);
   };
 
-  // Filter and sort by selectedDate
-  const today = new Date();
-  const isToday =
-    selectedDate.getDate() === today.getDate() &&
-    selectedDate.getMonth() === today.getMonth() &&
-    selectedDate.getFullYear() === today.getFullYear();
+  // Sort by timestamp descending (newest first)
+  const sortedTxs = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
 
-  const filteredTxs = transactions
-    .filter((tx) => {
-      const d = new Date(tx.timestamp);
-      return (
-        d.getDate() === selectedDate.getDate() &&
-        d.getMonth() === selectedDate.getMonth() &&
-        d.getFullYear() === selectedDate.getFullYear()
-      );
-    })
-    .sort((a, b) => b.timestamp - a.timestamp);
-
-  const activeDateLabel = selectedDate.toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+  // Group transactions by date string
+  const groupedTxs: { [dateStr: string]: Transaction[] } = {};
+  sortedTxs.forEach((tx) => {
+    const dateStr = new Date(tx.timestamp).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    if (!groupedTxs[dateStr]) {
+      groupedTxs[dateStr] = [];
+    }
+    groupedTxs[dateStr].push(tx);
   });
 
   return (
     <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-        <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base font-bold text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
+        <div>
+          <h3 className="font-display text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
             Riwayat Transaksi
             <span className="text-xs font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">
-              {filteredTxs.length}
+              {sortedTxs.length}
             </span>
-            {!isToday && (
-              <button
-                onClick={onResetDate}
-                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer shrink-0"
-              >
-                Hari Ini <X className="h-2.5 w-2.5" />
-              </button>
-            )}
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            {isToday ? "Hari ini — " : ""}{activeDateLabel}
+            Daftar pengeluaran dan tabungan yang telah tercatat
           </p>
         </div>
       </div>
 
-      {filteredTxs.length === 0 ? (
+      {sortedTxs.length === 0 ? (
         <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
           <Calendar className="h-8 w-8 text-slate-400 mx-auto mb-2.5" />
-          <p className="text-xs text-slate-550">Tidak ada transaksi pada tanggal ini.</p>
+          <p className="text-xs text-slate-550">Belum ada transaksi tercatat bulan ini.</p>
           <p className="text-[10px] text-slate-500 mt-0.5 font-sans">
-            Pilih tanggal lain di kalender atau klik + untuk mencatat.
+            Gunakan input AI di atas atau formulir manual untuk memulai.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col max-h-96 overflow-y-auto pr-1">
-          {filteredTxs.map((tx) => {
-            const isTabungan = tx.category === TransactionCategory.Tabungan;
-            const hasId = tx.id !== undefined;
-            const isExpanded = expandedTxId === tx.id;
+        <div className="space-y-5 max-h-96 overflow-y-auto pr-1">
+          {Object.keys(groupedTxs).map((dateStr) => (
+            <div key={dateStr} className="space-y-2">
+              {/* Group Date Header */}
+              <div className="text-[9px] uppercase font-bold tracking-wider text-slate-400 bg-slate-50 py-1 px-2 rounded-lg border border-slate-150 w-fit">
+                {getGroupTitle(dateStr)}
+              </div>
 
-            return (
-              <div
-                key={tx.id || Math.random()}
-                onClick={() => {
-                  if (hasId) {
-                    setExpandedTxId(isExpanded ? null : tx.id!);
-                  }
-                }}
-                className="flex flex-col p-3 rounded-xl hover:bg-slate-50/50 transition-all duration-150 cursor-pointer border-b border-slate-100 last:border-b-0"
-              >
+              {/* Transactions in this Day */}
+              <div className="flex flex-col">
+                {groupedTxs[dateStr].map((tx) => {
+                  const isTabungan = tx.category === TransactionCategory.Tabungan;
+                  const hasId = tx.id !== undefined;
+                  const isExpanded = expandedTxId === tx.id;
+
+                  return (
+                    <div
+                      key={tx.id || Math.random()}
+                      onClick={() => {
+                        if (hasId) {
+                          setExpandedTxId(isExpanded ? null : tx.id!);
+                        }
+                      }}
+                      className="flex flex-col p-3 rounded-xl hover:bg-slate-50/50 transition-all duration-150 cursor-pointer border-b border-slate-100 last:border-b-0"
+                    >
                       {/* Default row view */}
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -374,8 +365,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         </div>
                       )}
                     </div>
-            );
-          })}
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

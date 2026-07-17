@@ -85,10 +85,6 @@ export default function App() {
   // CC/PayLater drawer state
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
-  // Calendar selected date (default = today)
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const handleResetDate = () => setSelectedDate(new Date());
-
   // Cycle evaluation and quick deposit states
   const [evalData, setEvalData] = useState<{
     cycleKey: string;
@@ -1138,30 +1134,47 @@ export default function App() {
               />
             </div>
 
-            {/* 5. KALENDER DANA */}
-            <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
-              <ActivityHeatmap 
-                transactions={transactions || []} 
-                selectedDate={selectedDate}
-                onSelectDate={(date) => {
-                  setSelectedDate(date);
-                  setSelectedTimestampForAdd(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0).getTime());
-                }}
-              />
-            </div>
+            {/* standalone Trigger #4 high debt ratio alert card */}
+            {(() => {
+              const CC_PAYLATER_IDS = [
+                "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
+                "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
+                "Traveloka PayLater", "OVO PayLater"
+              ];
+              let ccOutstanding = 0;
+              (transactions || []).forEach(tx => {
+                if (tx.timestamp <= today.getTime()) {
+                  const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+                  const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
+                                         tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
+                                         tx.aiDetails?.paymentMethodDetail === "PayLater" ||
+                                         isCardFunding;
+                  if (isCcOrPaylater && !tx.isCcPayment) {
+                    ccOutstanding += tx.amount;
+                  }
+                }
+              });
 
-            {/* 6. RIWAYAT TRANSAKSI — filtered by selectedDate */}
-            <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
-              <TransactionList 
-                transactions={transactions || []} 
-                onDeleteTransaction={handleDeleteTransaction} 
-                onUpdateTransaction={handleUpdateTransaction}
-                selectedDate={selectedDate}
-                onResetDate={handleResetDate}
-              />
-            </div>
+              const totalDebt = (profile.existing_debt_balance || 0) + ccOutstanding;
+              const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
+              if (debtRatio > 0.3) {
+                const percentage = Math.round(debtRatio * 100);
+                return (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-250 flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
+                    <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="text-xs font-bold text-rose-800 uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        Total kewajiban utang & cicilan aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap batasi penggunaan BNPL dan stop utang baru!
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
-            {/* 7. KEWAJIBAN CC & PAYLATER — di bawah riwayat transaksi */}
+            {/* 4.5. CC & PAYLATER OUTSTANDING DEBTS CARD */}
             {(() => {
               const CC_PAYLATER_CONFIG = [
                 { id: "BCA Visa", label: "💳 BCA Visa" },
@@ -1206,11 +1219,17 @@ export default function App() {
                 const diffTime = dueZero.getTime() - startOfToday.getTime();
                 const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-                return { id: card.id, label: card.label, outstanding, due, diffDays };
+                return {
+                  id: card.id,
+                  label: card.label,
+                  outstanding,
+                  due,
+                  diffDays
+                };
               }).filter(c => c.outstanding > 0);
 
               return (
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "250ms" }}>
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
                   <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
                     <CreditCard className="h-4.5 w-4.5 text-slate-700" />
                     <div>
@@ -1264,10 +1283,13 @@ export default function App() {
                         }
 
                         const formattedDueDate = new Intl.DateTimeFormat("id-ID", {
-                          day: "numeric", month: "short"
+                          day: "numeric",
+                          month: "short"
                         }).format(card.due);
 
                         const isExpanded = expandedCardId === card.id;
+
+                        // Compute all transactions for this card
                         const allCardTxs = (transactions || []).filter(tx =>
                           tx.aiDetails?.fundingSource === card.id && tx.timestamp <= today.getTime()
                         );
@@ -1276,20 +1298,28 @@ export default function App() {
                         const paymentTxs = (transactions || []).filter(tx =>
                           tx.isCcPayment === true && tx.paidCardId === card.id && tx.timestamp <= today.getTime()
                         );
-                        const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => sum + tx.amount, 0);
+
+                        const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => {
+                          return sum + tx.amount;
+                        }, 0);
 
                         return (
                           <div key={card.id} className="rounded-xl border border-slate-200 overflow-hidden">
+                            {/* Card Header Row — clickable */}
                             <button
                               onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
                               className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-slate-100 transition-colors"
                             >
                               <div className="space-y-0.5 text-left">
                                 <span className="text-[10px] font-bold text-slate-700 block">{card.label}</span>
-                                <p className="text-xs font-mono font-black text-slate-800 leading-none">{formatIDR(card.outstanding)}</p>
+                                <p className="text-xs font-mono font-black text-slate-800 leading-none">
+                                  {formatIDR(card.outstanding)}
+                                </p>
                               </div>
                               <div className="flex flex-col items-end gap-1 shrink-0">
-                                <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>{progressText}</span>
+                                <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>
+                                  {progressText}
+                                </span>
                                 <div className="flex items-center gap-1 text-[8px] text-slate-450 font-mono">
                                   <span>Due: {formattedDueDate}</span>
                                   <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
@@ -1297,14 +1327,18 @@ export default function App() {
                               </div>
                             </button>
 
+                            {/* Expandable Drawer */}
                             {isExpanded && (
                               <div className="border-t border-slate-150 bg-white p-3 space-y-3 animate-scaleIn">
+
+                                {/* Seksi 1: Cicilan Aktif */}
                                 {installmentTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider flex items-center gap-1">
                                       <Receipt className="h-3 w-3" /> Cicilan Aktif
                                     </span>
                                     {installmentTxs.map(tx => {
+                                      const perMonth = tx.amount;
                                       const idx = tx.installmentIndex || 1;
                                       const total = tx.tenor || 1;
                                       const remaining = total - idx + 1;
@@ -1316,10 +1350,12 @@ export default function App() {
                                         <div key={tx.id} className="p-2.5 bg-amber-50/50 border border-amber-100 rounded-xl space-y-1.5">
                                           <div className="flex items-start justify-between gap-2">
                                             <span className="text-[10px] font-semibold text-slate-700 leading-snug">{tx.description}</span>
-                                            <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>Sisa {remaining} bln</span>
+                                            <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
+                                              Sisa {remaining} bln
+                                            </span>
                                           </div>
                                           <div className="flex items-center justify-between text-[9px] text-slate-500">
-                                            <span className="font-mono font-bold text-amber-800">{formatIDR(tx.amount)}<span className="font-normal">/bln</span></span>
+                                            <span className="font-mono font-bold text-amber-800">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
                                             <span>Bulan {idx}/{total}</span>
                                           </div>
                                           <div className="w-full bg-slate-200 rounded-full h-1">
@@ -1331,6 +1367,7 @@ export default function App() {
                                   </div>
                                 )}
 
+                                {/* Seksi 2: Tagihan & Pengeluaran Biasa */}
                                 {regularTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1">
@@ -1360,6 +1397,7 @@ export default function App() {
                                   </div>
                                 )}
 
+                                {/* Seksi 3: Pelunasan */}
                                 {paymentTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
@@ -1379,6 +1417,7 @@ export default function App() {
                                   </div>
                                 )}
 
+                                {/* Footer Summary */}
                                 <div className="pt-2 border-t border-slate-150 space-y-1">
                                   {monthlyInstallmentTotal > 0 && (
                                     <div className="flex justify-between text-[9px]">
@@ -1404,6 +1443,35 @@ export default function App() {
                 </div>
               );
             })()}
+
+            {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
+            <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
+              <ActivityHeatmap 
+                transactions={transactions || []} 
+                onAddTransactionAtTimestamp={(ts) => {
+                  setSelectedTimestampForAdd(ts);
+                  setEditingTransaction(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onEditTransaction={(tx) => {
+                  setEditingTransaction(tx);
+                  setSelectedTimestampForAdd(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
+            </div>
+
+            {/* RECENT HISTORIC TRANSACTION LIST */}
+            <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
+              <TransactionList 
+                transactions={transactions || []} 
+                onDeleteTransaction={handleDeleteTransaction} 
+                onUpdateTransaction={handleUpdateTransaction}
+              />
+            </div>
           </>
         ) : activeTab === "analisis" ? (
           <div className="animate-fadeIn">
