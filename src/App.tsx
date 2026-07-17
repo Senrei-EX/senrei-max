@@ -834,15 +834,19 @@ export default function App() {
 
           {/* USER AVATAR BUTTON */}
           <button
-            onClick={() => setShowUserMenu(!showUserMenu)}
+            onClick={() => {
+              setActiveTab("profil");
+              setProfileSubSection("profil");
+            }}
             className="flex items-center gap-1.5 focus:outline-none cursor-pointer active:scale-95 transition-transform"
+            title="Profil Pengguna"
           >
             <div className="relative">
               <img 
                 src={profile.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"} 
                 alt="User Avatar" 
                 className={`h-9 w-9 rounded-full object-cover border-2 aspect-square shrink-0 transition-all duration-300 ${
-                  showUserMenu || activeTab === "profil"
+                  activeTab === "profil"
                     ? "border-emerald-700 shadow-sm"
                     : "border-slate-200 hover:border-emerald-700/50"
                 }`}
@@ -851,92 +855,6 @@ export default function App() {
               <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-600 border-2 border-[#FAF8F5]"></span>
             </div>
           </button>
-
-          {/* BACKDROP FOR DROPDOWN CLOSE */}
-          {showUserMenu && (
-            <div 
-              className="fixed inset-0 z-40 bg-transparent" 
-              onClick={() => setShowUserMenu(false)} 
-            />
-          )}
-
-          {/* DROPDOWN MENU */}
-          {showUserMenu && (
-            <div className="absolute right-0 top-11 w-48 rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
-              {/* User Meta header */}
-              <div className="px-4 py-3 border-b border-slate-100 bg-[#FAF8F5]/60">
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Pengguna</p>
-                <p className="text-xs font-bold text-slate-800 truncate mt-0.5">{profile.name}</p>
-                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-100 mt-1">
-                  💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
-                </span>
-              </div>
-
-              {/* Items */}
-              <div className="p-1.5 space-y-0.5">
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("profil");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "profil"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <User className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Profil</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("preferences");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "preferences"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <Settings className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Setting</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("custom_ai");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "custom_ai"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>AI Endpoint</span>
-                </button>
-
-                <div className="h-px bg-slate-100 my-1" />
-
-                <button
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    handleResetApp();
-                  }}
-                  className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Keluar</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </header>
 
@@ -1847,18 +1765,7 @@ export default function App() {
           <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
         </button>
 
-        {/* Right Slot 2: Profil */}
-        <button
-          onClick={() => setActiveTab("profil")}
-          className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
-          title="Profil Pengguna"
-          id="nav-profil"
-        >
-          {activeTab === "profil" && (
-            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
-          )}
-          <User className={`h-5 w-5 transition-transform ${activeTab === "profil" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
-        </button>
+
 
       </div>
     </div>
