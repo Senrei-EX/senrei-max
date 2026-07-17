@@ -119,27 +119,30 @@ export function fallbackLocalParser(text: string) {
   let paymentMethod = "QRIS";
   let paymentMethodDetail = "QRIS";
   
-  if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
-    paymentMethod = "cash";
-    paymentMethodDetail = "Cash";
-  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri)\b/.test(lowercase)) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Bank Transfer";
-  } else if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
-    paymentMethod = "e-wallet";
-    paymentMethodDetail = "E-Wallet";
+  if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) {
+    paymentMethod = "transfer"; // High level mapped to transfer
+    paymentMethodDetail = "Credit Card";
+  } else if (/\b(?:debit|kartu debit)\b/.test(lowercase)) {
+    paymentMethod = "transfer"; // High level mapped to transfer
+    paymentMethodDetail = "Debit Card";
   } else if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
     paymentMethod = "BNPL";
     paymentMethodDetail = "PayLater";
+  } else if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
+    paymentMethod = "e-wallet";
+    paymentMethodDetail = "E-Wallet";
+  } else if (/\bqris\b/.test(lowercase)) {
+    paymentMethod = "QRIS";
+    paymentMethodDetail = "QRIS";
+  } else if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Cash";
   } else if (/\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
     paymentMethod = "pinjol";
     paymentMethodDetail = "Unpaid / Debt";
-  } else if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) {
+  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri|cimb|jago|seabank)\b/.test(lowercase)) {
     paymentMethod = "transfer";
-    paymentMethodDetail = "Credit Card";
-  } else if (/\b(?:debit|kartu debit)\b/.test(lowercase)) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Debit Card";
+    paymentMethodDetail = "Bank Transfer";
   }
 
   // 3.5. Parsing CC Payment & Installment

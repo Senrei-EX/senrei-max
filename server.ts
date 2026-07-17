@@ -92,16 +92,43 @@ function fallbackLocalParser(text: string) {
 
   // 3. Parse Payment Method
   let paymentMethod = "QRIS";
-  if (lowercase.includes("tunai") || lowercase.includes("cash") || lowercase.includes("duit")) {
-    paymentMethod = "cash";
-  } else if (lowercase.includes("transfer") || lowercase.includes("m-banking") || lowercase.includes("rekening")) {
-    paymentMethod = "transfer";
-  } else if (lowercase.includes("gopay") || lowercase.includes("ovo") || lowercase.includes("dana") || lowercase.includes("wallet")) {
-    paymentMethod = "e-wallet";
-  } else if (lowercase.includes("paylater") || lowercase.includes("spaylater") || lowercase.includes("bnpl")) {
+  let paymentMethodDetail = "QRIS";
+  if (lowercase.includes("cc") || lowercase.includes("credit card") || lowercase.includes("kartu kredit")) {
+    paymentMethod = "transfer"; // High level mapped to transfer
+    paymentMethodDetail = "Credit Card";
+  } else if (lowercase.includes("debit") || lowercase.includes("kartu debit")) {
+    paymentMethod = "transfer"; // High level mapped to transfer
+    paymentMethodDetail = "Debit Card";
+  } else if (lowercase.includes("paylater") || lowercase.includes("spaylater") || lowercase.includes("kredivo") || lowercase.includes("akula")) {
     paymentMethod = "BNPL";
-  } else if (lowercase.includes("pinjol") || lowercase.includes("pinjaman") || lowercase.includes("ada pundi")) {
+    paymentMethodDetail = "PayLater";
+  } else if (lowercase.includes("gopay") || lowercase.includes("ovo") || lowercase.includes("dana") || lowercase.includes("shopeepay") || lowercase.includes("linkaja") || lowercase.includes("e-wallet")) {
+    paymentMethod = "e-wallet";
+    paymentMethodDetail = "E-Wallet";
+  } else if (lowercase.includes("qris")) {
+    paymentMethod = "QRIS";
+    paymentMethodDetail = "QRIS";
+  } else if (lowercase.includes("tunai") || lowercase.includes("cash") || lowercase.includes("duit") || lowercase.includes("kembalian")) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Cash";
+  } else if (lowercase.includes("pinjol") || lowercase.includes("pinjam") || lowercase.includes("pinjaman") || lowercase.includes("ada pundi") || lowercase.includes("utang") || lowercase.includes("bon")) {
     paymentMethod = "pinjol";
+    paymentMethodDetail = "Unpaid / Debt";
+  } else if (lowercase.includes("transfer") || lowercase.includes("tf") || lowercase.includes("atm") || lowercase.includes("rekening") || lowercase.includes("mbanking") || lowercase.includes("bca") || lowercase.includes("mandiri") || lowercase.includes("bni") || lowercase.includes("bri") || lowercase.includes("cimb") || lowercase.includes("jago") || lowercase.includes("seabank")) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Bank Transfer";
+  } else if (lowercase.includes("autodebit") || lowercase.includes("auto debit")) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Auto Debit";
+  } else if (lowercase.includes("dibayarin") || lowercase.includes("traktir")) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Paid by Someone Else";
+  } else if (lowercase.includes("voucher") || lowercase.includes("gift card")) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Voucher / Gift Card";
+  } else if (lowercase.includes("saldo") || lowercase.includes("balance")) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Balance";
   }
 
   // 4. Parse Stage Link (if Tabungan)
@@ -193,23 +220,9 @@ function fallbackLocalParser(text: string) {
     description += ` di ${location}`;
   }
 
-  // Deduce details for fallback (Revisi 4.0)
-  let paymentMethodDetail = "Cash";
-  const lowercaseText = text.toLowerCase();
-  if (lowercaseText.includes("qris")) paymentMethodDetail = "QRIS";
-  else if (lowercaseText.includes("gopay") || lowercaseText.includes("ovo") || lowercaseText.includes("dana") || lowercaseText.includes("shopeepay") || lowercaseText.includes("linkaja") || lowercaseText.includes("e-wallet")) paymentMethodDetail = "E-Wallet";
-  else if (lowercaseText.includes("paylater") || lowercaseText.includes("spaylater") || lowercaseText.includes("kredivo") || lowercaseText.includes("akula")) paymentMethodDetail = "PayLater";
-  else if (lowercaseText.includes("cc") || lowercaseText.includes("credit card") || lowercaseText.includes("kartu kredit")) paymentMethodDetail = "Credit Card";
-  else if (lowercaseText.includes("debit") || lowercaseText.includes("kartu debit")) paymentMethodDetail = "Debit Card";
-  else if (lowercaseText.includes("transfer") || lowercaseText.includes("tf") || lowercaseText.includes("atm")) paymentMethodDetail = "Bank Transfer";
-  else if (lowercaseText.includes("autodebit") || lowercaseText.includes("auto debit")) paymentMethodDetail = "Auto Debit";
-  else if (lowercaseText.includes("dibayarin") || lowercaseText.includes("traktir")) paymentMethodDetail = "Paid by Someone Else";
-  else if (lowercaseText.includes("utang") || lowercaseText.includes("bon") || lowercaseText.includes("pinjam")) paymentMethodDetail = "Unpaid / Debt";
-  else if (lowercaseText.includes("voucher") || lowercaseText.includes("gift card")) paymentMethodDetail = "Voucher / Gift Card";
-  else if (lowercaseText.includes("saldo") || lowercaseText.includes("balance")) paymentMethodDetail = "Balance";
-
+  const lowercaseText = lowercase;
   let fundingSource = "Cash Wallet";
-  if (lowercaseText.includes("bca")) fundingSource = "BCA";
+  if (lowercase.includes("bca")) fundingSource = "BCA";
   else if (lowercaseText.includes("mandiri")) fundingSource = "Mandiri";
   else if (lowercaseText.includes("bni")) fundingSource = "BNI";
   else if (lowercaseText.includes("bri")) fundingSource = "BRI";
