@@ -398,11 +398,12 @@ export default function App() {
           };
           await db.transactions.add(newTx);
         }
+      } else {
         const newTx: Transaction = {
           ...txData,
           timestamp: finalTimestamp,
           source: txData.source || "manual",
-        };
+        } as Transaction;
         await db.transactions.add(newTx);
 
         // Auto-Register to Subscriptions Manager if category/sifatnya Subscription

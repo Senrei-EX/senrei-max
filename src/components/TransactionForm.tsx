@@ -167,7 +167,30 @@ export default function TransactionForm({
       setCategory(initialData.category);
       setIsFixedExpense(initialData.isFixedExpense || false);
       setPaymentMethodDetail(initialData.aiDetails?.paymentMethodDetail || "QRIS");
-      setFundingSource(initialData.aiDetails?.fundingSource || "BCA");
+
+      const detectedSource = initialData.aiDetails?.fundingSource || "BCA";
+      const combined = [
+        ...ALL_FUNDING_SOURCES,
+        ...(profile?.customFundingSources || [])
+      ];
+      const matched = combined.find(s => 
+        s.id.toLowerCase() === detectedSource.toLowerCase() ||
+        s.label.toLowerCase().includes(detectedSource.toLowerCase())
+      );
+      
+      const finalSrc = matched ? matched.id : detectedSource;
+      setFundingSource(finalSrc);
+      
+      // Auto-add to preferred sources in database
+      if (matched && profile) {
+        const currentPreferred = profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
+        if (!currentPreferred.includes(matched.id)) {
+          const nextSources = [...currentPreferred, matched.id];
+          db.userProfile.update("current", { preferredFundingSources: nextSources });
+          console.log(`[Auto-Preferred Funding Source] Added ${matched.id} to preferred sources.`);
+        }
+      }
+
       setMerchantChannel(initialData.aiDetails?.merchantChannel || "Offline Store");
       setMerchant(initialData.aiDetails?.merchant || "");
       setMerchantCategory(initialData.aiDetails?.merchantCategory || "Umum");
@@ -193,7 +216,7 @@ export default function TransactionForm({
       const ts = initialTimestamp || new Date().getTime();
       setTransactionDate(formatDateForInput(ts));
     }
-  }, [initialData, initialTimestamp]);
+  }, [initialData, initialTimestamp, profile]);
 
   // Sync default primary paymentMethod and fundingSource depending on category
   const [showAdvanced, setShowAdvanced] = useState(true);
@@ -206,10 +229,16 @@ export default function TransactionForm({
   }, [preferredPaymentMethods]);
 
   useEffect(() => {
-    if (preferredFundingSources.length > 0 && !preferredFundingSources.includes(fundingSource)) {
+    const combined = [
+      ...ALL_FUNDING_SOURCES,
+      ...(profile?.customFundingSources || [])
+    ];
+    const isValid = combined.some(s => s.id === fundingSource);
+    
+    if (preferredFundingSources.length > 0 && !preferredFundingSources.includes(fundingSource) && !isValid) {
       setFundingSource(preferredFundingSources[0]);
     }
-  }, [preferredFundingSources]);
+  }, [preferredFundingSources, fundingSource, profile]);
 
   // Auto-deduce smart defaults when description or category changes to assist manual logger
   useEffect(() => {
