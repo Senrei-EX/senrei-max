@@ -208,6 +208,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   // Custom AI Endpoint Config
   const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
   const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
+  const [geminiApiKey, setGeminiApiKey] = useState((profile as any).geminiApiKey || "");
   const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
   const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
   const [showAiKey, setShowAiKey] = useState(false);
@@ -277,6 +278,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setAvatarUrl(profile.avatarUrl);
     setCustomAiEndpoint(profile.customAiEndpoint || "");
     setCustomAiKey(profile.customAiKey || "");
+    setGeminiApiKey((profile as any).geminiApiKey || "");
     setCustomAiModel(profile.customAiModel || "");
     setAiMode(profile.aiMode || "local");
     setCycleStartDay(profile.cycleStartDay || 1);
@@ -304,7 +306,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   // Reset test connection feedback when config changes
   useEffect(() => {
     setTestConnectionResult(null);
-  }, [aiMode, customAiEndpoint, customAiKey, customAiModel]);
+  }, [aiMode, customAiEndpoint, customAiKey, geminiApiKey, customAiModel]);
 
   // Handle live calculation recommendations for previewing targets
   const tempProfile: UserProfile = {
@@ -352,6 +354,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       avatarUrl,
       customAiEndpoint: customAiEndpoint.trim() || undefined,
       customAiKey: customAiKey.trim() || undefined,
+      geminiApiKey: geminiApiKey.trim() || undefined,
       customAiModel: customAiModel.trim() || undefined,
       aiMode,
       pinLockEnabled,
@@ -439,7 +442,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         body: JSON.stringify({
           text: "tes 10rb",
           customAiEndpoint: aiMode === "custom" ? customAiEndpoint.trim() : undefined,
-          customAiKey: customAiKey.trim(),
+          customAiKey: aiMode === "gemini" ? geminiApiKey.trim() : customAiKey.trim(),
           customAiModel: aiMode === "custom" ? customAiModel.trim() : undefined,
           aiMode: aiMode,
           isTestConnection: true,
@@ -1632,8 +1635,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     <input
                       type={showAiKey ? "text" : "password"}
                       placeholder="Masukkan Kunci API Gemini Anda (AIzaSy...)"
-                      value={customAiKey}
-                      onChange={(e) => setCustomAiKey(e.target.value)}
+                      value={geminiApiKey}
+                      onChange={(e) => setGeminiApiKey(e.target.value)}
                       className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                     />
                     <button
@@ -1654,7 +1657,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <button
                     type="button"
                     onClick={handleTestConnection}
-                    disabled={isTestingConnection || !customAiKey.trim()}
+                    disabled={isTestingConnection || !geminiApiKey.trim()}
                     className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-55 text-slate-700 font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Sparkles className={`h-3.5 w-3.5 text-emerald-800 ${isTestingConnection ? "animate-spin" : ""}`} />

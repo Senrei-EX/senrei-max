@@ -53,6 +53,7 @@ export interface UserProfile {
   avatarUrl?: string;                 // Custom profile picture URL or base64 string
   customAiEndpoint?: string;          // OpenAI-compatible custom AI endpoint (e.g. Ollama, OpenRouter)
   customAiKey?: string;               // Custom AI endpoint API Key
+  geminiApiKey?: string;              // Gemini API Key
   customAiModel?: string;             // Custom AI endpoint model name
   aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input: gemini, custom endpoint, or local offline
   pinLockEnabled?: boolean;           // Apakah kunci PIN aktif

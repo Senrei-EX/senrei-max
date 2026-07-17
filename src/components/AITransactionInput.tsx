@@ -101,10 +101,11 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       // Otherwise, prepare network payload
       const payload: Record<string, any> = { text: inputText };
-      
       if (profile) {
         if (profile.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
-        if (profile.customAiKey) payload.customAiKey = profile.customAiKey;
+        // Use geminiApiKey for gemini mode, and customAiKey for custom/other modes
+        const activeKey = profile.aiMode === "gemini" ? profile.geminiApiKey : profile.customAiKey;
+        if (activeKey) payload.customAiKey = activeKey;
         if (profile.customAiModel) payload.customAiModel = profile.customAiModel;
         if (profile.aiMode) payload.aiMode = profile.aiMode;
       }
