@@ -1052,7 +1052,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             <div className="space-y-3 text-xs">
               <p className="text-slate-600">Unduh data laporan keuangan dan transaksi dalam format standar (.csv).</p>
               <button 
-                onClick={() => alert("Mengunduh ekspor berkas data transaksi Senrei Finance...")}
+                onClick={() => alert("Mengunduh ekspor berkas data transaksi Senrei...")}
                 className="w-full bg-[#065f46] hover:bg-[#065f46]/95 text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <FileSpreadsheet className="h-4 w-4" />

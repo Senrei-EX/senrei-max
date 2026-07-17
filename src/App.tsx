@@ -370,7 +370,7 @@ export default function App() {
         <div className="flex flex-col items-center gap-4">
           <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm shrink-0" />
           <div className="text-center">
-            <p className="text-sm font-bold text-slate-700">Senrei Finance</p>
+            <p className="text-sm font-bold text-slate-700">Senrei</p>
             <p className="text-xs text-slate-400 mt-1">Memuat data...</p>
           </div>
           <div className="flex gap-1.5 mt-2">
@@ -402,7 +402,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-lg font-black tracking-tight text-slate-900 mt-2">Aplikasi Terkunci</h1>
-              <p className="text-xs text-slate-500 mt-1">Masukkan PIN untuk mengakses Senrei Finance</p>
+              <p className="text-xs text-slate-500 mt-1">Masukkan PIN untuk mengakses Senrei</p>
             </div>
           </div>
 

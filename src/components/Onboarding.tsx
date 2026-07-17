@@ -184,17 +184,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       <div className="mb-6 text-center flex flex-col items-center">
         <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm mb-2 shrink-0" />
         <h1 className="font-display text-2xl font-black tracking-tight text-slate-900">
-          Senrei Finance
+          Senrei
         </h1>
-        {step === 1 ? (
-          <p className="text-[10px] uppercase font-bold tracking-widest text-emerald-800 font-mono mt-1">
-            Prioritize. Plan. Prosper.
-          </p>
-        ) : (
-          <p className="text-xs text-slate-500 font-sans tracking-wide mt-1">
-            Tangga Prioritas Finansial • Offline-First PWA
-          </p>
-        )}
+        <p className="text-[10px] uppercase font-bold tracking-widest text-emerald-800 font-mono mt-1">
+          Prioritize. Plan. Prosper
+        </p>
       </div>
 
       {/* Visual Step Progress Indicator */}
