@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions } from "./lib/db";
+import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin } from "./lib/db";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
 import CycleProgressRing from "./components/CycleProgressRing";
@@ -608,10 +608,11 @@ export default function App() {
               autoFocus
               placeholder="Masukkan PIN"
               className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-white border border-slate-200 p-4 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const val = e.target.value.replace(/[^0-9]/g, "");
-                if (val.length === profile.pinLockCode?.length) {
-                  if (val === profile.pinLockCode) {
+                if (val.length === 4 || val.length === 6) {
+                  const hashed = await hashPin(val);
+                  if (hashed === profile.pinLockCode) {
                     setPinVerified(true);
                   } else {
                     alert("PIN Salah!");

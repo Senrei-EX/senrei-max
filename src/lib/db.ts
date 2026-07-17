@@ -30,6 +30,12 @@ function dbExec<T>(fn: () => Promise<T>): Promise<T | null> {
   return fn().catch((err) => { console.error("DB error:", err); return null; });
 }
 
+export async function hashPin(pin: string): Promise<string> {
+  const enc = new TextEncoder().encode(pin);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export const db = new SenreiDatabase();
 
 // Default Cities data for Macro Context in Indonesia

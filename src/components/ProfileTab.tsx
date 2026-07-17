@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
-import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions } from "../lib/db";
+import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
 import { 
   User, 
   Wallet, 
@@ -375,7 +375,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       customFundingSources,
       avatarUrl,
       pinLockEnabled,
-      pinLockCode: pinLockEnabled ? pinLockCode : undefined,
+      pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
       customAiEndpoint: customAiEndpoint.trim() || undefined,
       customAiKey: customAiKey.trim() || undefined,
       customAiModel: customAiModel.trim() || undefined,
