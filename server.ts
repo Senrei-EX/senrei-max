@@ -38,6 +38,19 @@ function extractJson(text: string): string {
   return text.trim();
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, errorMessage = "Timeout"): Promise<T> {
+  let timer: NodeJS.Timeout | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(errorMessage)), ms);
+    if (timer && typeof timer.unref === 'function') {
+      timer.unref();
+    }
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 // Fallback regex-based parser when Gemini API Key is missing or fails
 function fallbackLocalParser(text: string) {
   const lowercase = text.toLowerCase();
@@ -523,13 +536,17 @@ Teks Input Pengguna: "${text}"
   }
 
   try {
-    const response = await client.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      }
-    });
+    const response = await withTimeout(
+      client.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+        }
+      }),
+      10000,
+      "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
+    );
 
     const replyText = response.text || "";
     const cleanJsonStr = extractJson(replyText);
@@ -667,10 +684,14 @@ ${JSON.stringify(clusters, null, 2)}
   }
 
   try {
-    const response = await client.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-    });
+    const response = await withTimeout(
+      client.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: prompt,
+      }),
+      10000,
+      "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
+    );
     return res.json({ narrative: (response.text || "").trim() });
   } catch (err) {
     console.error("Gemini failed for Report. Using local fallback.");
