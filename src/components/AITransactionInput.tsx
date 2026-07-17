@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store } from "lucide-react";
+import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store, ChevronDown, ChevronUp } from "lucide-react";
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db } from "../lib/db";
 import { fallbackLocalParser } from "../lib/localParser";
@@ -72,6 +72,8 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
       merchantCategory?: string;
     };
   } | null>(null);
+
+  const [showAiDetailsEdit, setShowAiDetailsEdit] = useState(false);
 
   const handleParse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,11 +218,13 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
     // Reset form
     setInputText("");
     setParsedResult(null);
+    setShowAiDetailsEdit(false);
   };
 
   const handleReset = () => {
     setParsedResult(null);
     setInputText("");
+    setShowAiDetailsEdit(false);
   };
 
   const formatIDR = (num: number) => {
@@ -546,6 +550,126 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
           {parsedResult.category === TransactionCategory.Tabungan && parsedResult.stageLink !== activeStageId && (
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-805">
               ⚠️ Kamu memilih menabung untuk tahap locked. Sistem memperbolehkan, tapi disarankan fokus menyelesaikan tahap aktif terlebih dahulu ({activeStageId.replace("_", " ")}).
+            </div>
+          )}
+
+          {/* Accordion: Edit Detail Analisis Struktur Kalimat */}
+          {parsedResult.aiDetails && (
+            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+              <button
+                type="button"
+                onClick={() => setShowAiDetailsEdit(!showAiDetailsEdit)}
+                className="w-full p-3 bg-slate-50 flex items-center justify-between text-left hover:bg-slate-100 transition-colors"
+              >
+                <span className="text-[10px] uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-800" />
+                  Edit Detail Uraian Struktur Kalimat (Opsional)
+                </span>
+                {showAiDetailsEdit ? (
+                  <ChevronUp className="h-4 w-4 text-slate-400 shrink-0" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+                )}
+              </button>
+
+              {showAiDetailsEdit && (
+                <div className="p-3.5 border-t border-slate-150 space-y-3 animate-scaleIn text-xs">
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Item */}
+                    <div className="col-span-2">
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Nama Barang / Item</label>
+                      <input
+                        type="text"
+                        value={parsedResult.aiDetails.item || ""}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), item: e.target.value }
+                        })}
+                        placeholder="Contoh: Kopi Susu, Sepatu Converse"
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      />
+                    </div>
+
+                    {/* Merchant / Nama Toko */}
+                    <div>
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Nama Toko (Merchant)</label>
+                      <input
+                        type="text"
+                        value={parsedResult.aiDetails.merchant || ""}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), merchant: e.target.value }
+                        })}
+                        placeholder="Contoh: Starbucks, Shopee"
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      />
+                    </div>
+
+                    {/* Location / Cabang */}
+                    <div>
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Lokasi / Cabang</label>
+                      <input
+                        type="text"
+                        value={parsedResult.aiDetails.location || ""}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), location: e.target.value }
+                        })}
+                        placeholder="Contoh: Kota Kasablanka, Mall"
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      />
+                    </div>
+
+                    {/* Channel Toko (Merchant Channel) */}
+                    <div>
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Channel Toko</label>
+                      <select
+                        value={parsedResult.aiDetails.merchantChannel || "Offline Store"}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), merchantChannel: e.target.value }
+                        })}
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      >
+                        <option value="Offline Store">🏪 Offline Store / Toko Fisik</option>
+                        <option value="Online Store">🌐 Online Store / Web</option>
+                        <option value="Marketplace">🛍️ Marketplace / E-commerce</option>
+                        <option value="Subscription">🧾 Berlangganan / Rutin</option>
+                      </select>
+                    </div>
+
+                    {/* Activity / Aktivitas */}
+                    <div>
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Aktivitas</label>
+                      <input
+                        type="text"
+                        value={parsedResult.aiDetails.activity || ""}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), activity: e.target.value }
+                        })}
+                        placeholder="Contoh: makan, jajan, belanja"
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      />
+                    </div>
+
+                    {/* Explanation */}
+                    <div className="col-span-2">
+                      <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Penjelasan Alasan Kategori</label>
+                      <textarea
+                        value={parsedResult.aiDetails.explanation || ""}
+                        onChange={(e) => setParsedResult({
+                          ...parsedResult,
+                          aiDetails: { ...(parsedResult.aiDetails || {}), explanation: e.target.value }
+                        })}
+                        placeholder="Alasan mengapa AI menempatkan transaksi ini di kategori ini..."
+                        rows={2}
+                        className="w-full text-xs rounded-xl bg-slate-50 border border-slate-250 p-2 focus:outline-none focus:ring-1 focus:ring-emerald-800 resize-none font-sans"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

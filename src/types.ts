@@ -148,3 +148,16 @@ export interface LivingCostEstimateCache {
   };
   based_on_transaction_count: number;
 }
+
+export interface Subscription {
+  id?: number;
+  name: string;
+  amount: number;
+  category: TransactionCategory;
+  paymentMethod: PaymentMethod;
+  fundingSource: string;
+  billingDay: number;
+  isActive: boolean;
+  lastPostedMonth?: string; // Format "YYYY-MM"
+  billingIntervalMonths?: number; // 1 = bulanan, 3 = 3 bulanan, 6 = 6 bulanan, 12 = tahunan
+}

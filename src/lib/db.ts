@@ -1,5 +1,5 @@
 import Dexie, { Table } from "dexie";
-import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache } from "../types";
+import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod } from "../types";
 
 class SenreiDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
@@ -7,15 +7,17 @@ class SenreiDatabase extends Dexie {
   userProfile!: Table<UserProfile, string>;
   goals!: Table<Goal, number>;
   livingCostEstimateCache!: Table<LivingCostEstimateCache, string>;
+  subscriptions!: Table<Subscription, number>;
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(3).stores({
+    this.version(4).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
       goals: "++id, status",
       livingCostEstimateCache: "id",
+      subscriptions: "++id, name, isActive, lastPostedMonth"
     });
   }
 }
@@ -308,4 +310,71 @@ export async function getDashboardStats() {
       }
     }
   };
+}
+
+export async function processAutoSubscriptions() {
+  try {
+    const activeSubs = await db.subscriptions.where("isActive").equals(1).toArray();
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonthStr = String(today.getMonth() + 1).padStart(2, "0");
+    const currentYearMonth = `${currentYear}-${currentMonthStr}`; // e.g. "2026-07"
+
+    for (const sub of activeSubs) {
+      const interval = sub.billingIntervalMonths || 1;
+
+      // 1. Cek apakah sudah waktunya dipost berdasarkan interval bulan
+      if (sub.lastPostedMonth) {
+        // Cek jika sudah pernah dipost pada bulan berjalan ini
+        if (sub.lastPostedMonth === currentYearMonth) {
+          continue;
+        }
+
+        const [lastYear, lastMonth] = sub.lastPostedMonth.split("-").map(Number);
+        const monthsDiff = (currentYear - lastYear) * 12 + ((today.getMonth() + 1) - lastMonth);
+
+        if (monthsDiff < interval) {
+          continue;
+        }
+      }
+
+      // 2. Jika tanggal hari ini sudah mencapai/melewati tanggal billing day
+      if (today.getDate() >= sub.billingDay) {
+        // Buat timestamp di tanggal tagihan (mundur jika perlu) jam 08:00 pagi
+        const txDate = new Date(currentYear, today.getMonth(), sub.billingDay, 8, 0, 0, 0);
+
+        const newTx: Transaction = {
+          amount: sub.amount,
+          category: sub.category,
+          description: `Langganan ${sub.name}`,
+          paymentMethod: sub.paymentMethod,
+          source: "manual",
+          isFixedExpense: true,
+          timestamp: txDate.getTime(),
+          aiDetails: {
+            activity: "Langganan",
+            item: sub.name,
+            fundingSource: sub.fundingSource,
+            paymentMethodDetail: sub.paymentMethod === PaymentMethod.BNPL ? "PayLater" : (sub.paymentMethod === PaymentMethod.Cash ? "Cash" : "Bank Transfer"),
+            merchantChannel: "Subscription"
+          }
+        };
+
+        // Tambah transaksi
+        await db.transactions.add(newTx);
+
+        // Update status post bulanan
+        await db.subscriptions.update(sub.id!, {
+          lastPostedMonth: currentYearMonth
+        });
+        
+        console.log(`[Subscription Auto-Post] Successfully posted sub: ${sub.name} (Amount: ${sub.amount}) for date: ${sub.billingDay}`);
+      }
+    }
+    
+    // Sync targets and stages progress after inserting
+    await syncStagesProgress();
+  } catch (error) {
+    console.error("[Subscription Auto-Post] Error processing subscriptions:", error);
+  }
 }

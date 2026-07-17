@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
-import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle } from "lucide-react";
+import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -19,6 +19,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const [editSubCategory, setEditSubCategory] = useState<"cash" | "investasi">("cash");
   const [editInvestmentType, setEditInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas" | undefined>(undefined);
   const [editDate, setEditDate] = useState("");
+
+  // aiDetails edit states
+  const [editAiItem, setEditAiItem] = useState("");
+  const [editAiMerchant, setEditAiMerchant] = useState("");
+  const [editAiLocation, setEditAiLocation] = useState("");
+  const [editAiMerchantChannel, setEditAiMerchantChannel] = useState("");
+  const [editAiActivity, setEditAiActivity] = useState("");
+  const [editAiExplanation, setEditAiExplanation] = useState("");
+  const [showAiEditAccordion, setShowAiEditAccordion] = useState(false);
 
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -58,6 +67,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     setEditStageLink(tx.stageLink || "dana_darurat");
     setEditSubCategory(tx.subCategory || "cash");
     setEditInvestmentType(tx.investmentType);
+    
+    // Load AI details
+    setEditAiItem(tx.aiDetails?.item || "");
+    setEditAiMerchant(tx.aiDetails?.merchant || "");
+    setEditAiLocation(tx.aiDetails?.location || "");
+    setEditAiMerchantChannel(tx.aiDetails?.merchantChannel || "Offline Store");
+    setEditAiActivity(tx.aiDetails?.activity || "");
+    setEditAiExplanation(tx.aiDetails?.explanation || "");
+    setShowAiEditAccordion(false);
     
     // Format timestamp as YYYY-MM-DDTHH:MM for datetime-local input
     const d = new Date(tx.timestamp);
@@ -104,6 +122,19 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       updatedTx.stageLink = undefined;
       updatedTx.subCategory = undefined;
       updatedTx.investmentType = undefined;
+    }
+
+    // Save edited AI details if they exist or were edited
+    if (editingTx.aiDetails || editAiItem || editAiMerchant || editAiLocation) {
+      updatedTx.aiDetails = {
+        ...(editingTx.aiDetails || {}),
+        item: editAiItem.trim() || undefined,
+        merchant: editAiMerchant.trim() || undefined,
+        location: editAiLocation.trim() || undefined,
+        merchantChannel: editAiMerchantChannel || undefined,
+        activity: editAiActivity.trim() || undefined,
+        explanation: editAiExplanation.trim() || undefined,
+      };
     }
 
     onUpdateTransaction(updatedTx);
@@ -398,6 +429,105 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   <option value={PaymentMethod.Pinjol}>⏳ Pinjol / Cicilan</option>
                 </select>
               </div>
+
+              {/* Accordion: Edit Detail AI (Hanya untuk transaksi AI) */}
+              {(editingTx.source === "ai_parsed" || editingTx.aiDetails) && (
+                <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAiEditAccordion(!showAiEditAccordion)}
+                    className="w-full p-2.5 bg-slate-100 flex items-center justify-between text-left hover:bg-slate-150 transition-colors"
+                  >
+                    <span className="text-[9px] uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-800" />
+                      Detail Struktur Kalimat AI
+                    </span>
+                    {showAiEditAccordion ? (
+                      <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    )}
+                  </button>
+
+                  {showAiEditAccordion && (
+                    <div className="p-3 border-t border-slate-200 space-y-3 animate-scaleIn text-[11px]">
+                      {/* Item */}
+                      <div className="space-y-1">
+                        <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Nama Barang (Item)</label>
+                        <input
+                          type="text"
+                          value={editAiItem}
+                          onChange={(e) => setEditAiItem(e.target.value)}
+                          className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Merchant */}
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Nama Toko (Merchant)</label>
+                          <input
+                            type="text"
+                            value={editAiMerchant}
+                            onChange={(e) => setEditAiMerchant(e.target.value)}
+                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          />
+                        </div>
+
+                        {/* Location */}
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Lokasi / Cabang</label>
+                          <input
+                            type="text"
+                            value={editAiLocation}
+                            onChange={(e) => setEditAiLocation(e.target.value)}
+                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Merchant Channel */}
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Channel Toko</label>
+                          <select
+                            value={editAiMerchantChannel}
+                            onChange={(e) => setEditAiMerchantChannel(e.target.value)}
+                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                          >
+                            <option value="Offline Store">🏪 Offline Store</option>
+                            <option value="Online Store">🌐 Online Store</option>
+                            <option value="Marketplace">🛍️ Marketplace</option>
+                            <option value="Subscription">🧾 Berlangganan</option>
+                          </select>
+                        </div>
+
+                        {/* Activity */}
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Aktivitas</label>
+                          <input
+                            type="text"
+                            value={editAiActivity}
+                            onChange={(e) => setEditAiActivity(e.target.value)}
+                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Explanation */}
+                      <div className="space-y-1">
+                        <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Alasan Kategori</label>
+                        <textarea
+                          value={editAiExplanation}
+                          onChange={(e) => setEditAiExplanation(e.target.value)}
+                          rows={2}
+                          className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 resize-none font-sans"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Transaction Date */}
               <div className="space-y-1">

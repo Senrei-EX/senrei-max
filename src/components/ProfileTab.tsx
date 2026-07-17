@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { UserProfile, MoneyPersonality } from "../types";
-import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
+import { useLiveQuery } from "dexie-react-hooks";
+import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
+import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions } from "../lib/db";
 import { 
   User, 
   Wallet, 
@@ -20,7 +21,15 @@ import {
   Eye,
   EyeOff,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
+  Plus,
+  Trash2,
+  Play,
+  Pause,
+  Calendar,
+  CreditCard,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 
 interface ProfileTabProps {
@@ -239,6 +248,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     profile.customFundingSources || []
   );
 
+  // Subscriptions reactive query
+  const subscriptions = useLiveQuery(() => db.subscriptions.toArray()) || [];
+
+  // Subscription management states
+  const [showAddSubForm, setShowAddSubForm] = useState(false);
+  const [subName, setSubName] = useState("");
+  const [subAmount, setSubAmount] = useState<number>(0);
+  const [subBillingDay, setSubBillingDay] = useState<number>(5);
+  const [subCategory, setSubCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
+  const [subPaymentMethod, setSubPaymentMethod] = useState<PaymentMethod>(PaymentMethod.QRIS);
+  const [subFundingSource, setSubFundingSource] = useState("BCA");
+  const [subBillingIntervalMonths, setSubBillingIntervalMonths] = useState<number>(1);
+
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -420,6 +442,57 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       });
     } finally {
       setIsTestingConnection(false);
+    }
+  };
+
+  const handleAddSubscription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subName.trim()) {
+      alert("Nama langganan tidak boleh kosong!");
+      return;
+    }
+    if (subAmount <= 0) {
+      alert("Nominal tagihan harus lebih dari Rp 0!");
+      return;
+    }
+
+    const newSub: Subscription = {
+      name: subName.trim(),
+      amount: subAmount,
+      category: subCategory,
+      paymentMethod: subPaymentMethod,
+      fundingSource: subFundingSource,
+      billingDay: subBillingDay,
+      isActive: true,
+      billingIntervalMonths: subBillingIntervalMonths
+    };
+
+    await db.subscriptions.add(newSub);
+
+    // Reset Form
+    setSubName("");
+    setSubAmount(0);
+    setSubBillingDay(5);
+    setSubCategory(TransactionCategory.Kebutuhan);
+    setSubPaymentMethod(PaymentMethod.QRIS);
+    setSubFundingSource("BCA");
+    setSubBillingIntervalMonths(1);
+    setShowAddSubForm(false);
+    
+    // Auto post straight away if billing day is today or past today
+    await processAutoSubscriptions();
+  };
+
+  const handleToggleSub = async (sub: Subscription) => {
+    await db.subscriptions.update(sub.id!, {
+      isActive: sub.isActive ? false : true
+    });
+    await processAutoSubscriptions();
+  };
+
+  const handleDeleteSub = async (id: number) => {
+    if (window.confirm("Apakah Anda yakin ingin menghapus langganan ini? Transaksi bulanan yang sudah ter-post tidak akan terhapus.")) {
+      await db.subscriptions.delete(id);
     }
   };
 
@@ -756,16 +829,264 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   Tgl
                 </span>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   min={1}
                   max={28}
-                  value={cycleStartDay}
+                  value={cycleStartDay === 0 ? "" : cycleStartDay}
+                  onFocus={(e) => { if (e.target.value === "0") e.target.value = ""; }}
                   onChange={(e) => {
-                    const val = parseInt(e.target.value, 10) || 1;
-                    setCycleStartDay(Math.max(1, Math.min(28, val)));
+                    const raw = e.target.value.replace(/\D/g, "");
+                    const val = raw === "" ? 1 : Math.max(1, Math.min(28, parseInt(raw, 10)));
+                    setCycleStartDay(val);
                   }}
                   className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-9 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
+              </div>
+            </div>
+
+            {/* 5.5. Subscriptions Manager (Berlangganan Otomatis) */}
+            <div className="space-y-3 pt-3 border-t border-slate-100 mt-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-[10px] text-slate-550 uppercase tracking-wider font-bold block">
+                    Langganan Bulanan (Subscriptions)
+                  </label>
+                  <p className="text-[8.5px] text-slate-450 mt-0.5 leading-tight">
+                    Catat pengeluaran rutin secara otomatis setiap bulan
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddSubForm(!showAddSubForm)}
+                  className="px-2.5 py-1 rounded-xl bg-emerald-800 text-white text-[9px] font-bold flex items-center gap-1 hover:bg-emerald-900 active:scale-95 transition-all shadow-sm cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" /> Tambah
+                </button>
+              </div>
+
+              {/* Form Tambah Langganan Baru */}
+              {showAddSubForm && (
+                <form onSubmit={handleAddSubscription} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3 animate-slideDown text-xs">
+                  <div className="text-[10px] font-bold text-slate-700 uppercase tracking-wide border-b border-slate-150 pb-1">
+                    Tambah Langganan Baru
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {/* Nama */}
+                    <div className="col-span-2 space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Nama Langganan</span>
+                      <input
+                        type="text"
+                        value={subName}
+                        onChange={(e) => setSubName(e.target.value)}
+                        placeholder="Contoh: Netflix, Spotify Premium"
+                        required
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                      />
+                    </div>
+
+                    {/* Nominal Kustom */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Nominal Bulanan</span>
+                      <div className="relative">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-450 font-mono">Rp</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={formatNumberWithDots(subAmount)}
+                          onChange={(e) => setSubAmount(parseNumberFromDots(e.target.value))}
+                          placeholder="0"
+                          required
+                          className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-7 pr-2 py-2 text-slate-850 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Tanggal Tagihan (1-28) */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Tanggal Tagih Bulanan</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min={1}
+                        max={28}
+                        value={subBillingDay}
+                        onFocus={(e) => { if (e.target.value === "0") e.target.value = ""; }}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "");
+                          const val = raw === "" ? 1 : Math.max(1, Math.min(28, parseInt(raw, 10)));
+                          setSubBillingDay(val);
+                        }}
+                        required
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
+                      />
+                    </div>
+
+                    {/* Siklus Tagihan */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Siklus Tagihan</span>
+                      <select
+                        value={subBillingIntervalMonths}
+                        onChange={(e) => setSubBillingIntervalMonths(Number(e.target.value))}
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      >
+                        <option value={1}>🔁 Setiap Bulan (1 Bln)</option>
+                        <option value={3}>🔁 Setiap 3 Bulan</option>
+                        <option value={6}>🔁 Setiap 6 Bulan</option>
+                        <option value={12}>📅 Setiap Tahun (12 Bln)</option>
+                      </select>
+                    </div>
+
+                    {/* Cara Bayar */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Cara Bayar</span>
+                      <select
+                        value={subPaymentMethod}
+                        onChange={(e) => {
+                          const pm = e.target.value as PaymentMethod;
+                          setSubPaymentMethod(pm);
+                          if (pm === PaymentMethod.Cash) setSubFundingSource("Cash Wallet");
+                          else if (pm === PaymentMethod.QRIS || pm === PaymentMethod.EWallet) setSubFundingSource("GoPay");
+                          else if (pm === PaymentMethod.BNPL) setSubFundingSource("SPayLater");
+                        }}
+                        className="w-full text-[10px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      >
+                        <option value={PaymentMethod.QRIS}>📱 QRIS Scan</option>
+                        <option value={PaymentMethod.EWallet}>📲 E-Wallet</option>
+                        <option value={PaymentMethod.Cash}>💵 Cash / Tunai</option>
+                        <option value={PaymentMethod.Transfer}>🏦 Bank Transfer / Debit</option>
+                        <option value={PaymentMethod.BNPL}>💸 Kartu Kredit / PayLater</option>
+                      </select>
+                    </div>
+
+                    {/* Sumber Dana */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Sumber Dana</span>
+                      <select
+                        value={subFundingSource}
+                        onChange={(e) => setSubFundingSource(e.target.value)}
+                        className="w-full text-[10px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      >
+                        {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map((catName) => {
+                          const combined = [
+                            ...ALL_FUNDING_SOURCES,
+                            ...customFundingSources
+                          ];
+                          const filtered = combined.filter(s => s.category === catName);
+                          if (filtered.length === 0) return null;
+                          return (
+                            <optgroup key={catName} label={catName}>
+                              {filtered.map(s => (
+                                <option key={s.id} value={s.id}>{s.label}</option>
+                              ))}
+                            </optgroup>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    {/* Kategori */}
+                    <div className="col-span-2 space-y-1">
+                      <span className="text-[9px] text-slate-500 font-bold block">Klasifikasi Anggaran</span>
+                      <select
+                        value={subCategory}
+                        onChange={(e) => setSubCategory(e.target.value as any)}
+                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      >
+                        <option value={TransactionCategory.Kebutuhan}>Kebutuhan Pokok (50% Anggaran)</option>
+                        <option value={TransactionCategory.Keinginan}>Keinginan / Jajan (30% Anggaran)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-1.5 border-t border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSubForm(false)}
+                      className="flex-1 py-1.5 rounded-lg border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 active:scale-98 transition-all cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 py-1.5 rounded-lg bg-emerald-800 text-white font-bold hover:bg-emerald-900 active:scale-98 transition-all cursor-pointer"
+                    >
+                      Simpan Langganan
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* List of Subscriptions */}
+              <div className="space-y-2">
+                {subscriptions.length === 0 ? (
+                  <div className="p-3 text-center bg-slate-50 border border-slate-200 rounded-xl text-[10px] text-slate-500 font-sans">
+                    Belum ada langganan otomatis terdaftar.
+                  </div>
+                ) : (
+                  subscriptions.map((sub) => {
+                    const isCc = sub.paymentMethod === PaymentMethod.BNPL;
+                    return (
+                      <div key={sub.id} className={`p-3 border rounded-xl flex items-center justify-between gap-3 transition-all ${sub.isActive ? "bg-white border-slate-200" : "bg-slate-50/50 border-slate-150 opacity-60"}`}>
+                        <div className="space-y-1 text-left">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-slate-800">{sub.name}</span>
+                            <span className={`px-1.5 py-0.2 rounded-full border text-[7.5px] font-black uppercase tracking-wider ${sub.category === "kebutuhan" ? "text-emerald-800 bg-emerald-50 border-emerald-100" : "text-cyan-800 bg-cyan-50 border-cyan-100"}`}>
+                              {sub.category === "kebutuhan" ? "Pokok" : "Jajan"}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1 text-[8.5px] text-slate-450">
+                            <span className="font-mono bg-slate-100 px-1 py-0.2 rounded text-slate-700 flex items-center gap-0.5">
+                              <Calendar className="h-2.5 w-2.5" /> Tgl {sub.billingDay}
+                            </span>
+                            {sub.billingIntervalMonths && sub.billingIntervalMonths > 1 && (
+                              <span className="bg-purple-50 border border-purple-100 text-purple-750 px-1 py-0.2 rounded font-black">
+                                {sub.billingIntervalMonths === 3 ? "3 Bulanan" : sub.billingIntervalMonths === 6 ? "6 Bulanan" : sub.billingIntervalMonths === 12 ? "Tahunan" : `${sub.billingIntervalMonths} Bln`}
+                              </span>
+                            )}
+                            <span className="bg-slate-100 px-1 py-0.2 rounded text-slate-700 flex items-center gap-0.5">
+                              <CreditCard className="h-2.5 w-2.5" /> {isCc ? "CC / PayLater" : "Debit / Tunai"} ({sub.fundingSource})
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right space-y-0.5">
+                            <span className="text-[11px] font-mono font-black text-slate-800 block">
+                              {formatIDR(sub.amount)}
+                            </span>
+                            {sub.lastPostedMonth && (
+                              <span className="text-[8px] text-slate-450 font-mono">
+                                Posted: {sub.lastPostedMonth}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 border-l border-slate-150 pl-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSub(sub)}
+                              title={sub.isActive ? "Matikan Auto-Post" : "Aktifkan Auto-Post"}
+                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${sub.isActive ? "text-amber-700 bg-amber-50 border-amber-100 hover:bg-amber-100" : "text-emerald-700 bg-emerald-50 border-emerald-100 hover:bg-emerald-100"}`}
+                            >
+                              {sub.isActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSub(sub.id!)}
+                              title="Hapus Langganan"
+                              className="p-1.5 rounded-lg border text-rose-600 bg-rose-50 border-rose-100 hover:bg-rose-100 active:scale-90 transition-all cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 

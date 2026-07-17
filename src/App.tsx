@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets } from "./lib/db";
+import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions } from "./lib/db";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
 import CycleProgressRing from "./components/CycleProgressRing";
@@ -130,6 +130,13 @@ export default function App() {
   if (stages !== undefined) {
     hasLoadedOnce.current = true;
   }
+
+  // Trigger auto subscriptions processor when transactions load
+  useEffect(() => {
+    if (hasLoadedOnce.current) {
+      processAutoSubscriptions();
+    }
+  }, [transactions]);
 
   // Background Sync: Recalculate target Dana Darurat if user has >= 2 cycles of transaction data
   useEffect(() => {
@@ -325,13 +332,46 @@ export default function App() {
           };
           await db.transactions.add(newTx);
         }
-      } else {
         const newTx: Transaction = {
           ...txData,
           timestamp: finalTimestamp,
           source: txData.source || "manual",
         };
         await db.transactions.add(newTx);
+
+        // Auto-Register to Subscriptions Manager if category/sifatnya Subscription
+        const isSubscriptionType = txData.isFixedExpense || txData.aiDetails?.merchantChannel === "Subscription";
+        if (isSubscriptionType) {
+          const subName = (txData.aiDetails?.item || txData.description).trim();
+          
+          // Cek apakah subName sudah ada di tabel subscriptions
+          const existing = await db.subscriptions.where("name").equalsIgnoreCase(subName).first();
+          if (!existing) {
+            const txDate = new Date(finalTimestamp);
+            const billingDay = Math.max(1, Math.min(28, txDate.getDate()));
+            const currentYearMonth = `${txDate.getFullYear()}-${String(txDate.getMonth() + 1).padStart(2, "0")}`;
+            
+            // Tentukan funding source
+            let fundingSource = txData.aiDetails?.fundingSource || "BCA";
+            if (txData.paymentMethod === PaymentMethod.Cash && fundingSource === "BCA") {
+              fundingSource = "Cash Wallet";
+            } else if (txData.paymentMethod === PaymentMethod.BNPL && fundingSource === "BCA") {
+              fundingSource = "SPayLater";
+            }
+
+            await db.subscriptions.add({
+              name: subName,
+              amount: txData.amount,
+              category: txData.category,
+              paymentMethod: txData.paymentMethod,
+              fundingSource: fundingSource,
+              billingDay: billingDay,
+              isActive: true,
+              lastPostedMonth: currentYearMonth // tandai agar bulan berjalan ini tidak di-post ulang
+            });
+            console.log(`[Auto-Subscription Registered] Successfully registered: ${subName} on billing day: ${billingDay}`);
+          }
+        }
       }
     }
     
