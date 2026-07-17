@@ -83,7 +83,13 @@ export function calculateDailyBudget(
   if (isFirstCyclePartial && onboardingRemainingCash !== undefined && onboardingRemainingCash !== null && onboardingCycleDay !== undefined) {
     const effectiveLength = totalDays - onboardingCycleDay + 1;
     if (effectiveLength <= 0) return 0;
-    return Math.round(onboardingRemainingCash / effectiveLength);
+    
+    // Scale savings rate (default 10% if not defined)
+    const savingsRate = incomeMonthly > 0 ? (monthlySavingsContribution || 0) / incomeMonthly : 0.1;
+    const partialSavings = Math.round(onboardingRemainingCash * savingsRate);
+    const partialSpendingCash = Math.max(0, onboardingRemainingCash - partialSavings);
+    
+    return Math.round(partialSpendingCash / effectiveLength);
   }
 
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;

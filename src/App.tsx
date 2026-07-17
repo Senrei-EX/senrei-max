@@ -593,17 +593,27 @@ export default function App() {
     }
   });
 
+  const savingsRate = (profile?.incomeMonthly || 0) > 0 
+    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly 
+    : 0.2;
+  const partialSavings = onboardingRemainingCash !== null 
+    ? Math.round(onboardingRemainingCash * savingsRate) 
+    : 0;
+  const partialSpendingCash = onboardingRemainingCash !== null 
+    ? Math.max(0, onboardingRemainingCash - partialSavings) 
+    : 0;
+
   const allocatedKebutuhan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round(onboardingRemainingCash * 0.625)
+    ? Math.round(partialSpendingCash * 0.625)
     : Math.max(0, Math.round((profile?.incomeMonthly || 0) * 0.5) - fixedExpenses);
 
   const allocatedKeinginan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round(onboardingRemainingCash * 0.375)
+    ? Math.round(partialSpendingCash * 0.375)
     : Math.round((profile?.incomeMonthly || 0) * 0.3);
 
-  const allocatedTabungan = isFirstCyclePartial
-    ? 0
-    : Math.round((profile?.incomeMonthly || 0) * 0.2);
+  const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? partialSavings
+    : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
