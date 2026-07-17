@@ -1,15 +1,24 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { GoogleGenAI } from "@google/genai";
 
-let aiClient: GoogleGenAI | null = null;
-function getGeminiClient() {
-  if (!aiClient) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey && apiKey !== "MY_GEMINI_API_KEY" && apiKey.trim() !== "") {
-      aiClient = new GoogleGenAI({ apiKey });
-    }
+function getGeminiApiKey(): string | null {
+  const k = process.env.GEMINI_API_KEY;
+  if (k && k !== "MY_GEMINI_API_KEY" && k.trim() !== "") return k.trim();
+  return null;
+}
+
+async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-flash"): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+  });
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Gemini API returned ${res.status}: ${errBody}`);
   }
-  return aiClient;
+  const data = await res.json() as any;
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -108,14 +117,12 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
     }
   }
 
-  let client: GoogleGenAI | null = null;
-  if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-  else client = getGeminiClient();
-  if (!client) return res.status(200).json({ narrative: localFallback() });
+  const geminiKey = customAiKey?.trim() || getGeminiApiKey();
+  if (!geminiKey) return res.status(200).json({ narrative: localFallback() });
 
   try {
-    const response = await client.models.generateContent({ model: "gemini-3.1-flash-lite", contents: systemPrompt });
-    return res.status(200).json({ narrative: (response.text || "").trim() || localFallback() });
+    const replyText = await geminiFetch(systemPrompt, geminiKey);
+    return res.status(200).json({ narrative: replyText.trim() || localFallback() });
   } catch (err) {
     console.error("Gemini failed for Full Insight. Using local fallback.");
     return res.status(200).json({ narrative: localFallback() });

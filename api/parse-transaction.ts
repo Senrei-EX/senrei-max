@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { GoogleGenAI } from "@google/genai";
 import { distance } from "fastest-levenshtein";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
@@ -321,15 +320,28 @@ function fallbackLocalParser(text: string) {
   };
 }
 
-let aiClient: GoogleGenAI | null = null;
-function getGeminiClient() {
-  if (!aiClient) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey && apiKey !== "MY_GEMINI_API_KEY" && apiKey.trim() !== "") {
-      aiClient = new GoogleGenAI({ apiKey });
-    }
+function getGeminiApiKey(): string | null {
+  const k = process.env.GEMINI_API_KEY;
+  if (k && k !== "MY_GEMINI_API_KEY" && k.trim() !== "") return k.trim();
+  return null;
+}
+
+async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-flash"): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json" },
+    }),
+  });
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Gemini API returned ${res.status}: ${errBody}`);
   }
-  return aiClient;
+  const data = await res.json() as any;
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
 }
 
 function extractJson(text: string): string {
@@ -371,13 +383,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    let client: GoogleGenAI | null = null;
-    if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-    else client = getGeminiClient();
-    if (!client) return res.json({ isFallback: true, aiError: "Gemini client not initialized" });
+    const geminiKey = customAiKey?.trim() || getGeminiApiKey();
+    if (!geminiKey) return res.json({ isFallback: true, aiError: "Gemini API key not configured" });
 
     try {
-      await client.models.generateContent({ model: "gemini-3.1-flash-lite", contents: "ok", config: { maxOutputTokens: 1 } });
+      await geminiFetch("ok", geminiKey);
       return res.json({ success: true, isFallback: false });
     } catch (error: any) {
       return res.json({ isFallback: true, aiError: error.message || "Gemini connection failed" });
@@ -461,19 +471,14 @@ Teks Input: "${text}"`;
     }
   }
 
-  let client: GoogleGenAI | null = null;
-  if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-  else client = getGeminiClient();
-  if (!client) {
+  const geminiKey = customAiKey?.trim() || getGeminiApiKey();
+  if (!geminiKey) {
     console.log("Gemini API key not configured. Using local parser.");
     return res.json(fallbackLocalParser(text));
   }
 
   try {
-    const response = await client.models.generateContent({
-      model: "gemini-3.1-flash-lite", contents: systemInstructions, config: { responseMimeType: "application/json" },
-    });
-    const replyText = response.text || "";
+    const replyText = await geminiFetch(systemInstructions, geminiKey);
     const cleanJsonStr = extractJson(replyText);
     const parsed = JSON.parse(cleanJsonStr);
     if (parsed.stageLink === "dana_darurat" && parsed.category === "tabungan") {
