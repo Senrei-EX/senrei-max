@@ -18,7 +18,9 @@ import {
   Upload,
   Brain,
   Eye,
-  EyeOff
+  EyeOff,
+  ZoomIn,
+  ZoomOut
 } from "lucide-react";
 
 interface ProfileTabProps {
@@ -100,6 +102,99 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   
   // Custom Profile Photo
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
+
+  // Crop Modal States & Handlers
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setDragStart({
+      x: e.clientX - position.x,
+      y: e.clientY - position.y
+    });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    setPosition({
+      x: e.clientX - dragStart.x,
+      y: e.clientY - dragStart.y
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      setIsDragging(true);
+      setDragStart({
+        x: e.touches[0].clientX - position.x,
+        y: e.touches[0].clientY - position.y
+      });
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    setPosition({
+      x: e.touches[0].clientX - dragStart.x,
+      y: e.touches[0].clientY - dragStart.y
+    });
+  };
+
+  const handleCropSave = () => {
+    if (!cropImageSrc) return;
+
+    const img = new Image();
+    img.src = cropImageSrc;
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 256, 256);
+
+      const boxSize = 240;
+      const imgWidth = img.naturalWidth;
+      const imgHeight = img.naturalHeight;
+
+      const scaleBase = Math.max(boxSize / imgWidth, boxSize / imgHeight);
+      const baseWidth = imgWidth * scaleBase;
+      const baseHeight = imgHeight * scaleBase;
+
+      const zoomedWidth = baseWidth * zoom;
+      const zoomedHeight = baseHeight * zoom;
+
+      const xOffset = (boxSize - zoomedWidth) / 2 + position.x;
+      const yOffset = (boxSize - zoomedHeight) / 2 + position.y;
+
+      const drawScale = 256 / boxSize;
+
+      ctx.save();
+      ctx.drawImage(
+        img,
+        xOffset * drawScale,
+        yOffset * drawScale,
+        zoomedWidth * drawScale,
+        zoomedHeight * drawScale
+      );
+      ctx.restore();
+
+      const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.8);
+      setAvatarUrl(compressedDataUrl);
+      setCropImageSrc(null);
+    };
+  };
 
   // Custom AI Endpoint Config
   const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
@@ -422,17 +517,118 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       if (file) {
                         const reader = new FileReader();
                         reader.onloadend = () => {
-                          setAvatarUrl(reader.result as string);
+                          const img = new Image();
+                          img.src = reader.result as string;
+                          img.onload = () => {
+                            setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
+                            setCropImageSrc(reader.result as string);
+                            setZoom(1);
+                            setPosition({ x: 0, y: 0 });
+                          };
                         };
                         reader.readAsDataURL(file);
+                        e.target.value = ""; // Reset
                       }
                     }}
                     className="hidden"
                   />
                 </label>
-                <p className="text-[8.5px] text-slate-500 font-sans text-center mt-1">Saran: foto persegi 1:1, max 1MB. Tersimpan otomatis di browser.</p>
+                <p className="text-[8.5px] text-slate-500 font-sans text-center mt-1">Saran: foto persegi 1:1, max 5MB. Tersimpan otomatis di browser.</p>
               </div>
             </div>
+
+            {/* CROP MODAL OVERLAY */}
+            {(() => {
+              if (!cropImageSrc) return null;
+              const boxSize = 240;
+              const scaleBase = imageSize.width > 0 && imageSize.height > 0
+                ? Math.max(boxSize / imageSize.width, boxSize / imageSize.height)
+                : 1;
+              const baseWidth = imageSize.width * scaleBase;
+              const baseHeight = imageSize.height * scaleBase;
+
+              return (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 w-full max-w-sm shadow-xl space-y-4 animate-scaleIn">
+                    <div className="text-center">
+                      <h3 className="text-xs font-bold text-slate-800">Sesuaikan Foto Profil</h3>
+                      <p className="text-[9px] text-slate-500 mt-0.5">Geser foto untuk memposisikan, gunakan slider untuk zoom.</p>
+                    </div>
+
+                    {/* Circular Crop Frame Area */}
+                    <div className="flex justify-center">
+                      <div 
+                        className="relative w-[240px] h-[240px] rounded-full overflow-hidden bg-slate-100 border border-slate-200 cursor-grab select-none active:cursor-grabbing shrink-0 aspect-square"
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseUp}
+                        onTouchStart={handleTouchStart}
+                        onTouchMove={handleTouchMove}
+                        onTouchEnd={handleMouseUp}
+                      >
+                        {/* Image Inside Circle */}
+                        <div 
+                          className="absolute pointer-events-none"
+                          style={{
+                            width: `${baseWidth * zoom}px`,
+                            height: `${baseHeight * zoom}px`,
+                            left: `${(boxSize - baseWidth * zoom) / 2 + position.x}px`,
+                            top: `${(boxSize - baseHeight * zoom) / 2 + position.y}px`,
+                          }}
+                        >
+                          <img
+                            src={cropImageSrc}
+                            alt="Original Upload"
+                            className="w-full h-full object-cover pointer-events-none max-w-none"
+                            draggable={false}
+                          />
+                        </div>
+
+                        {/* Dark Outer Mask Overlay */}
+                        <div className="absolute inset-0 border-[6px] border-white/40 pointer-events-none rounded-full" />
+                      </div>
+                    </div>
+
+                    {/* Zoom Slider Control */}
+                    <div className="flex items-center gap-3 px-2 bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                      <ZoomOut className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <input
+                        type="range"
+                        min="1"
+                        max="3"
+                        step="0.01"
+                        value={zoom}
+                        onChange={(e) => {
+                          const newZoom = parseFloat(e.target.value);
+                          setZoom(newZoom);
+                        }}
+                        className="w-full accent-emerald-800 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+                      />
+                      <ZoomIn className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCropImageSrc(null)}
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 active:scale-98 transition-all"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCropSave}
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold bg-emerald-800 hover:bg-emerald-900 active:scale-98 text-white transition-all shadow-sm shadow-emerald-900/10"
+                      >
+                        Potong & Simpan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Name Input */}
             <div className="space-y-1">
