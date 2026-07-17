@@ -670,7 +670,7 @@ export default function TransactionForm({
                   className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
                 >
                   {ALL_PAYMENT_METHODS.filter(m => {
-                    const isPreferred = preferredPaymentMethods.includes(m.id);
+                    const isPreferred = preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
                     if (isCcPayment) {
                       // You cannot pay CC/PayLater debt using a CC or PayLater card!
                       return isPreferred && m.id !== "Credit Card" && m.id !== "PayLater";
@@ -737,7 +737,10 @@ export default function TransactionForm({
                       ...ALL_FUNDING_SOURCES,
                       ...(profile?.customFundingSources || [])
                     ];
-                    const sourcesInCat = combinedSources.filter(s => s.category === catName && preferredFundingSources.includes(s.id));
+                    const sourcesInCat = combinedSources.filter(s => 
+                      s.category === catName && 
+                      (preferredFundingSources.includes(s.id) || s.id === fundingSource)
+                    );
                     if (sourcesInCat.length === 0) return null;
                     return (
                       <optgroup key={catName} label={catName}>
