@@ -94,7 +94,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                   step={100000}
                   value={compoundPrincipal}
                   onChange={(e) => setCompoundPrincipal(Number(e.target.value))}
-                  className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                  className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-800"
                 />
               </div>
 
@@ -109,7 +109,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                     max={30} 
                     value={compoundYears}
                     onChange={(e) => setCompoundYears(Number(e.target.value))}
-                    className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-800"
                   />
                 </div>
                 <div className="space-y-1">
@@ -122,7 +122,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                     max={15} 
                     value={compoundRate}
                     onChange={(e) => setCompoundRate(Number(e.target.value))}
-                    className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-800"
                   />
                 </div>
               </div>

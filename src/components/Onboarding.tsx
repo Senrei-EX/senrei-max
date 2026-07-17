@@ -571,7 +571,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 step={50000}
                 value={monthlySavingsContribution}
                 onChange={(e) => setMonthlySavingsContribution(Number(e.target.value))}
-                className="w-full h-1.5 bg-slate-205 rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-800"
               />
               <div className="flex justify-between text-[10px] text-slate-455">
                 <span>0% (Rp 0)</span>
