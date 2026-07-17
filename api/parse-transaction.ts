@@ -333,7 +333,7 @@ async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-f
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json" },
+      generationConfig: { response_mime_type: "application/json" },
     }),
   });
   if (!res.ok) {
