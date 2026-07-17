@@ -986,6 +986,18 @@ export default function App() {
                     </div>
                   )}
 
+                  {isFirstCyclePartial && onboardingRemainingCash !== null && (
+                    <div className="p-2.5 bg-emerald-50 border border-emerald-150 text-emerald-800 text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
+                      <Info className="h-3.5 w-3.5 shrink-0 text-emerald-700 mt-0.5" />
+                      <div>
+                        <span className="block font-bold">Siklus Pertama (Parsial) Aktif ⚡</span>
+                        <span className="font-medium text-slate-700 block mt-0.5 leading-relaxed">
+                          Jatah harian dihitung dari sisa uangmu (<strong>{formatIDR(onboardingRemainingCash)}</strong>) dikurangi jatah tabungan, lalu dibagi rata untuk sisa <strong>{trackedLength} hari</strong> hingga tanggal gajian berikutnya.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
                   <div className="flex items-end justify-between gap-4">
                     <div className="space-y-1">

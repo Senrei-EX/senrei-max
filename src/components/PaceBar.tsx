@@ -88,6 +88,12 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
   const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated, false);
   const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
+  // Dynamic percentages for labels
+  const totalAllocated = categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated;
+  const kebutuhanPct = totalAllocated > 0 ? Math.round((categories.kebutuhan.allocated / totalAllocated) * 100) : 50;
+  const keinginanPct = totalAllocated > 0 ? Math.round((categories.keinginan.allocated / totalAllocated) * 100) : 30;
+  const tabunganPct = totalAllocated > 0 ? Math.round((categories.tabungan.allocated / totalAllocated) * 100) : 20;
+
   // Tabungan is tracked positively (higher is better!)
   const sPercentage = categories.tabungan.allocated > 0 
     ? Math.min(Math.round((categories.tabungan.spent / categories.tabungan.allocated) * 100), 100) 
@@ -114,7 +120,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             <div>
               <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                 <Wallet className="h-4 w-4 text-emerald-800" />
-                Pokok (50%)
+                Pokok ({kebutuhanPct}%)
               </h4>
               <p className="text-[10px] text-slate-500 mt-0.5">Belanja wajib, makan rutin, tagihan, bensin</p>
               {fixedExpenses > 0 && (
@@ -157,7 +163,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             <div>
               <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                 <ShoppingBag className="h-4 w-4 text-amber-755" />
-                Jajan (30%)
+                Jajan ({keinginanPct}%)
               </h4>
               <p className="text-[10px] text-slate-500 mt-0.5">Ngopi, nonton, jajan, hiburan</p>
             </div>
@@ -193,7 +199,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h4 className="text-sm font-bold text-emerald-800 flex items-center gap-1">
-                Tabungan Aktif (20%)
+                Tabungan Aktif ({tabunganPct}%)
               </h4>
               <p className="text-[10px] text-slate-500 mt-0.5">
                 Disalurkan langsung ke: <strong className="text-emerald-800 font-semibold">{categories.tabungan.activeStageName}</strong>
