@@ -265,9 +265,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
                 <input
                   type="number"
-                  value={incomeMonthly === 0 ? "" : incomeMonthly}
+                  value={incomeMonthly.toString()}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  placeholder="0"
+                  onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
               </div>
@@ -572,9 +572,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
                 <input
                   type="number"
-                  value={monthlySavingsContribution === 0 ? "" : monthlySavingsContribution}
+                  value={monthlySavingsContribution.toString()}
                   onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                  placeholder="0"
+                  onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
                 />
               </div>
@@ -653,9 +653,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customEmergency === 0 ? "" : customEmergency}
+                      value={customEmergency.toString()}
                       onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      placeholder="0"
+                      onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
@@ -708,9 +708,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customHousing === 0 ? "" : customHousing}
+                      value={customHousing.toString()}
                       onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      placeholder="0"
+                      onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
@@ -764,9 +764,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customChild === 0 ? "" : customChild}
+                      value={customChild.toString()}
                       onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      placeholder="0"
+                      onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
@@ -820,9 +820,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                   <input
                     type="number"
-                    value={customRetirement === 0 ? "" : customRetirement}
+                    value={customRetirement.toString()}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    placeholder="0"
+                    onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                   />
                   </div>

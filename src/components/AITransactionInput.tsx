@@ -270,9 +270,9 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-505 font-bold">Rp</span>
                 <input
                   type="number"
-                  value={parsedResult.amount === 0 ? "" : parsedResult.amount}
+                  value={parsedResult.amount.toString()}
                   onChange={(e) => setParsedResult({ ...parsedResult, amount: parseInt(e.target.value, 10) || 0 })}
-                  placeholder="0"
+                  onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-xs font-mono rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 pl-8 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
                 />
               </div>
