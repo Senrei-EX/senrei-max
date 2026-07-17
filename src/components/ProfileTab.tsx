@@ -442,6 +442,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           customAiKey: customAiKey.trim(),
           customAiModel: aiMode === "custom" ? customAiModel.trim() : undefined,
           aiMode: aiMode,
+          isTestConnection: true,
         }),
       });
 
@@ -451,10 +452,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
       const data = await response.json();
       if (data && !data.isFallback) {
-        const parsedAmount = data.amount !== undefined ? formatIDR(data.amount) : "tidak terdeteksi";
         setTestConnectionResult({
           success: true,
-          message: `Koneksi Berhasil! Model "${data.aiDetails?.merchantCategory ? 'Gemini/Custom' : 'AI'}" merespon dengan benar (nominal ter-parse: ${parsedAmount}).`,
+          message: `Koneksi Berhasil! Model AI aktif dan merespon dengan cepat.`,
         });
       } else if (data && data.isFallback) {
         console.error("[Gemini Connection Test Full Error]:", data.aiError);

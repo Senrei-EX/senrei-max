@@ -312,9 +312,70 @@ function fallbackLocalParser(text: string) {
 
 // API endpoint to parse transactions with Gemini or Custom Endpoint
 app.post("/api/parse-transaction", async (req, res) => {
-  const { text, customAiEndpoint, customAiKey, customAiModel, aiMode } = req.body;
+  const { text, customAiEndpoint, customAiKey, customAiModel, aiMode, isTestConnection } = req.body;
   if (!text || typeof text !== "string") {
     return res.status(400).json({ error: "Input teks tidak valid." });
+  }
+
+  // Intercept if it's just an API connection test to make it lightning fast
+  if (isTestConnection) {
+    if (aiMode === "local") {
+      return res.json({ success: true, isFallback: false });
+    }
+
+    if (aiMode === "custom") {
+      try {
+        let url = customAiEndpoint.trim();
+        if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
+          url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
+        }
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (customAiKey && customAiKey.trim() !== "") {
+          headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
+        }
+        const response = await fetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model: customAiModel || "gpt-4o-mini",
+            messages: [{ role: "user", content: "ping" }],
+            max_tokens: 5,
+          }),
+        });
+        if (!response.ok) throw new Error(`Custom AI endpoint returned status ${response.status}`);
+        return res.json({ success: true, isFallback: false });
+      } catch (err: any) {
+        return res.json({ isFallback: true, aiError: err.message || "Custom AI connection failed" });
+      }
+    }
+
+    // Gemini connection test: lightweight ping without loading the huge parser system instructions
+    let client: GoogleGenAI | null = null;
+    if (customAiKey && customAiKey.trim() !== "") {
+      client = new GoogleGenAI({ apiKey: customAiKey.trim() });
+    } else {
+      client = getGeminiClient();
+    }
+    if (!client) {
+      return res.json({ isFallback: true, aiError: "Gemini client not initialized" });
+    }
+
+    try {
+      await withTimeout(
+        client.models.generateContent({
+          model: "gemini-3.5-flash",
+          contents: "ping",
+          config: {
+            maxOutputTokens: 5,
+          }
+        }),
+        5000,
+        "Permintaan Gemini API melebihi batas waktu (timeout 5 detik)."
+      );
+      return res.json({ success: true, isFallback: false });
+    } catch (error: any) {
+      return res.json({ isFallback: true, aiError: error.message || "Gemini connection failed" });
+    }
   }
 
   // If local mode is specified, immediately use offline rule-based fallback
