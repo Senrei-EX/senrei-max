@@ -202,10 +202,10 @@ export default function ActivityHeatmap({
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className={`p-1.5 rounded-lg shrink-0 border ${
                       tx.category === TransactionCategory.Kebutuhan
-                        ? "bg-amber-50 text-amber-805 border-amber-100"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-100/50"
                         : tx.category === TransactionCategory.Keinginan
-                        ? "bg-rose-50 text-rose-805 border-rose-100"
-                        : "bg-emerald-55 text-emerald-805 border-emerald-100"
+                        ? "bg-amber-50 text-amber-800 border-amber-150"
+                        : "bg-indigo-50 text-indigo-850 border-indigo-100"
                     }`}>
                       {tx.category === TransactionCategory.Kebutuhan ? (
                         <Wallet className="h-3.5 w-3.5" />

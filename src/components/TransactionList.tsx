@@ -28,6 +28,49 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const [editAiActivity, setEditAiActivity] = useState("");
   const [editAiExplanation, setEditAiExplanation] = useState("");
   const [showAiEditAccordion, setShowAiEditAccordion] = useState(false);
+  const [expandedTxId, setExpandedTxId] = useState<number | null>(null);
+
+  // Grouping & title helpers
+  const getGroupTitle = (dateStr: string): string => {
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    const todayKey = today.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    const yesterdayKey = yesterday.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+    if (dateStr === todayKey) return "Hari Ini";
+    if (dateStr === yesterdayKey) return "Kemarin";
+    return dateStr;
+  };
+
+  const getMetadataText = (tx: Transaction): string => {
+    const timeStr = new Date(tx.timestamp).toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const parts: string[] = [];
+
+    // 1. Payment Method
+    const payMethod = tx.aiDetails?.paymentMethodDetail || tx.paymentMethod;
+    if (payMethod) {
+      if (payMethod === "Bank Transfer") parts.push("Transfer Bank");
+      else if (payMethod === "Credit Card") parts.push("Kartu Kredit");
+      else if (payMethod === "Debit Card") parts.push("Debit");
+      else parts.push(payMethod);
+    }
+
+    // 2. Funding Source
+    if (tx.aiDetails?.fundingSource) {
+      parts.push(tx.aiDetails.fundingSource);
+    }
+
+    // 3. Time
+    parts.push(timeStr);
+
+    return parts.join(" • ");
+  };
 
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -144,6 +187,20 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   // Sort by timestamp descending (newest first)
   const sortedTxs = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
 
+  // Group transactions by date string
+  const groupedTxs: { [dateStr: string]: Transaction[] } = {};
+  sortedTxs.forEach((tx) => {
+    const dateStr = new Date(tx.timestamp).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    if (!groupedTxs[dateStr]) {
+      groupedTxs[dateStr] = [];
+    }
+    groupedTxs[dateStr].push(tx);
+  });
+
   return (
     <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
@@ -169,145 +226,150 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5 max-h-96 overflow-y-auto pr-1">
-          {sortedTxs.map((tx) => {
-            const isTabungan = tx.category === TransactionCategory.Tabungan;
-            const hasId = tx.id !== undefined;
-
-            return (
-              <div
-                key={tx.id || Math.random()}
-                className="flex items-start justify-between p-3.5 rounded-2xl bg-slate-50/50 border border-slate-150 hover:bg-slate-50 transition-all duration-200 gap-3"
-              >
-                {/* Left Side: Icon & Details */}
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  {/* Category icon */}
-                  <div className={`p-2.5 rounded-xl shrink-0 border mt-0.5 ${
-                    tx.category === TransactionCategory.Kebutuhan
-                      ? "bg-amber-50 text-amber-805 border-amber-100"
-                      : tx.category === TransactionCategory.Keinginan
-                      ? "bg-rose-50 text-rose-800 border-rose-100"
-                      : "bg-emerald-50 text-emerald-805 border-emerald-100"
-                  }`}>
-                    {tx.category === TransactionCategory.Kebutuhan ? (
-                      <Wallet className="h-4 w-4" />
-                    ) : tx.category === TransactionCategory.Keinginan ? (
-                      <ShoppingBag className="h-4 w-4" />
-                    ) : (
-                      <PiggyBank className="h-4 w-4" />
-                    )}
-                  </div>
-
-                  {/* Descriptions and Badges */}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-xs font-bold text-slate-800 leading-tight break-words">
-                      {tx.description}
-                    </p>
-
-                    {/* AI Parsed Badges */}
-                    {tx.aiDetails && (
-                      <div className="flex flex-wrap items-center gap-1 mt-1 text-[8.5px] text-slate-550 font-sans">
-                        <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-800 font-bold tracking-tight uppercase">
-                          {tx.aiDetails.activity}
-                        </span>
-                        {tx.aiDetails.item && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-slate-650 font-medium truncate max-w-[130px]" title={tx.aiDetails.item}>
-                            {tx.aiDetails.item}
-                          </span>
-                        )}
-                        {tx.aiDetails.location && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-cyan-700 font-medium truncate max-w-[110px]" title={tx.aiDetails.location}>
-                            📍 {tx.aiDetails.location}
-                          </span>
-                        )}
-                        {tx.aiDetails.paymentMethodDetail && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-amber-700 font-bold tracking-tight">
-                            {(() => {
-                              const m = tx.aiDetails.paymentMethodDetail;
-                              if (m === "Cash") return "💵 Cash";
-                              if (m === "QRIS") return "📱 QRIS";
-                              if (m === "Bank Transfer") return "🏦 Transfer";
-                              if (m === "Debit Card") return "💳 Debit";
-                              if (m === "Credit Card") return "💳 Credit";
-                              if (m === "E-Wallet") return "📲 E-Wallet";
-                              if (m === "PayLater") return "💸 PayLater";
-                              if (m === "Voucher / Gift Card") return "🎁 Voucher";
-                              if (m === "Balance") return "🪙 Saldo";
-                              if (m === "Auto Debit") return "🧾 Auto Debit";
-                              if (m === "Paid by Someone Else") return "👤 Dibayarin";
-                              if (m === "Unpaid / Debt") return "Utang";
-                              return m;
-                            })()}
-                          </span>
-                        )}
-                        {tx.aiDetails.fundingSource && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-700 font-medium truncate max-w-[110px]" title={tx.aiDetails.fundingSource}>
-                            💼 {tx.aiDetails.fundingSource}
-                          </span>
-                        )}
-                        {tx.aiDetails.merchantChannel && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-fuchsia-700 font-medium">
-                            {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Market" : "🔁 Subs"}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Metadata: Date & Time, Payment Method fallback */}
-                    <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-mono mt-0.5">
-                      <span>{formatDate(tx.timestamp).replace(",", " •")}</span>
-                      {!tx.aiDetails && (
-                        <>
-                          <span>•</span>
-                          <span className="bg-slate-100 text-slate-605 px-1 rounded font-sans uppercase text-[8px] tracking-wider shrink-0">
-                            {tx.paymentMethod}
-                          </span>
-                        </>
-                      )}
-                      {isTabungan && tx.stageLink && (
-                        <>
-                          <span>•</span>
-                          <span className="text-[8.5px] text-emerald-800 font-semibold uppercase tracking-wider bg-emerald-50 px-1.5 rounded border border-emerald-100 truncate max-w-[100px]" title={tx.stageLink.replace("_", " ")}>
-                            🎯 {tx.stageLink.replace("_", " ")}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Side: Amount and Actions stacked vertically */}
-                <div className="flex flex-col items-end gap-1.5 shrink-0 min-w-[100px]">
-                  <span className={`text-xs font-mono font-bold leading-none ${
-                    isTabungan ? "text-emerald-750" : "text-rose-600"
-                  }`}>
-                    {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
-                  </span>
-                  
-                  {hasId && (
-                    <div className="flex items-center gap-1 mt-0.5 opacity-60 hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => handleStartEdit(tx)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-emerald-850 hover:bg-emerald-50 transition-all cursor-pointer border border-transparent hover:border-emerald-100"
-                        title="Edit Transaksi"
-                        id={`edit-tx-btn-${tx.id}`}
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </button>
-                      <button
-                        onClick={() => onDeleteTransaction(tx.id!)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer border border-transparent hover:border-rose-100"
-                        title="Hapus Transaksi"
-                        id={`delete-tx-btn-${tx.id}`}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+        <div className="space-y-5 max-h-96 overflow-y-auto pr-1">
+          {Object.keys(groupedTxs).map((dateStr) => (
+            <div key={dateStr} className="space-y-2">
+              {/* Group Date Header */}
+              <div className="text-[9px] uppercase font-bold tracking-wider text-slate-400 bg-slate-50 py-1 px-2 rounded-lg border border-slate-150 w-fit">
+                {getGroupTitle(dateStr)}
               </div>
-            );
-          })}
+
+              {/* Transactions in this Day */}
+              <div className="flex flex-col">
+                {groupedTxs[dateStr].map((tx) => {
+                  const isTabungan = tx.category === TransactionCategory.Tabungan;
+                  const hasId = tx.id !== undefined;
+                  const isExpanded = expandedTxId === tx.id;
+
+                  return (
+                    <div
+                      key={tx.id || Math.random()}
+                      onClick={() => {
+                        if (hasId) {
+                          setExpandedTxId(isExpanded ? null : tx.id!);
+                        }
+                      }}
+                      className="flex flex-col p-3 rounded-xl hover:bg-slate-50/50 transition-all duration-150 cursor-pointer border-b border-slate-100 last:border-b-0"
+                    >
+                      {/* Default row view */}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {/* Category icon with unified theme colors */}
+                          <div className={`p-2.5 rounded-xl shrink-0 border ${
+                            tx.category === TransactionCategory.Kebutuhan
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-100/50"
+                              : tx.category === TransactionCategory.Keinginan
+                              ? "bg-amber-50 text-amber-800 border-amber-150"
+                              : "bg-indigo-50 text-indigo-850 border-indigo-100"
+                          }`}>
+                            {tx.category === TransactionCategory.Kebutuhan ? (
+                              <Wallet className="h-4 w-4" />
+                            ) : tx.category === TransactionCategory.Keinginan ? (
+                              <ShoppingBag className="h-4 w-4" />
+                            ) : (
+                              <PiggyBank className="h-4 w-4" />
+                            )}
+                          </div>
+
+                          {/* Description and metadata line */}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-slate-800 leading-tight break-words">
+                              {tx.description}
+                            </p>
+                            <p className="text-[9px] text-slate-500 font-mono mt-1">
+                              {getMetadataText(tx)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Amount aligned to right */}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`text-xs font-mono font-bold ${
+                            isTabungan ? "text-emerald-750" : "text-rose-600"
+                          }`}>
+                            {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
+                          </span>
+                          {hasId && (
+                            <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Accordion panel details (shown on tap) */}
+                      {isExpanded && (
+                        <div 
+                          className="mt-3 pt-3 border-t border-slate-100 space-y-3 animate-slideDown"
+                          onClick={(e) => e.stopPropagation()} // prevent toggle collapse when tapping inside panel
+                        >
+                          {/* Detailed Grid */}
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-slate-500 bg-slate-50/70 p-3 rounded-xl border border-slate-100">
+                            <div>
+                              <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
+                              <span className="text-slate-850 font-bold">{tx.aiDetails?.activity || "-"}</span>
+                            </div>
+                            {tx.aiDetails?.item && (
+                              <div>
+                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Barang / Item</span>
+                                <span className="text-slate-850 font-semibold">{tx.aiDetails.item}</span>
+                              </div>
+                            )}
+                            {tx.aiDetails?.merchant && (
+                              <div>
+                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Merchant</span>
+                                <span className="text-slate-850 font-semibold">{tx.aiDetails.merchant}</span>
+                              </div>
+                            )}
+                            <div>
+                              <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Channel</span>
+                              <span className="text-slate-850 font-semibold">
+                                {tx.aiDetails?.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails?.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails?.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
+                              </span>
+                            </div>
+                            {tx.aiDetails?.location && (
+                              <div className="col-span-2">
+                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
+                                <span className="text-slate-850 font-semibold">📍 {tx.aiDetails.location}</span>
+                              </div>
+                            )}
+                            {tx.aiDetails?.explanation && (
+                              <div className="col-span-2 border-t border-slate-100 pt-2">
+                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Asumsi AI</span>
+                                <span className="text-slate-700 italic font-sans">{tx.aiDetails.explanation}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Action Buttons inside detail view */}
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartEdit(tx);
+                              }}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200 hover:border-emerald-600 hover:text-emerald-800 bg-white hover:bg-emerald-50/50 transition-all cursor-pointer"
+                            >
+                              <Pencil className="h-3 w-3" /> Edit Transaksi
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
+                                  onDeleteTransaction(tx.id!);
+                                }
+                              }}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-transparent text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" /> Hapus
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
