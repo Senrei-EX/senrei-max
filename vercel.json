@@ -6,6 +6,10 @@
       "destination": "/api/parse-transaction"
     },
     {
+      "source": "/api/generate-living-cost-estimate",
+      "destination": "/api/generate-living-cost-estimate"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

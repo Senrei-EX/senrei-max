@@ -498,7 +498,7 @@ Teks Input Pengguna: "${text}"
 
   try {
     const response = await client.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-1.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -533,12 +533,20 @@ function fallbackEstimateNarrative(clusters: any[]) {
 
   let totalEstimate = 0;
   const itemsText = clusters.map(c => {
-    totalEstimate += c.avgAmount;
+    const name = c.name || c.description || "Pengeluaran";
+    const avg = c.averageAmount || c.avgAmount || 0;
+    totalEstimate += avg;
+    
+    const amountsList = c.amounts || [];
+    const minAmt = amountsList.length > 0 ? Math.min(...amountsList) : avg;
+    const maxAmt = amountsList.length > 0 ? Math.max(...amountsList) : avg;
+    const isStable = (maxAmt - minAmt) / Math.max(maxAmt, 1) <= 0.02;
+
     const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-    if (c.volatility === "fluktuatif") {
-      return `• ${c.description}: ${formatIDR(c.minAmount)}–${formatIDR(c.maxAmount)}/bulan (fluktuatif, tergantung pemakaian)`;
+    if (!isStable && minAmt !== maxAmt) {
+      return `• ${name}: ${formatIDR(minAmt)}–${formatIDR(maxAmt)}/bulan (fluktuatif, tergantung pemakaian)`;
     } else {
-      return `• ${c.description}: ~${formatIDR(c.avgAmount)}/bulan (stabil)`;
+      return `• ${name}: ~${formatIDR(avg)}/bulan (stabil)`;
     }
   }).join("\n");
 
@@ -629,7 +637,7 @@ ${JSON.stringify(clusters, null, 2)}
 
   try {
     const response = await client.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-1.5-flash",
       contents: prompt,
     });
     return res.json({ narrative: (response.text || "").trim() });
