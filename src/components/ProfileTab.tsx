@@ -605,16 +605,28 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         <div className="space-y-1">
                           <span className="text-[9px] text-slate-500 font-bold block">Tgl Tagihan (Statement)</span>
                           <input
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
                             min={0}
                             max={28}
-                            value={currentCycle.statementDay}
+                            value={currentCycle.statementDay === 0 ? "0" : currentCycle.statementDay}
+                            onFocus={(e) => { if (e.target.value === "0") e.target.value = ""; }}
                             onChange={(e) => {
-                              const val = Math.max(0, Math.min(28, parseInt(e.target.value, 10) || 0));
+                              const raw = e.target.value.replace(/\D/g, "");
+                              const val = raw === "" ? 0 : Math.max(0, Math.min(28, parseInt(raw, 10)));
                               setBillingCycles({
                                 ...billingCycles,
                                 [card.id]: { ...currentCycle, statementDay: val }
                               });
+                            }}
+                            onBlur={(e) => {
+                              if (e.target.value === "") {
+                                setBillingCycles({
+                                  ...billingCycles,
+                                  [card.id]: { ...currentCycle, statementDay: 0 }
+                                });
+                              }
                             }}
                             className="w-full text-xs font-mono rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
@@ -622,16 +634,28 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         <div className="space-y-1">
                           <span className="text-[9px] text-slate-500 font-bold block">Tgl Jatuh Tempo (Due)</span>
                           <input
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
                             min={0}
                             max={28}
-                            value={currentCycle.dueDay}
+                            value={currentCycle.dueDay === 0 ? "0" : currentCycle.dueDay}
+                            onFocus={(e) => { if (e.target.value === "0") e.target.value = ""; }}
                             onChange={(e) => {
-                              const val = Math.max(0, Math.min(28, parseInt(e.target.value, 10) || 0));
+                              const raw = e.target.value.replace(/\D/g, "");
+                              const val = raw === "" ? 0 : Math.max(0, Math.min(28, parseInt(raw, 10)));
                               setBillingCycles({
                                 ...billingCycles,
                                 [card.id]: { ...currentCycle, dueDay: val }
                               });
+                            }}
+                            onBlur={(e) => {
+                              if (e.target.value === "") {
+                                setBillingCycles({
+                                  ...billingCycles,
+                                  [card.id]: { ...currentCycle, dueDay: 0 }
+                                });
+                              }
                             }}
                             className="w-full text-xs font-mono rounded-lg bg-white border border-slate-200 p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />

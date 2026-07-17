@@ -38,6 +38,7 @@ import {
   Heart,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   Calculator,
   ShieldCheck,
   PiggyBank,
@@ -52,7 +53,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   CreditCard,
-  FileText
+  FileText,
+  Receipt,
+  ArrowDownCircle
 } from "lucide-react";
 import { ReportTab } from "./components/ReportTab";
 
@@ -78,6 +81,9 @@ export default function App() {
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [completedStage, setCompletedStage] = useState<Stage | null>(null);
   const [nextStage, setNextStage] = useState<Stage | null>(null);
+
+  // CC/PayLater drawer state
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
   // Initialize Lenis for smooth scrolling (wrapped in try/catch for mobile safety)
   useEffect(() => {
@@ -1067,7 +1073,7 @@ export default function App() {
                       <span>🎉 Semua tagihan CC & PayLater lunas!</span>
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {cardDebts.map(card => {
                         let badgeClass = "text-emerald-800 bg-emerald-50 border-emerald-100";
                         let progressText = "";
@@ -1091,20 +1097,155 @@ export default function App() {
                           month: "short"
                         }).format(card.due);
 
+                        const isExpanded = expandedCardId === card.id;
+
+                        // Compute all transactions for this card
+                        const allCardTxs = (transactions || []).filter(tx =>
+                          tx.aiDetails?.fundingSource === card.id && tx.timestamp <= today.getTime()
+                        );
+                        const installmentTxs = allCardTxs.filter(tx => tx.isInstallment === true);
+                        const regularTxs = allCardTxs.filter(tx => !tx.isInstallment && !tx.isCcPayment);
+                        const paymentTxs = (transactions || []).filter(tx =>
+                          tx.isCcPayment === true && tx.paidCardId === card.id && tx.timestamp <= today.getTime()
+                        );
+
+                        const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => {
+                          const perMonth = tx.tenor ? Math.ceil(tx.amount / tx.tenor) : tx.amount;
+                          return sum + perMonth;
+                        }, 0);
+
                         return (
-                          <div key={card.id} className="p-3 bg-slate-50 border border-slate-150 rounded-xl flex items-center justify-between gap-3">
-                            <div className="space-y-1">
-                              <span className="text-[10px] font-bold text-slate-700 block">{card.label}</span>
-                              <p className="text-xs font-mono font-black text-slate-800 leading-none mt-0.5">
-                                {formatIDR(card.outstanding)}
-                              </p>
-                            </div>
-                            <div className="flex flex-col items-end gap-1">
-                              <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold shrink-0 ${badgeClass}`}>
-                                {progressText}
-                              </span>
-                              <span className="text-[8px] text-slate-450 font-mono">Due: {formattedDueDate}</span>
-                            </div>
+                          <div key={card.id} className="rounded-xl border border-slate-200 overflow-hidden">
+                            {/* Card Header Row — clickable */}
+                            <button
+                              onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
+                              className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-slate-100 transition-colors"
+                            >
+                              <div className="space-y-0.5 text-left">
+                                <span className="text-[10px] font-bold text-slate-700 block">{card.label}</span>
+                                <p className="text-xs font-mono font-black text-slate-800 leading-none">
+                                  {formatIDR(card.outstanding)}
+                                </p>
+                              </div>
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>
+                                  {progressText}
+                                </span>
+                                <div className="flex items-center gap-1 text-[8px] text-slate-450 font-mono">
+                                  <span>Due: {formattedDueDate}</span>
+                                  <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                                </div>
+                              </div>
+                            </button>
+
+                            {/* Expandable Drawer */}
+                            {isExpanded && (
+                              <div className="border-t border-slate-150 bg-white p-3 space-y-3 animate-scaleIn">
+
+                                {/* Seksi 1: Cicilan Aktif */}
+                                {installmentTxs.length > 0 && (
+                                  <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider flex items-center gap-1">
+                                      <Receipt className="h-3 w-3" /> Cicilan Aktif
+                                    </span>
+                                    {installmentTxs.map(tx => {
+                                      const perMonth = tx.tenor ? Math.ceil(tx.amount / tx.tenor) : tx.amount;
+                                      const idx = tx.installmentIndex || 1;
+                                      const total = tx.tenor || 1;
+                                      const remaining = total - idx + 1;
+                                      const progressPct = Math.round((idx / total) * 100);
+                                      const badgeColor = remaining <= 1 ? "text-emerald-700 bg-emerald-50 border-emerald-100"
+                                        : remaining <= 4 ? "text-amber-700 bg-amber-50 border-amber-100"
+                                        : "text-rose-600 bg-rose-50 border-rose-100";
+                                      return (
+                                        <div key={tx.id} className="p-2.5 bg-amber-50/50 border border-amber-100 rounded-xl space-y-1.5">
+                                          <div className="flex items-start justify-between gap-2">
+                                            <span className="text-[10px] font-semibold text-slate-700 leading-snug">{tx.description}</span>
+                                            <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
+                                              Sisa {remaining} bln
+                                            </span>
+                                          </div>
+                                          <div className="flex items-center justify-between text-[9px] text-slate-500">
+                                            <span className="font-mono font-bold text-amber-800">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
+                                            <span>Bulan {idx}/{total}</span>
+                                          </div>
+                                          <div className="w-full bg-slate-200 rounded-full h-1">
+                                            <div className="bg-amber-500 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {/* Seksi 2: Tagihan & Pengeluaran Biasa */}
+                                {regularTxs.length > 0 && (
+                                  <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1">
+                                      <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran
+                                    </span>
+                                    {regularTxs.slice(0, 8).map(tx => (
+                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+                                        <div className="min-w-0">
+                                          <span className="text-[10px] font-medium text-slate-700 block truncate">{tx.description}</span>
+                                          <div className="flex items-center gap-1 mt-0.5">
+                                            {tx.aiDetails?.merchantChannel && (
+                                              <span className="text-[8px] text-fuchsia-600 font-medium">
+                                                {tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐" : "🏪"}
+                                              </span>
+                                            )}
+                                            <span className="text-[8px] text-slate-400 font-mono">
+                                              {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                                            </span>
+                                          </div>
+                                        </div>
+                                        <span className="text-[10px] font-mono font-bold text-slate-700 shrink-0">{formatIDR(tx.amount)}</span>
+                                      </div>
+                                    ))}
+                                    {regularTxs.length > 8 && (
+                                      <p className="text-[9px] text-slate-400 text-center">+{regularTxs.length - 8} transaksi lainnya</p>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Seksi 3: Pelunasan */}
+                                {paymentTxs.length > 0 && (
+                                  <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+                                      <ArrowDownCircle className="h-3 w-3" /> Riwayat Pelunasan
+                                    </span>
+                                    {paymentTxs.map(tx => (
+                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+                                        <div>
+                                          <span className="text-[10px] font-medium text-emerald-700 block">{tx.description}</span>
+                                          <span className="text-[8px] text-slate-400 font-mono">
+                                            {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                                          </span>
+                                        </div>
+                                        <span className="text-[10px] font-mono font-bold text-emerald-600 shrink-0">−{formatIDR(tx.amount)}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {/* Footer Summary */}
+                                <div className="pt-2 border-t border-slate-150 space-y-1">
+                                  {monthlyInstallmentTotal > 0 && (
+                                    <div className="flex justify-between text-[9px]">
+                                      <span className="text-slate-500">Cicilan bulan ini</span>
+                                      <span className="font-mono font-bold text-amber-700">{formatIDR(monthlyInstallmentTotal)}</span>
+                                    </div>
+                                  )}
+                                  <div className="flex justify-between text-[9px]">
+                                    <span className="text-slate-500">Total belum lunas</span>
+                                    <span className="font-mono font-bold text-slate-800">{formatIDR(card.outstanding)}</span>
+                                  </div>
+                                  {installmentTxs.length === 0 && regularTxs.length === 0 && paymentTxs.length === 0 && (
+                                    <p className="text-[9px] text-slate-400 text-center py-1">Belum ada rincian transaksi tercatat via AI parser</p>
+                                  )}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
