@@ -56,6 +56,10 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
     stageLink?: string;
     isFallback?: boolean;
     isFixedExpense?: boolean;
+    isInstallment?: boolean;
+    tenor?: number;
+    isCcPayment?: boolean;
+    paidCardId?: string;
     aiDetails?: {
       activity?: string;
       item?: string;
@@ -164,6 +168,10 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
         stageLink: data.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
         isFallback: data.isFallback,
         isFixedExpense: data.isFixedExpense || (finalCategory !== TransactionCategory.Tabungan && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(inputText.toLowerCase())),
+        isInstallment: data.isInstallment,
+        tenor: data.tenor,
+        isCcPayment: data.isCcPayment,
+        paidCardId: data.paidCardId,
         aiDetails: {
           activity: data.aiDetails?.activity || "Bayar",
           item: data.aiDetails?.item || "",
@@ -412,6 +420,55 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
                 })}
               </select>
             </div>
+
+            {/* Cicilan Section (Hanya jika bayar pakai CC / PayLater dan bukan pelunasan tagihan CC) */}
+            {!parsedResult.isCcPayment && 
+              (parsedResult.aiDetails?.paymentMethodDetail === "Credit Card" || 
+               parsedResult.aiDetails?.paymentMethodDetail === "PayLater") && (
+              <div className="col-span-2 space-y-1.5 p-3 bg-amber-50/50 border border-amber-100 rounded-xl animate-fadeIn">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    id="aiIsInstallment"
+                    checked={parsedResult.isInstallment || false}
+                    onChange={(e) => {
+                      const isChecked = e.target.checked;
+                      setParsedResult({
+                        ...parsedResult,
+                        isInstallment: isChecked,
+                        tenor: isChecked ? (parsedResult.tenor || 12) : undefined
+                      });
+                    }}
+                    className="rounded text-emerald-800 focus:ring-emerald-850 cursor-pointer h-4 w-4"
+                  />
+                  <label htmlFor="aiIsInstallment" className="text-xs font-bold text-slate-700 cursor-pointer select-none">
+                    Ini pembayaran cicilan
+                  </label>
+                </div>
+
+                {parsedResult.isInstallment && (
+                  <div className="space-y-1 mt-1.5 animate-fadeIn">
+                    <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold block">Pilih Tenor (Bulan)</label>
+                    <select
+                      value={parsedResult.tenor || 12}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10) || 12;
+                        setParsedResult({
+                          ...parsedResult,
+                          tenor: val
+                        });
+                      }}
+                      className="w-full text-xs rounded-xl bg-white border border-slate-200 p-2.5 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                    >
+                      <option value={3}>3 Bulan</option>
+                      <option value={6}>6 Bulan</option>
+                      <option value={12}>12 Bulan</option>
+                      <option value={24}>24 Bulan</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Stage Link (conditional on Tabungan) */}
             {parsedResult.category === TransactionCategory.Tabungan && (
