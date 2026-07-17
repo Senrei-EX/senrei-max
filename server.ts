@@ -331,7 +331,7 @@ app.post("/api/parse-transaction", async (req, res) => {
     return res.json(parsed);
   }
 
-  const prompt = `
+  const systemInstructions = `
 Kamu adalah sistem AI parser transaksi keuangan tercanggih dalam Bahasa Indonesia.
 Tugasmu adalah menganalisis teks input pengguna, lalu mengembalikan data transaksi ter-parse secara mendalam dalam format JSON yang valid.
 
@@ -445,8 +445,6 @@ Skema JSON:
     "merchantCategory": string // e.g., "Makanan Pokok", "Kopi & Cemilan", "Pakaian & Fashion", "Gaya Hidup", "Tagihan Bulanan", "Investasi", "Transportasi", "Belanja Harian", "Umum"
   }
 }
-
-Teks Input Pengguna: "${text}"
 `;
 
   // Check if custom AI endpoint is requested
@@ -474,8 +472,12 @@ Teks Input Pengguna: "${text}"
           model: customAiModel || "gpt-4o-mini",
           messages: [
             {
+              role: "system",
+              content: systemInstructions,
+            },
+            {
               role: "user",
-              content: prompt,
+              content: `Teks Input Pengguna: "${text}"`,
             },
           ],
         }),
@@ -539,8 +541,9 @@ Teks Input Pengguna: "${text}"
     const response = await withTimeout(
       client.models.generateContent({
         model: "gemini-3.5-flash",
-        contents: prompt,
+        contents: `Teks Input Pengguna: "${text}"`,
         config: {
+          systemInstruction: systemInstructions,
           responseMimeType: "application/json",
         }
       }),
@@ -610,7 +613,7 @@ app.post("/api/generate-living-cost-estimate", async (req, res) => {
     return res.json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis." });
   }
 
-  const prompt = `
+  const systemInstructions = `
 Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei.
 Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown yang memperkirakan biaya hidup bulanan mereka.
 
@@ -623,9 +626,6 @@ Aturan Penulisan:
 4. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
 5. Gunakan bahasa Indonesia santai tapi profesional, asyik, dan mudah dipahami.
 6. HANYA kembalikan teks markdown hasil narasi, jangan bungkus dalam kode markdown block ataupun format JSON.
-
-Data Cluster:
-${JSON.stringify(clusters, null, 2)}
 `;
 
   // Local fallback
@@ -652,7 +652,10 @@ ${JSON.stringify(clusters, null, 2)}
         headers,
         body: JSON.stringify({
           model: customAiModel || "gpt-4o-mini",
-          messages: [{ role: "user", content: prompt }],
+          messages: [
+            { role: "system", content: systemInstructions },
+            { role: "user", content: `Data Cluster: ${JSON.stringify(clusters, null, 2)}` }
+          ],
         }),
       });
 
@@ -687,7 +690,10 @@ ${JSON.stringify(clusters, null, 2)}
     const response = await withTimeout(
       client.models.generateContent({
         model: "gemini-3.5-flash",
-        contents: prompt,
+        contents: `Data Cluster: ${JSON.stringify(clusters, null, 2)}`,
+        config: {
+          systemInstruction: systemInstructions,
+        }
       }),
       10000,
       "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
