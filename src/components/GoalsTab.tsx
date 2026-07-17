@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Goal, TransactionCategory, PaymentMethod } from "../types";
+import { Goal, TransactionCategory, PaymentMethod, Stage } from "../types";
 import { db, syncStagesProgress } from "../lib/db";
 import { 
   Target, 

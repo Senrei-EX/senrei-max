@@ -144,6 +144,7 @@ export function fallbackLocalParser(text: string) {
 
   // 3.5. Parsing CC Payment & Installment
   let isCcPayment = false;
+  let description = "";
   let paidCardId = undefined;
   let isInstallment = false;
   let tenor = undefined;
@@ -279,7 +280,7 @@ export function fallbackLocalParser(text: string) {
   }
 
   // Susun deskripsi akhir
-  let description = `${activity} ${item}`;
+  description = `${activity} ${item}`;
   if (location) {
     description += ` di ${location}`;
   }

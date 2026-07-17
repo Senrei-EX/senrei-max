@@ -241,7 +241,7 @@ function fallbackLocalParser(text: string) {
     location = location.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   }
 
-  let description = `${activity} ${item}`;
+  description = `${activity} ${item}`;
   if (location) {
     description = `${activity} ${item} di ${location}`;
   }
@@ -329,6 +329,8 @@ function fallbackLocalParser(text: string) {
     ? "Alokasi tabungan langsung untuk memperkuat tangga prioritas keuangan Anda."
     : "Pengeluaran keinginan (Jajan) non-esensial. Batasi agar tidak melampaui sisa batas harian Anda.";
 
+  const isFixedExpense = category !== "tabungan" && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(lowercase);
+
   return {
     amount,
     category: isCcPayment ? "kebutuhan" : category,
@@ -357,7 +359,6 @@ function fallbackLocalParser(text: string) {
     },
     isFallback: true,
   };
-}
 }
 
 let aiClient: GoogleGenAI | null = null;
