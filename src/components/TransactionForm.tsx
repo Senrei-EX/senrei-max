@@ -184,7 +184,7 @@ export default function TransactionForm({
       setTenor(initialData.tenor || 12);
       setIsCcPayment(initialData.isCcPayment || false);
       setPaidCardId(initialData.paidCardId || "SPayLater");
-      setTransactionDate(formatDateForInput(initialData.timestamp));
+      setTransactionDate(formatDateForInput(initialData.timestamp || new Date().getTime()));
     } else {
       setDescription("");
       setAmount("");
