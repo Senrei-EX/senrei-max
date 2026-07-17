@@ -1,67 +1,35 @@
-const CACHE_NAME = "senrei-finance-v1";
-const ASSETS_TO_CACHE = [
-  "/",
-  "/index.html",
-  "/src/main.tsx",
-  "/src/App.tsx",
-  "/src/index.css",
-  "/public/manifest.json"
-];
+const CACHE = "senrei-v1";
 
-// Install Event
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log("Caching assets...");
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
-  );
+self.addEventListener("install", (e) => {
   self.skipWaiting();
+  e.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      cache.addAll(["/", "/manifest.json", "/index.html"])
+    )
+  );
 });
 
-// Activate Event
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            console.log("Removing old cache", key);
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    )
   );
   self.clients.claim();
 });
 
-// Fetch Event - Network first fallback to cache for dynamic PWA feel
-self.addEventListener("fetch", (event) => {
-  // Only cache GET requests and bypass browser extensions or non-http protocols
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Clone response to put in cache
-        const resClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, resClone);
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const clone = res.clone();
+        caches.open(CACHE).then((cache) => {
+          if (e.request.url.startsWith(self.location.origin))
+            cache.put(e.request, clone);
         });
-        return response;
+        return res;
       })
-      .catch(() => {
-        // Fallback to cache when offline
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          // If not in cache, fallback to main shell for single page app routing
-          return caches.match("/");
-        });
-      })
+      .catch(() => caches.match(e.request).then((r) => r || new Response("Offline", { status: 503 })))
   );
 });
