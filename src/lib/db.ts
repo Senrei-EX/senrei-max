@@ -12,7 +12,7 @@ class SenreiDatabase extends Dexie {
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(5).stores({
+    this.version(7).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
