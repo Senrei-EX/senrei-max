@@ -146,18 +146,18 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
   return (
     <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
         <div>
-          <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+          <h3 className="font-display text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
             Riwayat Transaksi
+            <span className="text-xs font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">
+              {sortedTxs.length}
+            </span>
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-slate-500 mt-0.5">
             Daftar pengeluaran dan tabungan yang telah tercatat
           </p>
         </div>
-        <span className="text-[10px] uppercase font-bold tracking-wider font-mono text-slate-650 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
-          Total: {sortedTxs.length}
-        </span>
       </div>
 
       {sortedTxs.length === 0 ? (
@@ -177,11 +177,12 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
             return (
               <div
                 key={tx.id || Math.random()}
-                className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-150 hover:bg-slate-50 transition-colors"
+                className="flex items-start justify-between p-3.5 rounded-2xl bg-slate-50/50 border border-slate-150 hover:bg-slate-50 transition-all duration-200 gap-3"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                {/* Left Side: Icon & Details */}
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   {/* Category icon */}
-                  <div className={`p-2.5 rounded-xl shrink-0 border ${
+                  <div className={`p-2.5 rounded-xl shrink-0 border mt-0.5 ${
                     tx.category === TransactionCategory.Kebutuhan
                       ? "bg-amber-50 text-amber-805 border-amber-100"
                       : tx.category === TransactionCategory.Keinginan
@@ -197,20 +198,25 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     )}
                   </div>
 
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-800 truncate">{tx.description}</p>
+                  {/* Descriptions and Badges */}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-xs font-bold text-slate-800 leading-tight break-words">
+                      {tx.description}
+                    </p>
+
+                    {/* AI Parsed Badges */}
                     {tx.aiDetails && (
-                      <div className="flex flex-wrap items-center gap-1 mt-1 text-[8.5px] text-slate-500 font-sans">
+                      <div className="flex flex-wrap items-center gap-1 mt-1 text-[8.5px] text-slate-550 font-sans">
                         <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-800 font-bold tracking-tight uppercase">
                           {tx.aiDetails.activity}
                         </span>
                         {tx.aiDetails.item && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-slate-650 font-medium truncate max-w-[110px]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-slate-650 font-medium truncate max-w-[130px]" title={tx.aiDetails.item}>
                             {tx.aiDetails.item}
                           </span>
                         )}
                         {tx.aiDetails.location && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-cyan-700 font-medium truncate max-w-[100px]" title={tx.aiDetails.location}>
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-cyan-700 font-medium truncate max-w-[110px]" title={tx.aiDetails.location}>
                             📍 {tx.aiDetails.location}
                           </span>
                         )}
@@ -235,7 +241,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           </span>
                         )}
                         {tx.aiDetails.fundingSource && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-700 font-medium truncate max-w-[100px]" title={tx.aiDetails.fundingSource}>
+                          <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-150 text-emerald-700 font-medium truncate max-w-[110px]" title={tx.aiDetails.fundingSource}>
                             💼 {tx.aiDetails.fundingSource}
                           </span>
                         )}
@@ -246,19 +252,23 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         )}
                       </div>
                     )}
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-[9px] text-slate-450 uppercase font-mono tracking-wider">
-                        {tx.paymentMethod}
-                      </span>
-                      <span className="text-slate-300 text-[10px]">•</span>
-                      <span className="text-[9px] text-slate-500 font-mono">
-                        {formatDate(tx.timestamp)}
-                      </span>
+
+                    {/* Metadata: Date & Time, Payment Method fallback */}
+                    <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-mono mt-0.5">
+                      <span>{formatDate(tx.timestamp).replace(",", " •")}</span>
+                      {!tx.aiDetails && (
+                        <>
+                          <span>•</span>
+                          <span className="bg-slate-100 text-slate-605 px-1 rounded font-sans uppercase text-[8px] tracking-wider shrink-0">
+                            {tx.paymentMethod}
+                          </span>
+                        </>
+                      )}
                       {isTabungan && tx.stageLink && (
                         <>
-                          <span className="text-slate-300 text-[10px]">•</span>
-                          <span className="text-[9px] text-emerald-800 font-semibold uppercase tracking-wider bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-100 truncate max-w-[90px]">
-                            {tx.stageLink.replace("_", " ")}
+                          <span>•</span>
+                          <span className="text-[8.5px] text-emerald-800 font-semibold uppercase tracking-wider bg-emerald-50 px-1.5 rounded border border-emerald-100 truncate max-w-[100px]" title={tx.stageLink.replace("_", " ")}>
+                            🎯 {tx.stageLink.replace("_", " ")}
                           </span>
                         </>
                       )}
@@ -266,31 +276,33 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-xs font-mono font-bold mr-1.5 ${
+                {/* Right Side: Amount and Actions stacked vertically */}
+                <div className="flex flex-col items-end gap-1.5 shrink-0 min-w-[100px]">
+                  <span className={`text-xs font-mono font-bold leading-none ${
                     isTabungan ? "text-emerald-750" : "text-rose-600"
                   }`}>
                     {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
                   </span>
+                  
                   {hasId && (
-                    <>
+                    <div className="flex items-center gap-1 mt-0.5 opacity-60 hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => handleStartEdit(tx)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-800 hover:bg-emerald-50 transition-all cursor-pointer"
+                        className="p-1 rounded-lg text-slate-400 hover:text-emerald-850 hover:bg-emerald-50 transition-all cursor-pointer border border-transparent hover:border-emerald-100"
                         title="Edit Transaksi"
                         id={`edit-tx-btn-${tx.id}`}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="h-3 w-3" />
                       </button>
                       <button
                         onClick={() => onDeleteTransaction(tx.id!)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer border border-transparent hover:border-rose-100"
                         title="Hapus Transaksi"
                         id={`delete-tx-btn-${tx.id}`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3 w-3" />
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
