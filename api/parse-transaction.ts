@@ -347,11 +347,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const { text, customAiEndpoint, customAiKey, customAiModel, aiMode, isTestConnection } = req.body;
-  if (!text || typeof text !== "string") {
-    return res.status(400).json({ error: "Input teks tidak valid." });
-  }
 
-  // Connection test
+  // Connection test — must check BEFORE text validation (test has no text)
   if (isTestConnection) {
     if (aiMode === "local") return res.json({ success: true, isFallback: false });
 
@@ -385,6 +382,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (error: any) {
       return res.json({ isFallback: true, aiError: error.message || "Gemini connection failed" });
     }
+  }
+
+  if (!text || typeof text !== "string") {
+    return res.status(400).json({ error: "Input teks tidak valid." });
   }
 
   if (aiMode === "local") {
