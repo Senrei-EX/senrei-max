@@ -210,7 +210,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
     const finalProfile: UserProfile = {
       id: "current",
-      name: name.trim() || "Kawan Senrei",
+      name: name.trim() || "Devasena",
       incomeMonthly,
       city,
       maritalStatus,
@@ -443,8 +443,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
                   type="number"
-                  value={incomeMonthly}
+                  value={incomeMonthly === 0 ? "" : incomeMonthly}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  placeholder="0"
                   className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
               </div>
@@ -681,8 +682,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
-                    value={customEmergency}
+                    value={customEmergency === 0 ? "" : customEmergency}
                     onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    placeholder="0"
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
@@ -714,8 +716,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
-                    value={customHousing}
+                    value={customHousing === 0 ? "" : customHousing}
                     onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    placeholder="0"
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>
@@ -748,8 +751,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                     <input
                       type="number"
-                      value={customChild}
+                      value={customChild === 0 ? "" : customChild}
                       onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      placeholder="0"
                       className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                     />
                   </div>
@@ -782,8 +786,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
                     type="number"
-                    value={customRetirement}
+                    value={customRetirement === 0 ? "" : customRetirement}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    placeholder="0"
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
                 </div>

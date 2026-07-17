@@ -11,7 +11,7 @@ interface OnboardingProps {
 
 export default function Onboarding({ onComplete }: OnboardingProps) {
   const [step, setStep] = useState(1);
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Devasena");
   const [incomeMonthly, setIncomeMonthly] = useState<number>(5000000);
   const [city, setCity] = useState("Jakarta");
   const [maritalStatus, setMaritalStatus] = useState<"single" | "married" | "married_with_kids">("single");
@@ -252,7 +252,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Misal: Andi"
+                  placeholder="Misal: Devasena"
                   className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
               </div>
@@ -265,8 +265,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
                 <input
                   type="number"
-                  value={incomeMonthly}
+                  value={incomeMonthly === 0 ? "" : incomeMonthly}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  placeholder="0"
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
               </div>
@@ -571,8 +572,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
                 <input
                   type="number"
-                  value={monthlySavingsContribution}
+                  value={monthlySavingsContribution === 0 ? "" : monthlySavingsContribution}
                   onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  placeholder="0"
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
                 />
               </div>
@@ -651,8 +653,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customEmergency}
+                      value={customEmergency === 0 ? "" : customEmergency}
                       onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      placeholder="0"
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
@@ -705,8 +708,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customHousing}
+                      value={customHousing === 0 ? "" : customHousing}
                       onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      placeholder="0"
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
                   </div>
@@ -758,67 +762,69 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   ) : (
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
-                      <input
-                        type="number"
-                        value={customChild}
-                        onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
-                      />
-                    </div>
-                  )}
-
-                  {/* Initial savings input */}
-                  <div className="space-y-1 mt-1.5">
-                    <label className="text-[9px] font-semibold text-slate-555 block">Sudah punya tabungan untuk ini? (opsional)</label>
-                    <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
-                      <input
-                        type="number"
-                        value={childCurrent || ""}
-                        onChange={(e) => setChildCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-
-                  <p className="text-[10px] text-emerald-800 font-medium">
-                    Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentChild, childCurrent)} bulan
-                  </p>
-                </div>
-              )}
-
-              {/* 4. Dana Pensiun Target */}
-              <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-800">4. Dana Pensiun Hari Tua</span>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isRetirementManual}
-                      onChange={(e) => {
-                        setIsRetirementManual(e.target.checked);
-                        if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
-                      }}
-                      className="rounded text-teal-500 focus:ring-emerald-800/40"
-                    />
-                    <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
-                  </label>
-                </div>
-
-                {!isRetirementManual ? (
-                  <div className="text-xs text-slate-650 font-mono">
-                    Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
                       type="number"
-                      value={customRetirement}
-                      onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      value={customChild === 0 ? "" : customChild}
+                      onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      placeholder="0"
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
+                  </div>
+                )}
+
+                {/* Initial savings input */}
+                <div className="space-y-1 mt-1.5">
+                  <label className="text-[9px] font-semibold text-slate-555 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
+                    <input
+                      type="number"
+                      value={childCurrent || ""}
+                      onChange={(e) => setChildCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full text-[11px] font-mono rounded-lg bg-white border border-slate-200 p-1.5 pl-6 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
+                <p className="text-[10px] text-emerald-800 font-medium">
+                  Dengan kontribusi {formatIDR(monthlySavingsContribution)}/bulan, target ini tercapai dalam ~{monthsNeeded(currentChild, childCurrent)} bulan
+                </p>
+              </div>
+            )}
+
+            {/* 4. Dana Pensiun Target */}
+            <div className="p-3 rounded-2xl bg-[#FAF8F5]/60 border border-slate-200 space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-slate-800">4. Dana Pensiun Hari Tua</span>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isRetirementManual}
+                    onChange={(e) => {
+                      setIsRetirementManual(e.target.checked);
+                      if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
+                    }}
+                    className="rounded text-teal-500 focus:ring-emerald-800/40"
+                  />
+                  <span className="text-[10px] text-emerald-800 font-semibold font-mono">Set Manual</span>
+                </label>
+              </div>
+
+              {!isRetirementManual ? (
+                <div className="text-xs text-slate-650 font-mono">
+                  Rekomendasi otomatis: <strong className="text-emerald-800 font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
+                </div>
+              ) : (
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                  <input
+                    type="number"
+                    value={customRetirement === 0 ? "" : customRetirement}
+                    onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    placeholder="0"
+                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
+                  />
                   </div>
                 )}
 

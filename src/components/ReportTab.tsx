@@ -170,7 +170,7 @@ export function ReportTab() {
         },
         body: JSON.stringify({
           userId: "current",
-          userName: profile?.name || "Kawan Senrei",
+          userName: profile?.name || "Devasena",
           customCityName: profile?.customCityName || profile?.city || "Lainnya",
           incomeMonthly: profile?.incomeMonthly || 0,
           clusters: processedClusters.map(c => ({
