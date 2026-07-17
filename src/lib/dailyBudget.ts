@@ -130,6 +130,10 @@ export function computeDailySpendingSummary(
   const startOfToday = new Date(today);
   startOfToday.setHours(0, 0, 0, 0);
   const startOfTodayTime = startOfToday.getTime();
+  
+  const endOfToday = new Date(today);
+  endOfToday.setHours(23, 59, 59, 999);
+  const endOfTodayTime = endOfToday.getTime();
 
   let spentKebutuhanToday = 0;
   let spentKeinginanToday = 0;
@@ -143,7 +147,7 @@ export function computeDailySpendingSummary(
 
   transactions.forEach((tx) => {
     // Hanya hitung transaksi hari ini yang bukan merupakan pembayaran tagihan CC/PayLater
-    if (tx.timestamp >= startOfTodayTime && !tx.isCcPayment) {
+    if (tx.timestamp >= startOfTodayTime && tx.timestamp <= endOfTodayTime && !tx.isCcPayment) {
       const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
       const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
                              tx.paymentMethod === "pinjol" || 
