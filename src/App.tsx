@@ -98,6 +98,13 @@ export default function App() {
   const [quickDepositAmount, setQuickDepositAmount] = useState("");
   const [quickDepositSource, setQuickDepositSource] = useState("BCA");
   const [loadingStuck, setLoadingStuck] = useState(false);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
+
+  useEffect(() => {
+    db.open().catch((err) => {
+      setLoadingError(err?.message || String(err));
+    });
+  }, []);
 
   useEffect(() => {
     if (!hasLoadedOnce.current) {
@@ -564,6 +571,18 @@ export default function App() {
     }
   };
 
+  const handleHardReset = async () => {
+    if (confirm("Hapus seluruh database & cache? Ini akan mengulang aplikasi dari awal.")) {
+      await db.delete();
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) await r.unregister();
+      }
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      window.location.reload();
+    }
+  };
+
   // Show loading splash while IndexedDB is resolving (prevents blank screen)
   if (!hasLoadedOnce.current) {
     return (
@@ -572,10 +591,13 @@ export default function App() {
           <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm shrink-0" />
           <div className="text-center">
             <p className="text-sm font-bold text-slate-700">Senrei</p>
-            <p className="text-xs text-slate-400 mt-1">{loadingStuck ? "Gagal memuat database." : "Memuat data..."}</p>
+            <p className="text-xs text-slate-400 mt-1">{loadingStuck ? (loadingError ? `Error: ${loadingError}` : "Gagal memuat database.") : "Memuat data..."}</p>
           </div>
           {loadingStuck ? (
-            <button onClick={() => window.location.reload()} className="mt-4 px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold cursor-pointer">Refresh</button>
+            <div className="flex flex-col items-center gap-2 mt-4">
+              <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold cursor-pointer">Refresh Halaman</button>
+              <button onClick={handleHardReset} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Reset Database & Cache</button>
+            </div>
           ) : (
             <div className="flex gap-1.5 mt-2">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "0ms" }} />
