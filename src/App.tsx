@@ -1110,8 +1110,7 @@ export default function App() {
                         );
 
                         const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => {
-                          const perMonth = tx.tenor ? Math.ceil(tx.amount / tx.tenor) : tx.amount;
-                          return sum + perMonth;
+                          return sum + tx.amount;
                         }, 0);
 
                         return (
@@ -1149,7 +1148,7 @@ export default function App() {
                                       <Receipt className="h-3 w-3" /> Cicilan Aktif
                                     </span>
                                     {installmentTxs.map(tx => {
-                                      const perMonth = tx.tenor ? Math.ceil(tx.amount / tx.tenor) : tx.amount;
+                                      const perMonth = tx.amount;
                                       const idx = tx.installmentIndex || 1;
                                       const total = tx.tenor || 1;
                                       const remaining = total - idx + 1;
