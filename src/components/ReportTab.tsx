@@ -14,6 +14,9 @@ export function ReportTab() {
   const [error, setError] = useState<string>("");
   const [clusters, setClusters] = useState<any[]>([]);
   const [cycleBreakdowns, setCycleBreakdowns] = useState<any[]>([]);
+  const [fullInsight, setFullInsight] = useState<string>("");
+  const [isInsightLoading, setIsInsightLoading] = useState(false);
+  const [insightError, setInsightError] = useState("");
 
   // Format currency in IDR
   const formatIDR = (num: number) => {
@@ -206,6 +209,58 @@ export function ReportTab() {
       setError(err.message || "Gagal menghubungkan ke asisten AI.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleFullInsight = async () => {
+    if (!transactions || !profile) return;
+    setIsInsightLoading(true);
+    setInsightError("");
+    try {
+      const now = Date.now();
+      const cycleStartDay = profile.cycleStartDay || 25;
+      const income = profile.incomeMonthly || 0;
+      let totalSpent = 0, pokok = 0, jajan = 0, tetap = 0, tabungan = 0;
+
+      transactions.forEach(t => {
+        const amt = t.amount || 0;
+        totalSpent += amt;
+        if (t.category === "kebutuhan") pokok += amt;
+        else if (t.category === "keinginan") jajan += amt;
+        else if (t.category === "tetap") tetap += amt;
+        else if (t.category === "tabungan") tabungan += amt;
+      });
+
+      const dataPayload = {
+        incomeMonthly: income,
+        totalSpent,
+        pokok, jajan, tetap, tabungan,
+        cycleBreakdowns: cycleBreakdowns,
+        transactionCount: transactions.length,
+        topSpendingCategories: [] as { category: string; amount: number }[],
+      };
+
+      // Add AI endpoint config from profile
+      const body: any = { data: dataPayload };
+      if (profile.customAiEndpoint) body.customAiEndpoint = profile.customAiEndpoint;
+      if (profile.customAiKey) body.customAiKey = profile.customAiKey;
+      if (profile.customAiModel) body.customAiModel = profile.customAiModel;
+      if (profile.aiMode) body.aiMode = profile.aiMode;
+
+      const response = await fetch("/api/generate-financial-insight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) throw new Error("Gagal mengambil analisis AI");
+      const data = await response.json();
+      setFullInsight(data.narrative || "");
+    } catch (err: any) {
+      console.error(err);
+      setInsightError(err.message || "Gagal menghubungkan ke asisten AI.");
+    } finally {
+      setIsInsightLoading(false);
     }
   };
 
@@ -437,6 +492,54 @@ export function ReportTab() {
           </div>
         </div>
       )}
+
+      {/* Full Financial Insight Section */}
+      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-800" /> AI Insight Penuh
+            </h2>
+            <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+              Analisis komprehensif seluruh transaksi dengan AI — pola belanja, rasio, dan saran personal.
+            </p>
+          </div>
+          <button
+            onClick={handleFullInsight}
+            disabled={isInsightLoading}
+            className="h-9 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            {isInsightLoading ? (
+              <><div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> Memproses...</>
+            ) : (
+              <><Sparkles className="h-3.5 w-3.5" /> {fullInsight ? "Refresh" : "Analisis Sekarang"}</>
+            )}
+          </button>
+        </div>
+
+        {insightError && (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-bold flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {insightError}
+          </div>
+        )}
+
+        {fullInsight && !isInsightLoading && (
+          <div className="p-4 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-2xl border border-emerald-800/30 shadow-md relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
+            <div className="text-xs leading-relaxed text-slate-200 font-sans font-light whitespace-pre-line relative z-10 [&_strong]:text-white [&_strong]:font-bold">
+              {fullInsight}
+            </div>
+          </div>
+        )}
+
+        {isInsightLoading && (
+          <div className="space-y-2 py-2 animate-pulse">
+            <div className="h-3.5 bg-slate-200 rounded-lg w-3/4" />
+            <div className="h-3.5 bg-slate-200 rounded-lg w-5/6" />
+            <div className="h-3.5 bg-slate-200 rounded-lg w-2/3" />
+          </div>
+        )}
+      </div>
 
       {/* Composition Chart Section (Always visible) */}
       <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">

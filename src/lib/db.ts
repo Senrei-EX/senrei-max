@@ -1,5 +1,5 @@
 import Dexie, { Table } from "dexie";
-import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod } from "../types";
+import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod, AiOverride } from "../types";
 
 class SenreiDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
@@ -8,16 +8,18 @@ class SenreiDatabase extends Dexie {
   goals!: Table<Goal, number>;
   livingCostEstimateCache!: Table<LivingCostEstimateCache, string>;
   subscriptions!: Table<Subscription, number>;
+  aiOverrides!: Table<AiOverride, string>;
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(4).stores({
+    this.version(5).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
       goals: "++id, status",
       livingCostEstimateCache: "id",
-      subscriptions: "++id, name, isActive, lastPostedMonth"
+      subscriptions: "++id, name, isActive, lastPostedMonth",
+      aiOverrides: "inputText"
     });
   }
 }

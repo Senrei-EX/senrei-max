@@ -14,12 +14,8 @@ import {
   Check,
   ShieldCheck,
   ChevronRight,
-  Sparkles,
   Info,
   Upload,
-  Brain,
-  Eye,
-  EyeOff,
   ZoomIn,
   ZoomOut,
   Plus,
@@ -29,7 +25,10 @@ import {
   Calendar,
   CreditCard,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Sparkles,
+  RefreshCw,
+  CheckCircle2
 } from "lucide-react";
 
 interface ProfileTabProps {
@@ -108,6 +107,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [maritalStatus, setMaritalStatus] = useState<"single" | "married" | "married_with_kids">(profile.maritalStatus);
   const [numChildren, setNumChildren] = useState<number>(profile.numChildren || 0);
   const [moneyPersonality, setMoneyPersonality] = useState<MoneyPersonality>(profile.moneyPersonality);
+  
+  // AI Endpoint
+  const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
+  const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
+  const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
+  const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
   
   // Custom Profile Photo
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
@@ -205,16 +210,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     };
   };
 
-  // Custom AI Endpoint Config
-  const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
-  const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
-  const [geminiApiKey, setGeminiApiKey] = useState((profile as any).geminiApiKey || "");
-  const [customAiModel, setCustomAiModel] = useState(profile.customAiModel || "");
-  const [aiMode, setAiMode] = useState<"gemini" | "custom" | "local">(profile.aiMode || "local");
-  const [showAiKey, setShowAiKey] = useState(false);
-  const [isTestingConnection, setIsTestingConnection] = useState(false);
-  const [testConnectionResult, setTestConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
-
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
   const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
     profile.billingCycles || {
@@ -266,6 +261,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [testing, setTesting] = useState(false);
 
   // Sync state if profile prop changes
   useEffect(() => {
@@ -276,11 +273,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setNumChildren(profile.numChildren || 0);
     setMoneyPersonality(profile.moneyPersonality);
     setAvatarUrl(profile.avatarUrl);
-    setCustomAiEndpoint(profile.customAiEndpoint || "");
-    setCustomAiKey(profile.customAiKey || "");
-    setGeminiApiKey((profile as any).geminiApiKey || "");
-    setCustomAiModel(profile.customAiModel || "");
-    setAiMode(profile.aiMode || "local");
     setCycleStartDay(profile.cycleStartDay || 1);
     setBillingCycles(profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
@@ -301,12 +293,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomFundingSources(profile.customFundingSources || []);
     setPinLockEnabled(profile.pinLockEnabled || false);
     setPinLockCode(profile.pinLockCode || "");
+    setCustomAiEndpoint(profile.customAiEndpoint || "");
+    setCustomAiKey(profile.customAiKey || "");
+    setCustomAiModel(profile.customAiModel || "");
+    setAiMode(profile.aiMode || "local");
   }, [profile]);
-
-  // Reset test connection feedback when config changes
-  useEffect(() => {
-    setTestConnectionResult(null);
-  }, [aiMode, customAiEndpoint, customAiKey, geminiApiKey, customAiModel]);
 
   // Handle live calculation recommendations for previewing targets
   const tempProfile: UserProfile = {
@@ -320,6 +311,37 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     isOnboarded: true,
   };
   const defaultTargets = calculateStageTargets(tempProfile);
+
+  const handleTestConnection = async () => {
+    setTestResult(null);
+    setTesting(true);
+    try {
+      const payload: any = { isTestConnection: true, aiMode };
+      if (aiMode === "gemini") {
+        payload.customAiKey = customAiKey;
+      }
+      if (aiMode === "custom") {
+        payload.customAiEndpoint = customAiEndpoint;
+        payload.customAiKey = customAiKey;
+        payload.customAiModel = customAiModel;
+      }
+      const res = await fetch("/api/parse-transaction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTestResult({ success: true, message: aiMode === "local" ? "Mode lokal aktif ✓" : "Koneksi berhasil ✓" });
+      } else {
+        setTestResult({ success: false, message: data.aiError || "Koneksi gagal" });
+      }
+    } catch (err: any) {
+      setTestResult({ success: false, message: err.message || "Gagal menghubungi server" });
+    } finally {
+      setTesting(false);
+    }
+  };
 
   const handleSaveProfile = async () => {
     if (pinLockEnabled && pinLockCode.length !== 4 && pinLockCode.length !== 6) {
@@ -352,13 +374,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       preferredFundingSources,
       customFundingSources,
       avatarUrl,
-      customAiEndpoint: customAiEndpoint.trim() || undefined,
-      customAiKey: customAiKey.trim() || undefined,
-      geminiApiKey: geminiApiKey.trim() || undefined,
-      customAiModel: customAiModel.trim() || undefined,
-      aiMode,
       pinLockEnabled,
       pinLockCode: pinLockEnabled ? pinLockCode : undefined,
+      customAiEndpoint: customAiEndpoint.trim() || undefined,
+      customAiKey: customAiKey.trim() || undefined,
+      customAiModel: customAiModel.trim() || undefined,
+      aiMode,
     };
 
     // Update in DB
@@ -396,90 +417,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       setSaveSuccess(false);
       setShowToast(false);
     }, 3000);
-  };
-
-  const handleTestConnection = async () => {
-    setIsTestingConnection(true);
-    setTestConnectionResult(null);
-
-    const formatAiError = (errorStr: string): string => {
-      if (!errorStr) return "Kunci API salah atau tidak merespon (sistem beralih ke local fallback).";
-      const lowerStr = errorStr.toLowerCase();
-
-      // 1. Quota Exceeded / Rate Limit
-      if (lowerStr.includes("quota") || lowerStr.includes("resource_exhausted") || lowerStr.includes("429")) {
-        const match = errorStr.match(/retry in ([\d.]+)\s*s/i) || errorStr.match(/retryDelay":"(\d+)s"/i);
-        const seconds = match ? Math.round(parseFloat(match[1])) : null;
-        return seconds 
-          ? `Kuota API Anda sedang limit. Silakan tunggu sekitar ${seconds} detik.`
-          : "Kuota API Anda sedang limit. Silakan tunggu sejenak.";
-      }
-
-      // 2. Invalid API Key
-      if (lowerStr.includes("api_key_invalid") || lowerStr.includes("invalid key") || lowerStr.includes("invalid api key")) {
-        return "Kunci API Gemini tidak valid. Silakan periksa kembali API Key Anda.";
-      }
-
-      // 3. Timeout
-      if (lowerStr.includes("timeout") || lowerStr.includes("batas waktu")) {
-        return "Koneksi gagal karena melebihi batas waktu (timeout 10 detik).";
-      }
-
-      // 4. Failed to Fetch / Network Error
-      if (lowerStr.includes("failed to fetch") || lowerStr.includes("fetch failed") || lowerStr.includes("network") || lowerStr.includes("econnrefused")) {
-        return "Gagal menghubungkan ke server (masalah jaringan atau server offline).";
-      }
-
-      return `Koneksi Gagal: Kunci API salah atau tidak merespon.`;
-    };
-
-    try {
-      const response = await fetch("/api/parse-transaction", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text: "tes 10rb",
-          customAiEndpoint: aiMode === "custom" ? customAiEndpoint.trim() : undefined,
-          customAiKey: aiMode === "gemini" ? geminiApiKey.trim() : customAiKey.trim(),
-          customAiModel: aiMode === "custom" ? customAiModel.trim() : undefined,
-          aiMode: aiMode,
-          isTestConnection: true,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server returned status code ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (data && !data.isFallback) {
-        setTestConnectionResult({
-          success: true,
-          message: `Koneksi Berhasil! Model AI aktif dan merespon dengan cepat.`,
-        });
-      } else if (data && data.isFallback) {
-        console.error("[Gemini Connection Test Full Error]:", data.aiError);
-        setTestConnectionResult({
-          success: false,
-          message: `Koneksi Gagal: ${formatAiError(data.aiError)}`,
-        });
-      } else {
-        setTestConnectionResult({
-          success: false,
-          message: "Koneksi Gagal: Format data respon AI tidak sesuai spesifikasi.",
-        });
-      }
-    } catch (err: any) {
-      console.error("[Gemini Connection Test Network Error]:", err);
-      setTestConnectionResult({
-        success: false,
-        message: `${formatAiError(err.message)}`,
-      });
-    } finally {
-      setIsTestingConnection(false);
-    }
   };
 
   const handleAddSubscription = async (e: React.FormEvent) => {
@@ -568,7 +505,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <Settings className="h-5 w-5 text-emerald-700" /> Profil & Pengaturan
           </h2>
           <p className="text-xs text-slate-500">
-            Kustomisasi foto profil, target tangga prioritas, & custom AI endpoint Anda.
+            Kustomisasi foto profil, target tangga prioritas, & preferensi akun Anda.
           </p>
         </div>
       </div>
@@ -1560,219 +1497,136 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </div>
         )}
 
-        {/* CUSTOM AI ENDPOINT TAB */}
         {activeSection === "custom_ai" && (
           <div className="space-y-4 animate-fadeIn">
             <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
-                <Brain className="h-4 w-4 shrink-0" />
-                <span>Custom AI & Pengaturan Mesin Input</span>
+              <div className="flex items-center gap-1.5 font-bold text-emerald-805 text-xs">
+                <Sparkles className="h-4 w-4 shrink-0 text-emerald-800" />
+                <span>Pengaturan AI / Kecerdasan Buatan</span>
               </div>
-              <p className="text-[10px] text-slate-700 leading-normal">
-                Senrei mendukung penguraian transaksi berbasis AI (baik Gemini bawaan maupun custom endpoint Anda seperti Ollama/DeepSeek), serta opsi pengurai offline lokal untuk privasi penuh.
+              <p className="text-[10px] text-slate-750 leading-normal">
+                Konfigurasi mode pemrosesan transaksi otomatis dan AI Endpoint untuk fitur input pintar.
               </p>
             </div>
 
-            {/* AI Processing Mode Selection */}
-            <div className="space-y-2">
-              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-extrabold block">
-                Pilih Mesin Pengurai Teks:
-              </label>
-              <div className="grid grid-cols-1 gap-2">
-                {[
-                  {
-                    id: "local",
-                    title: "🔒 Mode Lokal Offline (Tanpa AI)",
-                    desc: "Pencatatan cerdas instan langsung di browser HP menggunakan aturan pola (RegEx). Aman & privat."
-                  },
-                  {
-                    id: "gemini",
-                    title: "🤖 Google Gemini API (Pribadi)",
-                    desc: "Gunakan model Gemini 3.5-Flash resmi dengan memasukkan API Key Anda sendiri dari Google AI Studio."
-                  },
-                  {
-                    id: "custom",
-                    title: "🔌 Custom AI Endpoint (Mandiri)",
-                    desc: "Hubungkan ke server API OpenAI-compatible Anda (Ollama, LM Studio, DeepSeek, dll)."
-                  }
-                ].map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setAiMode(mode.id as any)}
-                    className={`p-3 text-left rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
-                      aiMode === mode.id
-                        ? "bg-emerald-50 border-emerald-250 text-emerald-850 font-bold animate-pulse-subtle"
-                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/60"
-                    }`}
-                  >
-                    <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                      aiMode === mode.id ? "border-emerald-800" : "border-slate-300"
-                    }`}>
-                      {aiMode === mode.id && <div className="w-2 h-2 rounded-full bg-emerald-800" />}
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold block">{mode.title}</span>
-                      <span className="text-[10px] text-slate-550 mt-0.5 block leading-normal">{mode.desc}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {aiMode === "gemini" && (
-              <div className="space-y-3 pt-2 border-t border-slate-200 animate-slideDown">
-                <div className="p-3 bg-emerald-50 border border-emerald-100/50 rounded-xl space-y-1">
-                  <span className="text-[10px] font-bold text-emerald-800 block">ℹ️ Petunjuk Kunci API Gemini</span>
-                  <p className="text-[10px] text-slate-550 leading-normal">
-                    Mode ini mengirim teks transaksi ke Google Gemini menggunakan Kunci API pribadi Anda. Kunci ini akan disimpan aman di browser lokal Anda.
-                  </p>
-                </div>
-                {/* Custom Gemini API Key */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">API Key Gemini Pribadi</label>
-                  <div className="relative">
-                    <input
-                      type={showAiKey ? "text" : "password"}
-                      placeholder="Masukkan Kunci API Gemini Anda (AIzaSy...)"
-                      value={geminiApiKey}
-                      onChange={(e) => setGeminiApiKey(e.target.value)}
-                      className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
-                    />
+            <div className="space-y-3">
+              {/* AI Mode Selector */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Mode AI</label>
+                <div className="flex gap-1.5 p-1 bg-slate-100 border border-slate-205 rounded-xl">
+                  {[
+                    { id: "local", label: "Lokal (Offline)" },
+                    { id: "gemini", label: "Gemini API" },
+                    { id: "custom", label: "Kustom Endpoint" },
+                  ].map((mode) => (
                     <button
+                      key={mode.id}
                       type="button"
-                      onClick={() => setShowAiKey(!showAiKey)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                      onClick={() => setAiMode(mode.id as any)}
+                      className={`flex-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                        aiMode === mode.id
+                          ? "bg-emerald-800 text-white shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
                     >
-                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {mode.label}
                     </button>
-                  </div>
-                  <p className="text-[9px] text-slate-450">
-                    Dapatkan kunci API gratis di <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-850 underline font-bold">Google AI Studio</a>.
+                  ))}
+                </div>
+              </div>
+
+              {aiMode === "gemini" && (
+                <div className="space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[10px] text-slate-700 font-bold flex items-center gap-1">
+                    <Info className="h-3 w-3" /> Menggunakan Gemini API
                   </p>
-                </div>
-
-                {/* Connection Test Button & Status */}
-                <div className="space-y-2 pt-2 border-t border-slate-150">
-                  <button
-                    type="button"
-                    onClick={handleTestConnection}
-                    disabled={isTestingConnection || !geminiApiKey.trim()}
-                    className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-55 text-slate-700 font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                  >
-                    <Sparkles className={`h-3.5 w-3.5 text-emerald-800 ${isTestingConnection ? "animate-spin" : ""}`} />
-                    {isTestingConnection ? "Menghubungkan..." : "Tes Koneksi API"}
-                  </button>
-
-                  {testConnectionResult && (
-                    <div className={`p-2.5 rounded-xl text-[10.5px] leading-normal border animate-fadeIn ${
-                      testConnectionResult.success 
-                        ? "bg-emerald-50 border-emerald-100 text-emerald-800 font-semibold" 
-                        : "bg-rose-50 border-rose-100 text-rose-800"
-                    }`}>
-                      {testConnectionResult.message}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {aiMode === "local" && (
-              <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl space-y-1 animate-slideDown">
-                <span className="text-[10px] font-bold text-amber-800 block">🔒 Catatan Mode Lokal Offline</span>
-                <p className="text-[10px] text-slate-600 leading-normal">
-                  Sempurna untuk dijalankan sebagai aplikasi lokal (PWA) di browser HP Anda secara privat! Teks transaksi akan diproses instan 100% offline langsung di perangkat Anda menggunakan pencocokan kata kunci pintar (RegEx) tanpa mengirim data ke server manapun. Sangat aman dan bebas dari backdoor!
-                </p>
-              </div>
-            )}
-
-            {aiMode === "custom" && (
-              <div className="space-y-4 pt-2 border-t border-slate-200 animate-slideDown">
-                <span className="text-[10px] font-bold text-emerald-850 uppercase tracking-wider block">Konfigurasi Endpoint Kustom</span>
-                
-                {/* Custom AI Endpoint URL */}
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Base URL / Endpoint</label>
-                    <span className="text-[9px] text-slate-400 italic">Harus sesuai server lokal / cloud Anda</span>
-                  </div>
+                  <p className="text-[9px] text-slate-600 leading-relaxed">
+                    Masukkan API Key Gemini Anda di bawah. Key disimpan di browser lokal dan tidak dikirim ke server pihak ketiga.
+                  </p>
                   <input
-                    type="text"
-                    placeholder="e.g., http://localhost:11434/v1 atau https://api.deepseek.com/v1"
-                    value={customAiEndpoint}
-                    onChange={(e) => setCustomAiEndpoint(e.target.value)}
-                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    type="password"
+                    value={customAiKey}
+                    onChange={(e) => setCustomAiKey(e.target.value)}
+                    placeholder="Masukkan Gemini API Key"
+                    className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                   />
                 </div>
+              )}
 
-                {/* Custom API Key */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">API Key Mandiri</label>
-                  <div className="relative">
+              {aiMode === "custom" && (
+                <div className="space-y-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[10px] text-slate-700 font-bold flex items-center gap-1">
+                    <Info className="h-3 w-3" /> Kustom Endpoint (OpenAI-compatible)
+                  </p>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold">Endpoint URL</label>
                     <input
-                      type={showAiKey ? "text" : "password"}
-                      placeholder={customAiEndpoint.includes("localhost") || customAiEndpoint.includes("127.0.0.1") ? "Opsional untuk server lokal" : "Masukkan API Key Anda"}
+                      type="text"
+                      value={customAiEndpoint}
+                      onChange={(e) => setCustomAiEndpoint(e.target.value)}
+                      placeholder="https://api.openrouter.ai/v1/chat/completions"
+                      className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold">API Key</label>
+                    <input
+                      type="password"
                       value={customAiKey}
                       onChange={(e) => setCustomAiKey(e.target.value)}
-                      className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-10 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                      placeholder="API Key"
+                      className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowAiKey(!showAiKey)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                    >
-                      {showAiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    </button>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold">Nama Model</label>
+                    <input
+                      type="text"
+                      value={customAiModel}
+                      onChange={(e) => setCustomAiModel(e.target.value)}
+                      placeholder="gpt-4o, claude-3-opus, dll"
+                      className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    />
                   </div>
                 </div>
+              )}
 
-                {/* Custom AI Model name */}
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Nama Model</label>
-                    <span className="text-[9px] text-slate-400 italic">Default: gpt-4o-mini</span>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="e.g., llama3, qwen2.5, deepseek-chat, mistral"
-                    value={customAiModel}
-                    onChange={(e) => setCustomAiModel(e.target.value)}
-                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
-                  />
+              {aiMode === "local" && (
+                <div className="space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[10px] text-slate-700 font-bold flex items-center gap-1">
+                    <Info className="h-3 w-3" /> Mode Lokal (Offline)
+                  </p>
+                  <p className="text-[9px] text-slate-600 leading-relaxed">
+                    Transaksi diproses langsung di perangkat Anda tanpa koneksi internet. Parsing lokal menggunakan aturan berbasis kata kunci — cepat dan privasi terjaga.
+                  </p>
                 </div>
+              )}
 
-                {/* Quick Presets Guide */}
-                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[9px] text-slate-500 space-y-1 font-sans">
-                  <p className="font-bold text-slate-700 text-[9.5px]">💡 Petunjuk Singkat Setup Lokal:</p>
-                  <p>• **Ollama (Lokal)**: Set Base URL ke `http://localhost:11434/v1`, biarkan API Key kosong, set Model ke `llama3` atau `mistral` (pastikan Ollama sudah berjalan dan model telah di-pull).</p>
-                  <p>• **LM Studio**: Set Base URL ke `http://localhost:1234/v1`, biarkan API Key kosong, biarkan Model sesuai yang di-load.</p>
-                  <p>• **DeepSeek**: Set Base URL ke `https://api.deepseek.com/v1`, masukkan API Key DeepSeek Anda, set Model ke `deepseek-chat`.</p>
+              {/* Test Connection Button */}
+              <button
+                type="button"
+                onClick={handleTestConnection}
+                disabled={testing}
+                className="w-full h-10 flex items-center justify-center gap-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                {testing ? (
+                  <><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Menguji...</>
+                ) : (
+                  <><RefreshCw className="h-3.5 w-3.5" /> Test Koneksi</>
+                )}
+              </button>
+
+              {testResult && (
+                <div className={`p-3 rounded-xl text-[10px] font-bold flex items-start gap-2 ${
+                  testResult.success
+                    ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+                    : "bg-rose-50 border border-rose-200 text-rose-800"
+                }`}>
+                  {testResult.success ? <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" /> : <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />}
+                  <span>{testResult.message}</span>
                 </div>
-
-                {/* Connection Test Button & Status */}
-                <div className="space-y-2 pt-2 border-t border-slate-150">
-                  <button
-                    type="button"
-                    onClick={handleTestConnection}
-                    disabled={isTestingConnection || !customAiEndpoint.trim()}
-                    className="w-full h-9 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-55 text-slate-700 font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                  >
-                    <Sparkles className={`h-3.5 w-3.5 text-emerald-800 ${isTestingConnection ? "animate-spin" : ""}`} />
-                    {isTestingConnection ? "Menghubungkan..." : "Tes Koneksi API"}
-                  </button>
-
-                  {testConnectionResult && (
-                    <div className={`p-2.5 rounded-xl text-[10.5px] leading-normal border animate-fadeIn ${
-                      testConnectionResult.success 
-                        ? "bg-emerald-50 border-emerald-100 text-emerald-800 font-semibold" 
-                        : "bg-rose-50 border-rose-100 text-rose-800"
-                    }`}>
-                      {testConnectionResult.message}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 

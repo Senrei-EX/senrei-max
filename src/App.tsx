@@ -72,6 +72,7 @@ export default function App() {
   
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
   
   // Install PWA Prompt State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -442,6 +443,26 @@ export default function App() {
       }
     }
     
+    // Save AI override learning
+    if (txData.source === "ai_parsed" && txData.rawInput && txData.rawInput.trim()) {
+      const existing = await db.aiOverrides.get(txData.rawInput.trim());
+      await db.aiOverrides.put({
+        inputText: txData.rawInput.trim(),
+        overrides: {
+          category: txData.category,
+          description: txData.description,
+          paymentMethod: txData.paymentMethod,
+          stageLink: txData.stageLink,
+          subCategory: txData.subCategory,
+          investmentType: txData.investmentType,
+          isFixedExpense: txData.isFixedExpense,
+          amount: txData.amount,
+        },
+        hitCount: (existing?.hitCount || 0) + 1,
+        updatedAt: Date.now(),
+      });
+    }
+
     await syncStagesProgress();
     setShowAddManual(false);
     setShowAddModal(false);
@@ -734,6 +755,10 @@ export default function App() {
     ? partialSavings
     : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
 
+  const dailyBudget = totalDaysInMonth > 0
+    ? Math.round((allocatedKebutuhan + allocatedKeinginan) / totalDaysInMonth)
+    : 0;
+
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
     keinginan: { spent: spentKeinginan, allocated: allocatedKeinginan, label: "Keinginan" },
@@ -770,7 +795,7 @@ export default function App() {
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">PENGATURAN</span>
                 <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
-                  Profil & AI Endpoint
+                  Profil & Pengaturan
                 </h2>
               </div>
             </div>
@@ -1174,7 +1199,40 @@ export default function App() {
               return null;
             })()}
 
-            {/* 4.5. CC & PAYLATER OUTSTANDING DEBTS CARD */}
+            {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
+            <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
+              <ActivityHeatmap 
+                transactions={transactions || []} 
+                dailyBudget={dailyBudget}
+                onSelectDayTransactions={(day) => setSelectedDay(day)}
+                onAddTransactionAtTimestamp={(ts) => {
+                  setSelectedTimestampForAdd(ts);
+                  setEditingTransaction(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onEditTransaction={(tx) => {
+                  setEditingTransaction(tx);
+                  setSelectedTimestampForAdd(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
+            </div>
+
+            {/* RECENT HISTORIC TRANSACTION LIST */}
+            <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
+              <TransactionList 
+                transactions={transactions || []} 
+                onDeleteTransaction={handleDeleteTransaction} 
+                onUpdateTransaction={handleUpdateTransaction}
+                selectedDay={selectedDay ?? undefined}
+                onResetToToday={() => setSelectedDay(null)}
+              />
+            </div>
+
+            {/* 7. CC & PAYLATER OUTSTANDING DEBTS CARD */}
             {(() => {
               const CC_PAYLATER_CONFIG = [
                 { id: "BCA Visa", label: "💳 BCA Visa" },
@@ -1289,7 +1347,6 @@ export default function App() {
 
                         const isExpanded = expandedCardId === card.id;
 
-                        // Compute all transactions for this card
                         const allCardTxs = (transactions || []).filter(tx =>
                           tx.aiDetails?.fundingSource === card.id && tx.timestamp <= today.getTime()
                         );
@@ -1305,7 +1362,6 @@ export default function App() {
 
                         return (
                           <div key={card.id} className="rounded-xl border border-slate-200 overflow-hidden">
-                            {/* Card Header Row — clickable */}
                             <button
                               onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
                               className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-slate-100 transition-colors"
@@ -1327,11 +1383,9 @@ export default function App() {
                               </div>
                             </button>
 
-                            {/* Expandable Drawer */}
                             {isExpanded && (
                               <div className="border-t border-slate-150 bg-white p-3 space-y-3 animate-scaleIn">
 
-                                {/* Seksi 1: Cicilan Aktif */}
                                 {installmentTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider flex items-center gap-1">
@@ -1367,7 +1421,6 @@ export default function App() {
                                   </div>
                                 )}
 
-                                {/* Seksi 2: Tagihan & Pengeluaran Biasa */}
                                 {regularTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1">
@@ -1397,7 +1450,6 @@ export default function App() {
                                   </div>
                                 )}
 
-                                {/* Seksi 3: Pelunasan */}
                                 {paymentTxs.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
@@ -1417,7 +1469,6 @@ export default function App() {
                                   </div>
                                 )}
 
-                                {/* Footer Summary */}
                                 <div className="pt-2 border-t border-slate-150 space-y-1">
                                   {monthlyInstallmentTotal > 0 && (
                                     <div className="flex justify-between text-[9px]">
@@ -1443,35 +1494,6 @@ export default function App() {
                 </div>
               );
             })()}
-
-            {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
-            <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
-              <ActivityHeatmap 
-                transactions={transactions || []} 
-                onAddTransactionAtTimestamp={(ts) => {
-                  setSelectedTimestampForAdd(ts);
-                  setEditingTransaction(null);
-                  setShowAddModal(true);
-                  setModalInputTab("manual");
-                }}
-                onEditTransaction={(tx) => {
-                  setEditingTransaction(tx);
-                  setSelectedTimestampForAdd(null);
-                  setShowAddModal(true);
-                  setModalInputTab("manual");
-                }}
-                onDeleteTransaction={handleDeleteTransaction}
-              />
-            </div>
-
-            {/* RECENT HISTORIC TRANSACTION LIST */}
-            <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
-              <TransactionList 
-                transactions={transactions || []} 
-                onDeleteTransaction={handleDeleteTransaction} 
-                onUpdateTransaction={handleUpdateTransaction}
-              />
-            </div>
           </>
         ) : activeTab === "analisis" ? (
           <div className="animate-fadeIn">

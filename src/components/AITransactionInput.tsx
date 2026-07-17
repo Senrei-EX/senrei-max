@@ -4,7 +4,6 @@ import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightb
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db } from "../lib/db";
 import { fallbackLocalParser } from "../lib/localParser";
-import { ALL_PAYMENT_METHODS, ALL_FUNDING_SOURCES } from "./TransactionForm";
 
 interface AITransactionInputProps {
   onParsedResult: (transaction: {
@@ -39,174 +38,329 @@ interface AITransactionInputProps {
 
 export default function AITransactionInput({ onParsedResult, activeStageId }: AITransactionInputProps) {
   const [inputText, setInputText] = useState("");
-  const profile = useLiveQuery(() => db.userProfile.get("current"));
-  const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
-  const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  
-  const handleParse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputText.trim()) return;
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<any>(null);
+  const [notification, setNotification] = useState<string | null>(null);
+
+  const profile = useLiveQuery(() => db.userProfile.get("current"));
+
+  const handleParse = async () => {
+    const trimmed = inputText.trim();
+    if (!trimmed) return;
 
     setIsLoading(true);
-    setError(null);
+    setDebugInfo(null);
+    setNotification(null);
 
+    const useLocalResult = (localData: any) => {
+      let finalCategory = TransactionCategory.Keinginan;
+      if (localData.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
+      else if (localData.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
+
+      let finalPayment = PaymentMethod.QRIS;
+      if (Object.values(PaymentMethod).includes(localData.paymentMethod)) {
+        finalPayment = localData.paymentMethod as PaymentMethod;
+      }
+
+      setDebugInfo({ ...localData });
+
+      onParsedResult({
+        amount: localData.amount || 0,
+        category: finalCategory,
+        subCategory: (localData.subCategory as any) || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
+        investmentType: (localData.investmentType as any) || undefined,
+        description: localData.description || "Transaksi Baru",
+        paymentMethod: finalPayment,
+        stageLink: localData.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
+        isFixedExpense: localData.isFixedExpense,
+        source: "ai_parsed",
+        rawInput: trimmed,
+        aiDetails: {
+          activity: localData.aiDetails?.activity || "Bayar",
+          item: localData.aiDetails?.item || "",
+          location: localData.aiDetails?.location || null,
+          explanation: localData.aiDetails?.explanation || "",
+          paymentMethodDetail: localData.aiDetails?.paymentMethodDetail || "QRIS",
+          fundingSource: localData.aiDetails?.fundingSource || "BCA",
+          merchantChannel: localData.aiDetails?.merchantChannel || "Offline Store",
+          merchant: localData.aiDetails?.merchant || null,
+          merchantCategory: localData.aiDetails?.merchantCategory || "Umum",
+        },
+      });
+    };
+
+    // Check for stored AI override learning
     try {
-      const profile = await db.userProfile.get("current");
-      
-      // 1. If local offline mode is selected, run parser client-side directly
-      if (profile && profile.aiMode === "local") {
-        const localData = fallbackLocalParser(inputText);
-        
+      const override = await db.aiOverrides.get(trimmed);
+      if (override) {
+        const o = override.overrides;
         let finalCategory = TransactionCategory.Keinginan;
-        if (localData.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
-        else if (localData.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
+        if (o.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
+        else if (o.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
 
         let finalPayment = PaymentMethod.QRIS;
-        const validPayments = Object.values(PaymentMethod);
-        if (validPayments.includes(localData.paymentMethod as any)) {
-          finalPayment = localData.paymentMethod as any as PaymentMethod;
+        if (o.paymentMethod && Object.values(PaymentMethod).includes(o.paymentMethod)) {
+          finalPayment = o.paymentMethod as PaymentMethod;
         }
 
         onParsedResult({
-          amount: localData.amount || 0,
+          amount: o.amount || 0,
           category: finalCategory,
-          subCategory: (localData.subCategory as any) || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
-          investmentType: (localData.investmentType as any) || undefined,
-          description: localData.description || "Transaksi Baru",
+          subCategory: o.subCategory as any || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
+          investmentType: o.investmentType as any || undefined,
+          description: o.description || "Transaksi Baru",
           paymentMethod: finalPayment,
-          stageLink: localData.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
-          isFallback: true,
-          isFixedExpense: localData.isFixedExpense,
+          stageLink: o.stageLink || undefined,
+          isFixedExpense: o.isFixedExpense,
           source: "ai_parsed",
-          rawInput: inputText,
+          rawInput: trimmed,
           aiDetails: {
-            activity: localData.aiDetails?.activity || "Bayar",
-            item: localData.aiDetails?.item || "",
-            location: localData.aiDetails?.location || null,
-            explanation: localData.aiDetails?.explanation || "",
-            paymentMethodDetail: localData.aiDetails?.paymentMethodDetail || "QRIS",
-            fundingSource: localData.aiDetails?.fundingSource || "BCA",
-            merchantChannel: localData.aiDetails?.merchantChannel || "Offline Store",
-            merchant: localData.aiDetails?.merchant || null,
-            merchantCategory: localData.aiDetails?.merchantCategory || "Umum",
+            activity: finalCategory === TransactionCategory.Tabungan ? "Nabung" : "Beli",
+            item: o.description || "",
+            location: null,
+            explanation: "Berdasarkan koreksi sebelumnya",
+            paymentMethodDetail: "Override",
+            fundingSource: "BCA",
+            merchantChannel: null,
+            merchant: null,
+            merchantCategory: "Umum",
           },
         });
-        
-        setInputText("");
+
+        await db.aiOverrides.put({ ...override, hitCount: (override.hitCount || 0) + 1, updatedAt: Date.now() });
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1500);
         setIsLoading(false);
+        setInputText("");
+        return;
+      }
+    } catch (_) { /* ignore override lookup errors */ }
+
+    try {
+      // If local mode, use parser directly (instant, no network)
+      if (profile && profile.aiMode === "local") {
+        useLocalResult(fallbackLocalParser(trimmed));
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1500);
+        setIsLoading(false);
+        setInputText("");
         return;
       }
 
       // Otherwise, prepare network payload
-      const payload: Record<string, any> = { text: inputText };
-      if (profile) {
-        if (profile.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
-        // Use geminiApiKey for gemini mode, and customAiKey for custom/other modes
-        const activeKey = profile.aiMode === "gemini" ? profile.geminiApiKey : profile.customAiKey;
-        if (activeKey) payload.customAiKey = activeKey;
-        if (profile.customAiModel) payload.customAiModel = profile.customAiModel;
-        if (profile.aiMode) payload.aiMode = profile.aiMode;
+      const parseWithPayload = async (p: Record<string, any>): Promise<any> => {
+        const resp = await fetch("/api/parse-transaction", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(p),
+        });
+        if (!resp.ok) throw new Error("Gagal menghubungi server pengurai AI.");
+        return resp.json();
+      };
+
+      const applyResult = (data: any) => {
+        let finalCategory = TransactionCategory.Keinginan;
+        if (data.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
+        else if (data.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
+
+        let finalPayment = PaymentMethod.QRIS;
+        const validPayments = Object.values(PaymentMethod);
+        if (validPayments.includes(data.paymentMethod)) {
+          finalPayment = data.paymentMethod as PaymentMethod;
+        }
+
+        setDebugInfo(data);
+
+        onParsedResult({
+          amount: data.amount || 0,
+          category: finalCategory,
+          subCategory: data.subCategory || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
+          investmentType: data.investmentType || undefined,
+          description: data.description || "Transaksi Baru",
+          paymentMethod: finalPayment,
+          stageLink: data.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
+          isFixedExpense: data.isFixedExpense || (finalCategory !== TransactionCategory.Tabungan && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(trimmed.toLowerCase())),
+          isInstallment: data.isInstallment,
+          tenor: data.tenor,
+          isCcPayment: data.isCcPayment,
+          paidCardId: data.paidCardId,
+          source: "ai_parsed",
+          rawInput: trimmed,
+          aiDetails: {
+            activity: data.aiDetails?.activity || "Bayar",
+            item: data.aiDetails?.item || "",
+            location: data.aiDetails?.location || null,
+            explanation: data.aiDetails?.explanation || "",
+            paymentMethodDetail: data.aiDetails?.paymentMethodDetail || "QRIS",
+            fundingSource: data.aiDetails?.fundingSource || "BCA",
+            merchantChannel: data.aiDetails?.merchantChannel || "Offline Store",
+            merchant: data.aiDetails?.merchant || null,
+            merchantCategory: data.aiDetails?.merchantCategory || "Umum",
+          },
+        });
+
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1500);
+        setIsLoading(false);
+        setInputText("");
+      };
+
+      if (profile?.aiMode === "gemini" && profile.customAiEndpoint) {
+        // Try Gemini first, fallback to custom AI
+        const geminiPayload: Record<string, any> = { text: trimmed, aiMode: "gemini" };
+        if (profile.geminiApiKey) geminiPayload.customAiKey = profile.geminiApiKey;
+
+        try {
+          const data = await parseWithPayload(geminiPayload);
+          if (data.isFallback) throw new Error(data.aiError || "Gemini parse failed");
+          applyResult(data);
+          return;
+        } catch (geminiErr: any) {
+          setNotification("Gemini gagal, fallback ke Custom AI.");
+          setTimeout(() => setNotification(null), 4000);
+          // Fallback to custom AI
+          try {
+            const customPayload: Record<string, any> = { text: trimmed, aiMode: "custom" };
+            if (profile.customAiEndpoint) customPayload.customAiEndpoint = profile.customAiEndpoint;
+            if (profile.customAiKey) customPayload.customAiKey = profile.customAiKey;
+            if (profile.customAiModel) customPayload.customAiModel = profile.customAiModel;
+            const data = await parseWithPayload(customPayload);
+            if (data.isFallback) throw new Error(data.aiError || "Custom AI parse failed");
+            applyResult(data);
+            return;
+          } catch (customErr: any) {
+            console.warn("Gemini & Custom AI both failed, using local fallback:", customErr.message);
+            setNotification("Gemini & Custom AI gagal, pakai parser lokal.");
+            setTimeout(() => setNotification(null), 4000);
+            const localData = fallbackLocalParser(trimmed);
+            useLocalResult(localData);
+            setShowSuccess(true);
+            setTimeout(() => setShowSuccess(false), 1500);
+            setIsLoading(false);
+            setInputText("");
+          }
+        }
+      } else {
+        // Single AI mode (custom only)
+        const payload: Record<string, any> = { text: trimmed, aiMode: profile?.aiMode || "custom" };
+        if (profile?.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
+        if (profile?.customAiKey) payload.customAiKey = profile.customAiKey;
+        if (profile?.customAiModel) payload.customAiModel = profile.customAiModel;
+        try {
+          const data = await parseWithPayload(payload);
+          if (data.isFallback) throw new Error(data.aiError || "AI parse failed");
+          applyResult(data);
+          return;
+        } catch (err: any) {
+          console.warn("AI parsing failed, using local fallback:", err.message);
+          const localData = fallbackLocalParser(trimmed);
+          useLocalResult(localData);
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 1500);
+          setIsLoading(false);
+          setInputText("");
+        }
       }
-
-      const response = await fetch("/api/parse-transaction", {
-         method: "POST",
-         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error("Gagal menghubungi server pengurai AI.");
-      }
-
-      const data = await response.json();
-      
-      // Map to correct enums
-      let finalCategory = TransactionCategory.Keinginan;
-      if (data.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
-      else if (data.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
-
-      let finalPayment = PaymentMethod.QRIS;
-      const validPayments = Object.values(PaymentMethod);
-      if (validPayments.includes(data.paymentMethod)) {
-        finalPayment = data.paymentMethod as PaymentMethod;
-      }
-
-      onParsedResult({
-        amount: data.amount || 0,
-        category: finalCategory,
-        subCategory: data.subCategory || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
-        investmentType: data.investmentType || undefined,
-        description: data.description || "Transaksi Baru",
-        paymentMethod: finalPayment,
-        stageLink: data.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
-        isFallback: data.isFallback,
-        isFixedExpense: data.isFixedExpense || (finalCategory !== TransactionCategory.Tabungan && /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp|langganan|netflix|spotify|youtube)\b/.test(inputText.toLowerCase())),
-        isInstallment: data.isInstallment,
-        tenor: data.tenor,
-        isCcPayment: data.isCcPayment,
-        paidCardId: data.paidCardId,
-        source: "ai_parsed",
-        rawInput: inputText,
-        aiDetails: {
-          activity: data.aiDetails?.activity || "Bayar",
-          item: data.aiDetails?.item || "",
-          location: data.aiDetails?.location || null,
-          explanation: data.aiDetails?.explanation || "",
-          paymentMethodDetail: data.aiDetails?.paymentMethodDetail || "QRIS",
-          fundingSource: data.aiDetails?.fundingSource || "BCA",
-          merchantChannel: data.aiDetails?.merchantChannel || "Offline Store",
-          merchant: data.aiDetails?.merchant || null,
-          merchantCategory: data.aiDetails?.merchantCategory || "Umum",
-        },
-      });
-      setInputText("");
     } catch (err: any) {
-      console.error(err);
-      setError("Koneksi gagal atau terputus. Silakan coba lagi.");
-    } finally {
+      console.warn("Unexpected error, using local fallback:", err.message);
+      const localData = fallbackLocalParser(trimmed);
+      useLocalResult(localData);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 1500);
       setIsLoading(false);
+      setInputText("");
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleParse();
     }
   };
 
   return (
-    <div className="space-y-4 pt-1">
-      <form onSubmit={handleParse} className="space-y-4">
-        <div className="space-y-2">
-          <label className="text-[11px] uppercase font-extrabold tracking-widest text-emerald-800 block font-mono">
-            Tulis pengeluaranmu disini:
-          </label>
-          <textarea
-            rows={3}
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Contoh: kopi susu 25ribu pakai qris, atau beli bensin 30rb cash"
-            className="w-full text-sm rounded-2xl bg-slate-55 border border-slate-200 p-3.5 text-slate-900 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#065f46]/30 focus:border-[#065f46]/30 resize-none font-sans text-[16px]"
-            disabled={isLoading}
-          />
-        </div>
-
-        {error && <p className="text-xs text-rose-450 font-sans italic">{error}</p>}
-
+    <div className="space-y-3">
+      {/* Input Area */}
+      <div className="relative">
+        <textarea
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Contoh: jajan kopi susu 25rb di starbucks pakai qris bca"
+          rows={2}
+          className="w-full rounded-2xl bg-white border border-slate-200 p-3.5 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 resize-none transition-all shadow-sm"
+          disabled={isLoading}
+        />
         <button
-          type="submit"
+          onClick={handleParse}
           disabled={isLoading || !inputText.trim()}
-          className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-[#065f46] text-white font-black text-xs uppercase tracking-wider hover:bg-[#065f46]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="absolute right-2.5 bottom-2.5 h-9 w-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer hover:bg-emerald-900"
         >
           {isLoading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Menganalisis...
-            </>
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : showSuccess ? (
+            <CheckCircle2 className="h-4 w-4" />
           ) : (
-            <>
-              <Sparkles className="h-4 w-4 fill-white text-white" />
-              Proses dengan AI
-            </>
+            <Sparkles className="h-4 w-4" />
           )}
         </button>
-      </form>
+      </div>
+
+      {/* Notification banner */}
+      {notification && (
+        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium flex items-center gap-2">
+          <Info className="h-3.5 w-3.5 shrink-0" />
+          {notification}
+        </div>
+      )}
+
+      {/* Mode indicator */}
+      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium">
+        <Sparkles className="h-3 w-3 shrink-0" />
+        <span>
+          {profile?.aiMode === "local"
+            ? "Parser lokal offline — cepat & privat."
+            : profile?.aiMode === "gemini"
+            ? "Menggunakan Gemini AI — pastikan API Key aktif."
+            : profile?.aiMode === "custom"
+            ? `Custom AI: ${profile.customAiEndpoint || "..."}`
+            : "Parser lokal offline — cepat & privat."}
+        </span>
+      </div>
+
+      {/* Debug Info (collapsible) */}
+      {debugInfo && (
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[10px] text-slate-600 font-mono space-y-1">
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider cursor-pointer"
+          >
+            {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            Detail Hasil Parser
+          </button>
+          {showAdvanced && (
+            <pre className="whitespace-pre-wrap text-[10px] text-slate-500 leading-relaxed mt-1.5">
+              {JSON.stringify(debugInfo, null, 2)}
+            </pre>
+          )}
+        </div>
+      )}
+
+      {/* Quick Examples */}
+      <div className="flex flex-wrap gap-1.5">
+        {["jajan kopi 25rb", "bayar kos 1.5jt", "beli nasi padang 20rb", "nabung 100rb"].map((example) => (
+          <button
+            key={example}
+            onClick={() => setInputText(example)}
+            className="text-[10px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:border-emerald-300 hover:text-emerald-800 hover:bg-emerald-50 transition-all active:scale-95 cursor-pointer"
+          >
+            {example}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

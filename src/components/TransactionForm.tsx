@@ -52,6 +52,8 @@ interface TransactionFormProps {
       merchant?: string;
       merchantCategory?: string;
     };
+    rawInput?: string;
+    source?: "manual" | "ai_parsed";
   }) => void;
 }
 
@@ -173,14 +175,20 @@ export default function TransactionForm({
         ...ALL_FUNDING_SOURCES,
         ...(profile?.customFundingSources || [])
       ];
-      const matched = combined.find(s => 
+
+      const normalize = (s: string) => s.replace(/^bank\s+/i, "").replace(/[^a-z0-9]/g, "").toLowerCase().trim();
+      const normDetected = normalize(detectedSource);
+
+      const matched = combined.find(s =>
         s.id.toLowerCase() === detectedSource.toLowerCase() ||
-        s.label.toLowerCase().includes(detectedSource.toLowerCase())
+        s.label.toLowerCase().includes(detectedSource.toLowerCase()) ||
+        normalize(s.id) === normDetected ||
+        normalize(s.label) === normDetected
       );
-      
+
       const finalSrc = matched ? matched.id : detectedSource;
       setFundingSource(finalSrc);
-      
+
       // Auto-add to preferred sources in database
       if (matched && profile) {
         const currentPreferred = profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
@@ -233,10 +241,10 @@ export default function TransactionForm({
       ...ALL_FUNDING_SOURCES,
       ...(profile?.customFundingSources || [])
     ];
-    const isValid = combined.some(s => s.id === fundingSource);
+    const isPrefOrValid = preferredFundingSources.includes(fundingSource) || combined.some(s => s.id === fundingSource);
     
-    if (preferredFundingSources.length > 0 && !preferredFundingSources.includes(fundingSource) && !isValid) {
-      setFundingSource(preferredFundingSources[0]);
+    if (!isPrefOrValid) {
+      setFundingSource(preferredFundingSources[0] || "Cash Wallet");
     }
   }, [preferredFundingSources, fundingSource, profile]);
 
@@ -386,7 +394,9 @@ export default function TransactionForm({
         merchantChannel: isCcPayment ? "Offline Store" : (merchantChannel === "Tidak Ada" ? null : merchantChannel),
         merchant: isCcPayment ? paidCardId : (merchant.trim() || null),
         merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory
-      }
+      },
+      rawInput: initialData?.rawInput,
+      source: initialData?.source,
     });
 
     // Reset Form

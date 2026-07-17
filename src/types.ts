@@ -55,7 +55,7 @@ export interface UserProfile {
   customAiKey?: string;               // Custom AI endpoint API Key
   geminiApiKey?: string;              // Gemini API Key
   customAiModel?: string;             // Custom AI endpoint model name
-  aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input: gemini, custom endpoint, or local offline
+  aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input
   pinLockEnabled?: boolean;           // Apakah kunci PIN aktif
   pinLockCode?: string;               // Kode PIN (string 4-6 digit)
   customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources
@@ -148,6 +148,22 @@ export interface LivingCostEstimateCache {
     clusters: any[];
   };
   based_on_transaction_count: number;
+}
+
+export interface AiOverride {
+  inputText: string;
+  overrides: {
+    category?: string;
+    description?: string;
+    paymentMethod?: PaymentMethod;
+    stageLink?: string;
+    subCategory?: "cash" | "investasi";
+    investmentType?: string;
+    isFixedExpense?: boolean;
+    amount?: number;
+  };
+  hitCount?: number;
+  updatedAt: number;
 }
 
 export interface Subscription {

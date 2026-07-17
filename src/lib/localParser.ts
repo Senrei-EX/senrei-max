@@ -1,4 +1,43 @@
-import { TransactionCategory, PaymentMethod, MoneyPersonality } from "../types";
+import { TransactionCategory, PaymentMethod } from "../types";
+import { distance } from "fastest-levenshtein";
+
+function fuzzyMatch(word: string, keyword: string): boolean {
+  if (keyword.length <= 2) return false; // too short, skip fuzzy
+  const maxDist = Math.max(1, Math.floor(keyword.length / 4));
+  return distance(word, keyword) <= maxDist;
+}
+
+function countKeywordMatches(input: string, keywords: string[]): number {
+  const tokens = input.split(/\s+/);
+  let exactScore = 0;
+  let fuzzyScore = 0;
+  const fuzzyCandidateKeywords: string[] = [];
+
+  for (const kw of keywords) {
+    // Exact substring match (handles multi-word keywords)
+    if (input.includes(kw)) {
+      exactScore++;
+      continue;
+    }
+    // Skip multi-word keywords for fuzzy (too complex)
+    if (kw.includes(" ")) continue;
+    fuzzyCandidateKeywords.push(kw);
+  }
+
+  // Fuzzy match: for each input token, check against unmatched single-word keywords
+  for (const token of tokens) {
+    if (token.length <= 2) continue;
+    for (const kw of fuzzyCandidateKeywords) {
+      if (fuzzyMatch(token, kw)) {
+        fuzzyScore++;
+        break; // one match per token
+      }
+    }
+  }
+
+  // Fuzzy score gives 0.5 weight (bonus, not a full match)
+  return exactScore + fuzzyScore * 0.5;
+}
 
 // Comprehensive Dictionary for Offline Parsing
 const POKOK_KEYWORDS = [
@@ -89,23 +128,24 @@ export function fallbackLocalParser(text: string) {
     amount = 15000;
   }
 
-  // 2. Parsing Kategori Berdasarkan Bobot Kata Kunci
+  // 2. Parsing Kategori — Fuzzy Keyword Matching + Amount Heuristic
   let category = "keinginan"; // default
-  let pokokScore = 0;
-  let jajanScore = 0;
-  let tabunganScore = 0;
+  let pokokScore = countKeywordMatches(lowercase, POKOK_KEYWORDS);
+  let jajanScore = countKeywordMatches(lowercase, JAJAN_KEYWORDS);
+  let tabunganScore = countKeywordMatches(lowercase, TABUNGAN_KEYWORDS);
 
-  POKOK_KEYWORDS.forEach(kw => {
-    if (lowercase.includes(kw)) pokokScore++;
-  });
-  
-  JAJAN_KEYWORDS.forEach(kw => {
-    if (lowercase.includes(kw)) jajanScore++;
-  });
-  
-  TABUNGAN_KEYWORDS.forEach(kw => {
-    if (lowercase.includes(kw)) tabunganScore++;
-  });
+  // Amount-based heuristic: large "kebutuhan" transactions are suspicious
+  if (amount > 150000 && pokokScore > 0 && pokokScore - jajanScore <= 1) {
+    jajanScore += 0.5; // tip the scale toward keinginan if borderline
+  }
+  // Very small "keinginan" transactions could be daily essentials
+  if (amount > 0 && amount < 20000 && jajanScore > 0 && jajanScore >= pokokScore) {
+    pokokScore += 0.5;
+  }
+  // Large amounts (>500k) with mixed keywords lean toward kebutuhan
+  if (amount > 500000 && pokokScore > 0 && jajanScore > 0) {
+    pokokScore += 1;
+  }
 
   if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
     category = "tabungan";
@@ -256,7 +296,7 @@ export function fallbackLocalParser(text: string) {
 
   // Bersihkan angka-angka nominal
   let cleaned = text
-    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta|)\b/gi, "")
+    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
     // Bersihkan keyword metode bayar
     .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, "")
     // Bersihkan keyword alokasi tabungan
@@ -265,11 +305,11 @@ export function fallbackLocalParser(text: string) {
     .trim();
 
   // Deteksi Lokasi (" di [Lokasi]" atau " @ [Lokasi]" atau " at [Lokasi]")
-  const locationMatch = cleaned.match(/\b(?:di|@|at)\s+([a-zA-Z0-9\s\-]+)$/i);
+  const locationMatch = cleaned.match(/\b(?:di|@|at)\s+(.+?)(?=\s+(?:cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta)\b|$)/i);
   if (locationMatch) {
     location = locationMatch[1].trim();
     // Bersihkan lokasi dari bagian item
-    cleaned = cleaned.replace(/\b(?:di|@|at)\s+[a-zA-Z0-9\s\-]+$/i, "").trim();
+    cleaned = cleaned.replace(/\b(?:di|@|at)\s+.+?(?=\s+(?:cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta)\b|$)/i, "").trim();
   }
 
   // Deteksi Aktivitas/Kata Kerja awal

@@ -6,9 +6,11 @@ interface TransactionListProps {
   transactions: Transaction[];
   onDeleteTransaction: (id: number) => void;
   onUpdateTransaction: (transaction: Transaction) => void;
+  selectedDay?: number;
+  onResetToToday?: () => void;
 }
 
-export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction }: TransactionListProps) {
+export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDay, onResetToToday }: TransactionListProps) {
   // State for Edit Modal
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editDescription, setEditDescription] = useState("");
@@ -29,20 +31,6 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const [editAiExplanation, setEditAiExplanation] = useState("");
   const [showAiEditAccordion, setShowAiEditAccordion] = useState(false);
   const [expandedTxId, setExpandedTxId] = useState<number | null>(null);
-
-  // Grouping & title helpers
-  const getGroupTitle = (dateStr: string): string => {
-    const today = new Date();
-    const yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-
-    const todayKey = today.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-    const yesterdayKey = yesterday.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-
-    if (dateStr === todayKey) return "Hari Ini";
-    if (dateStr === yesterdayKey) return "Kemarin";
-    return dateStr;
-  };
 
   const getMetadataText = (tx: Transaction): string => {
     const timeStr = new Date(tx.timestamp).toLocaleTimeString("id-ID", {
@@ -184,22 +172,28 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     setEditingTx(null);
   };
 
-  // Sort by timestamp descending (newest first)
-  const sortedTxs = [...transactions].sort((a, b) => b.timestamp - a.timestamp);
+  const today = new Date();
+  const todayLocal = today.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const yesterdayLocal = yesterday.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-  // Group transactions by date string
-  const groupedTxs: { [dateStr: string]: Transaction[] } = {};
-  sortedTxs.forEach((tx) => {
-    const dateStr = new Date(tx.timestamp).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-    if (!groupedTxs[dateStr]) {
-      groupedTxs[dateStr] = [];
-    }
-    groupedTxs[dateStr].push(tx);
-  });
+  const effectiveDay = selectedDay ?? today.getDate();
+  const filteredTxs = transactions
+    .filter(tx => {
+      const d = new Date(tx.timestamp);
+      return d.getDate() === effectiveDay && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
+    })
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  const isCustomDay = selectedDay != null;
+
+  let dateLabel: string;
+  const targetDate = new Date(today.getFullYear(), today.getMonth(), effectiveDay);
+  const targetLocal = targetDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  if (targetLocal === todayLocal) dateLabel = "Hari Ini";
+  else if (targetLocal === yesterdayLocal) dateLabel = "Kemarin";
+  else dateLabel = targetLocal;
 
   return (
     <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
@@ -208,35 +202,35 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
           <h3 className="font-display text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
             Riwayat Transaksi
             <span className="text-xs font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">
-              {sortedTxs.length}
+              {filteredTxs.length}
             </span>
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Daftar pengeluaran dan tabungan yang telah tercatat
+            {dateLabel}
           </p>
         </div>
+        {isCustomDay && (
+          <button
+            onClick={onResetToToday}
+            className="h-7 px-3 text-[10px] font-bold text-white bg-emerald-800 hover:bg-emerald-700 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
+          >
+            Hari Ini
+          </button>
+        )}
       </div>
 
-      {sortedTxs.length === 0 ? (
+      {filteredTxs.length === 0 ? (
         <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
           <Calendar className="h-8 w-8 text-slate-400 mx-auto mb-2.5" />
-          <p className="text-xs text-slate-550">Belum ada transaksi tercatat bulan ini.</p>
+          <p className="text-xs text-slate-550">Belum ada transaksi pada tanggal ini.</p>
           <p className="text-[10px] text-slate-500 mt-0.5 font-sans">
             Gunakan input AI di atas atau formulir manual untuk memulai.
           </p>
         </div>
       ) : (
-        <div className="space-y-5 max-h-96 overflow-y-auto pr-1">
-          {Object.keys(groupedTxs).map((dateStr) => (
-            <div key={dateStr} className="space-y-2">
-              {/* Group Date Header */}
-              <div className="text-[9px] uppercase font-bold tracking-wider text-slate-400 bg-slate-50 py-1 px-2 rounded-lg border border-slate-150 w-fit">
-                {getGroupTitle(dateStr)}
-              </div>
-
-              {/* Transactions in this Day */}
-              <div className="flex flex-col">
-                {groupedTxs[dateStr].map((tx) => {
+        <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+          <div className="flex flex-col">
+            {filteredTxs.map((tx) => {
                   const isTabungan = tx.category === TransactionCategory.Tabungan;
                   const hasId = tx.id !== undefined;
                   const isExpanded = expandedTxId === tx.id;
@@ -368,8 +362,6 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   );
                 })}
               </div>
-            </div>
-          ))}
         </div>
       )}
 

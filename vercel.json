@@ -10,6 +10,10 @@
       "destination": "/api/generate-living-cost-estimate"
     },
     {
+      "source": "/api/generate-financial-insight",
+      "destination": "/api/generate-financial-insight"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
