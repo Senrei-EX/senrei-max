@@ -199,6 +199,15 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
     }).format(num);
   };
 
+  const formatNumberWithDots = (num: number): string => {
+    return new Intl.NumberFormat("id-ID").format(num);
+  };
+
+  const parseNumberFromDots = (str: string): number => {
+    const clean = str.replace(/[^\d]/g, "");
+    return parseInt(clean, 10) || 0;
+  };
+
   return (
     <div className="space-y-4 pt-1">
       {!parsedResult ? (
@@ -269,9 +278,10 @@ export default function AITransactionInput({ onConfirmTransaction, activeStageId
               <div className="relative">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-505 font-bold">Rp</span>
                 <input
-                  type="number"
-                  value={parsedResult.amount.toString()}
-                  onChange={(e) => setParsedResult({ ...parsedResult, amount: parseInt(e.target.value, 10) || 0 })}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberWithDots(parsedResult.amount)}
+                  onChange={(e) => setParsedResult({ ...parsedResult, amount: parseNumberFromDots(e.target.value) })}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-xs font-mono rounded-xl bg-white border border-slate-200 text-slate-800 p-2.5 pl-8 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-800/40"
                 />

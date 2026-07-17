@@ -337,6 +337,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }).format(num);
   };
 
+  const formatNumberWithDots = (num: number): string => {
+    return new Intl.NumberFormat("id-ID").format(num);
+  };
+
+  const parseNumberFromDots = (str: string): number => {
+    const clean = str.replace(/[^\d]/g, "");
+    return parseInt(clean, 10) || 0;
+  };
+
   return (
     <div className="space-y-4 animate-fadeIn pb-8 relative">
       {/* Toast Notification */}
@@ -442,9 +451,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <div className="relative">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold text-slate-400">Rp</span>
                 <input
-                  type="number"
-                  value={incomeMonthly.toString()}
-                  onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberWithDots(incomeMonthly)}
+                  onChange={(e) => setIncomeMonthly(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
                 />
@@ -681,9 +691,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 <div className="relative animate-slideDown">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
                   <input
-                    type="number"
-                    value={customEmergency.toString()}
-                    onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(customEmergency)}
+                    onChange={(e) => setCustomEmergency(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
@@ -713,11 +724,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {isHousingManual && (
                 <div className="relative animate-slideDown">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
                   <input
-                    type="number"
-                    value={customHousing.toString()}
-                    onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(customHousing)}
+                    onChange={(e) => setCustomHousing(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />
@@ -748,11 +760,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
                 {isChildManual && (
                   <div className="relative animate-slideDown">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
                     <input
-                      type="number"
-                      value={customChild.toString()}
-                      onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      type="text"
+                      inputMode="numeric"
+                      value={formatNumberWithDots(customChild)}
+                      onChange={(e) => setCustomChild(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                     />
@@ -783,11 +796,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {isRetirementManual && (
                 <div className="relative animate-slideDown">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400">Rp</span>
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">Rp</span>
                   <input
-                    type="number"
-                    value={customRetirement.toString()}
-                    onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(customRetirement)}
+                    onChange={(e) => setCustomRetirement(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs rounded-lg bg-white border border-slate-200 pl-8 pr-2.5 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
                   />

@@ -169,6 +169,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     }).format(num);
   };
 
+  const formatNumberWithDots = (num: number): string => {
+    return new Intl.NumberFormat("id-ID").format(num);
+  };
+
+  const parseNumberFromDots = (str: string): number => {
+    const clean = str.replace(/[^\d]/g, "");
+    return parseInt(clean, 10) || 0;
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center py-10 px-4">
       {/* Title Logo Accent with Branding Guidelines */}
@@ -264,9 +273,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
                 <input
-                  type="number"
-                  value={incomeMonthly.toString()}
-                  onChange={(e) => setIncomeMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberWithDots(incomeMonthly)}
+                  onChange={(e) => setIncomeMonthly(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                 />
@@ -498,12 +508,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-500 font-bold">Rp</span>
                   <input
-                    type="number"
-                    value={onboardingRemainingCash === null ? "" : onboardingRemainingCash}
+                    type="text"
+                    inputMode="numeric"
+                    value={onboardingRemainingCash === null ? "" : formatNumberWithDots(onboardingRemainingCash)}
                     onChange={(e) => {
                       const val = e.target.value;
-                      setOnboardingRemainingCash(val === "" ? null : Math.max(0, parseInt(val, 10) || 0));
+                      setOnboardingRemainingCash(val === "" ? null : Math.max(0, parseNumberFromDots(val)));
                     }}
+                    onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-sm font-mono rounded-2xl bg-white border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
                     placeholder="Masukkan sisa uang Anda"
                   />
@@ -548,7 +560,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="p-4 bg-emerald-50/20 border border-emerald-100/50 rounded-2xl space-y-3">
               <div className="flex justify-between items-center text-xs font-bold text-slate-700">
                 <span>Target Nabung Bulanan</span>
-                <span className="font-mono text-emerald-800">{formatIDR(monthlySavingsContribution)}</span>
+                <span className="font-mono text-emerald-800">
+                  {formatIDR(monthlySavingsContribution)} ({incomeMonthly > 0 ? Math.round((monthlySavingsContribution / incomeMonthly) * 100) : 0}%)
+                </span>
               </div>
               <input
                 type="range"
@@ -571,9 +585,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
                 <input
-                  type="number"
-                  value={monthlySavingsContribution.toString()}
-                  onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberWithDots(monthlySavingsContribution)}
+                  onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                   className="w-full text-sm font-mono rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pl-9 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
                 />
@@ -652,9 +667,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
-                      type="number"
-                      value={customEmergency.toString()}
-                      onChange={(e) => setCustomEmergency(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      type="text"
+                      inputMode="numeric"
+                      value={formatNumberWithDots(customEmergency)}
+                      onChange={(e) => setCustomEmergency(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
@@ -707,9 +723,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
-                      type="number"
-                      value={customHousing.toString()}
-                      onChange={(e) => setCustomHousing(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      type="text"
+                      inputMode="numeric"
+                      value={formatNumberWithDots(customHousing)}
+                      onChange={(e) => setCustomHousing(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
@@ -763,9 +780,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                     <input
-                      type="number"
-                      value={customChild.toString()}
-                      onChange={(e) => setCustomChild(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      type="text"
+                      inputMode="numeric"
+                      value={formatNumberWithDots(customChild)}
+                      onChange={(e) => setCustomChild(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                       className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                     />
@@ -819,9 +837,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
                   <input
-                    type="number"
-                    value={customRetirement.toString()}
-                    onChange={(e) => setCustomRetirement(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(customRetirement)}
+                    onChange={(e) => setCustomRetirement(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2 pl-8 text-slate-900"
                   />

@@ -29,6 +29,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     }).format(num);
   };
 
+  const formatNumberWithDots = (num: number): string => {
+    return new Intl.NumberFormat("id-ID").format(num);
+  };
+
+  const parseNumberFromDots = (str: string): number => {
+    const clean = str.replace(/[^\d]/g, "");
+    return parseInt(clean, 10) || 0;
+  };
+
   const formatDate = (timestamp: number) => {
     const d = new Date(timestamp);
     return d.toLocaleDateString("id-ID", {
@@ -293,9 +302,10 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-450 font-mono">Rp</span>
                   <input
-                    type="number"
-                    value={editAmount.toString()}
-                    onChange={(e) => setEditAmount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(editAmount)}
+                    onChange={(e) => setEditAmount(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                     className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
                   />

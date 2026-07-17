@@ -119,6 +119,15 @@ export default function TransactionForm({
   const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
   const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
 
+  const formatNumberWithDots = (num: number): string => {
+    return new Intl.NumberFormat("id-ID").format(num);
+  };
+
+  const parseNumberFromDots = (str: string): number => {
+    const clean = str.replace(/[^\d]/g, "");
+    return parseInt(clean, 10) || 0;
+  };
+
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [category, setCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
@@ -485,10 +494,12 @@ export default function TransactionForm({
             <div className="relative">
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 font-bold">Rp</span>
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
-                value={amount}
-                onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value, 10)))}
+                value={amount === "" ? "" : formatNumberWithDots(amount)}
+                onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)))}
+                onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                 placeholder="0"
                 className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-slate-200 p-2.5 pl-8 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
