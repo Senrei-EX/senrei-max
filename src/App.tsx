@@ -9,7 +9,7 @@ import ActivityHeatmap from "./components/ActivityHeatmap";
 import AITransactionInput from "./components/AITransactionInput";
 import StageUnlockModal from "./components/StageUnlockModal";
 import Onboarding from "./components/Onboarding";
-import TransactionForm from "./components/TransactionForm";
+import TransactionForm, { ALL_FUNDING_SOURCES } from "./components/TransactionForm";
 import TransactionList from "./components/TransactionList";
 import GoalsTab from "./components/GoalsTab";
 import AnalyticsTab from "./components/AnalyticsTab";
@@ -85,6 +85,24 @@ export default function App() {
   // CC/PayLater drawer state
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
+  // Cycle evaluation and quick deposit states
+  const [evalData, setEvalData] = useState<{
+    cycleKey: string;
+    saved: number;
+    target: number;
+    success: boolean;
+    percent: number;
+  } | null>(null);
+  const [quickDepositStageId, setQuickDepositStageId] = useState<string | null>(null);
+  const [quickDepositAmount, setQuickDepositAmount] = useState("");
+  const [quickDepositSource, setQuickDepositSource] = useState("BCA");
+
+  useEffect(() => {
+    if (quickDepositStageId === null) {
+      setQuickDepositAmount("");
+    }
+  }, [quickDepositStageId]);
+
   // Initialize Lenis for smooth scrolling (wrapped in try/catch for mobile safety)
   useEffect(() => {
     let lenis: any = null;
@@ -137,6 +155,54 @@ export default function App() {
       processAutoSubscriptions();
     }
   }, [transactions]);
+
+  // Check and trigger monthly savings cycle evaluation
+  useEffect(() => {
+    if (!hasLoadedOnce.current || !profile || !transactions || !stages) return;
+    if (!profile.onboardedAt) return;
+
+    const today = new Date();
+    const startDay = profile.cycleStartDay || 1;
+    const onboardedDate = new Date(profile.onboardedAt);
+    const currentCycleStart = getCycleStartDate(today, startDay);
+
+    // Only run if onboarding occurred before the current cycle
+    if (onboardedDate.getTime() < currentCycleStart.getTime()) {
+      const prevCycleEnd = new Date(currentCycleStart.getTime() - 12 * 60 * 60 * 1000);
+      const prevCycleStart = getCycleStartDate(prevCycleEnd, startDay);
+      const prevCycleKey = `${prevCycleStart.getFullYear()}-${String(prevCycleStart.getMonth() + 1).padStart(2, "0")}`;
+
+      if (profile.lastEvaluatedMonth !== prevCycleKey) {
+        const prevCycleStartMs = prevCycleStart.getTime();
+        const prevCycleEndMs = currentCycleStart.getTime();
+
+        const prevTransactions = transactions.filter(
+          (tx) => tx.timestamp >= prevCycleStartMs && tx.timestamp < prevCycleEndMs
+        );
+
+        const savedTabungan = prevTransactions
+          .filter((tx) => tx.category === "tabungan")
+          .reduce((sum, tx) => sum + tx.amount, 0);
+
+        const targetTabungan = profile.monthlySavingsContribution !== undefined 
+          ? profile.monthlySavingsContribution 
+          : Math.round(profile.incomeMonthly * 0.2);
+
+        if (targetTabungan > 0) {
+          const success = savedTabungan >= targetTabungan;
+          const percent = Math.round((savedTabungan / targetTabungan) * 100);
+          
+          setEvalData({
+            cycleKey: prevCycleKey,
+            saved: savedTabungan,
+            target: targetTabungan,
+            success,
+            percent,
+          });
+        }
+      }
+    }
+  }, [profile, transactions, stages]);
 
   // Background Sync: Recalculate target Dana Darurat if user has >= 2 cycles of transaction data
   useEffect(() => {
@@ -390,6 +456,57 @@ export default function App() {
     setModalInputTab("manual");
   };
 
+  const handleCloseEval = async (adjustSavingsRate?: number) => {
+    if (!profile || !evalData) return;
+    
+    const updates: Partial<UserProfile> = {
+      lastEvaluatedMonth: evalData.cycleKey
+    };
+    
+    if (adjustSavingsRate !== undefined) {
+      updates.monthlySavingsContribution = Math.round(profile.incomeMonthly * adjustSavingsRate);
+    }
+    
+    await db.userProfile.update("current", updates);
+    setEvalData(null);
+  };
+
+  const handleTriggerQuickDeposit = (stageId: string) => {
+    setQuickDepositStageId(stageId);
+  };
+
+  const handleQuickDepositSubmit = async (amount: number, fundingSource: string) => {
+    if (!quickDepositStageId || amount <= 0) return;
+    
+    const stage = stages?.find(s => s.id === quickDepositStageId);
+    if (!stage) return;
+
+    await db.transactions.add({
+      amount,
+      category: TransactionCategory.Tabungan,
+      subCategory: "cash",
+      description: `Setor tabungan ${stage.name.split(" (")[0]}`,
+      paymentMethod: PaymentMethod.Transfer,
+      timestamp: Date.now(),
+      stageLink: quickDepositStageId,
+      source: "manual",
+      aiDetails: {
+        item: `Tabungan ${stage.name.split(" (")[0]}`,
+        merchant: "Setor Mandiri",
+        location: "Dompet Senrei",
+        merchantChannel: "Offline Store",
+        activity: "menabung",
+        explanation: "Setoran tabungan mandiri dari menu pintasan setor cepat",
+        fundingSource: fundingSource,
+        paymentMethodDetail: "Bank Transfer",
+        merchantCategory: "Tabungan"
+      }
+    });
+
+    await syncStagesProgress();
+    setQuickDepositStageId(null);
+  };
+
   const handleDeleteTransaction = async (id: number) => {
     await db.transactions.delete(id);
     await syncStagesProgress();
@@ -596,6 +713,7 @@ export default function App() {
   const savingsRate = (profile?.incomeMonthly || 0) > 0 
     ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly 
     : 0.2;
+  const normalSpendingRate = 1 - savingsRate;
   const partialSavings = onboardingRemainingCash !== null 
     ? Math.round(onboardingRemainingCash * savingsRate) 
     : 0;
@@ -605,11 +723,11 @@ export default function App() {
 
   const allocatedKebutuhan = isFirstCyclePartial && onboardingRemainingCash !== null
     ? Math.round(partialSpendingCash * 0.625)
-    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * 0.5) - fixedExpenses);
+    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.625) - fixedExpenses);
 
   const allocatedKeinginan = isFirstCyclePartial && onboardingRemainingCash !== null
     ? Math.round(partialSpendingCash * 0.375)
-    : Math.round((profile?.incomeMonthly || 0) * 0.3);
+    : Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.375);
 
   const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
     ? partialSavings
@@ -988,6 +1106,7 @@ export default function App() {
                 stages={visibleStages} 
                 profile={profile} 
                 onToggleDisplayMode={handleToggleDisplayMode} 
+                onQuickDeposit={handleTriggerQuickDeposit}
               />
             </div>
 
@@ -1401,6 +1520,186 @@ export default function App() {
         nextStage={nextStage}
         moneyPersonality={profile.moneyPersonality}
       />
+
+      {/* MONTHLY SAVINGS CYCLE EVALUATION MODAL */}
+      {evalData && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-xl relative animate-scaleIn text-center">
+            {evalData.success ? (
+              <>
+                {/* CASE A: SUCCESS CELEBRATION */}
+                <div className="mx-auto w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-800 animate-bounce">
+                  <Sparkles className="h-8 w-8 fill-emerald-800 text-emerald-800" />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-emerald-800 font-mono">🏆 SELEBRASI TABUNGAN</span>
+                  <h3 className="font-display text-lg font-black text-slate-900 leading-tight">Luar Biasa! Target Tercapai</h3>
+                  <p className="text-xs text-slate-600 px-2 leading-relaxed">
+                    Bulan lalu Anda berhasil menabung sebesar <strong className="text-emerald-800 font-mono font-bold">{formatIDR(evalData.saved)}</strong> ({evalData.percent}% dari target bulanan).
+                  </p>
+                </div>
+
+                <div className="p-3.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-[11px] text-fuchsia-900 text-left leading-relaxed">
+                  <span className="font-bold block text-fuchsia-950 mb-0.5">Tantangan Naik Kelas 🚀</span>
+                  <span>Karena keuanganmu sedang sehat, apakah Anda ingin menaikkan target tabungan bulanan secara permanen menjadi **15%** atau **20%** agar impian tercapai lebih cepat?</span>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => handleCloseEval(0.15)}
+                      className="h-10 rounded-2xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+                    >
+                      Naik ke 15%
+                    </button>
+                    <button
+                      onClick={() => handleCloseEval(0.2)}
+                      className="h-10 rounded-2xl bg-[#065f46] hover:bg-[#065f46]/90 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+                    >
+                      Rasio Emas (20%)
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => handleCloseEval()}
+                    className="w-full h-9 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-650 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    Tetap Target Lama
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* CASE B: FAIL EVALUATION */}
+                <div className="mx-auto w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600">
+                  <PiggyBank className="h-8 w-8 text-rose-600" />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-rose-600 font-mono">⚠️ EVALUASI TABUNGAN</span>
+                  <h3 className="font-display text-lg font-black text-slate-900 leading-tight">Tabungan Belum Maksimal</h3>
+                  <p className="text-xs text-slate-600 px-2 leading-relaxed">
+                    Bulan lalu Anda baru menabung sebesar <strong className="text-rose-600 font-mono font-bold">{formatIDR(evalData.saved)}</strong> dari target <strong className="font-mono font-bold">{formatIDR(evalData.target)}</strong> ({evalData.percent}%).
+                  </p>
+                </div>
+
+                <div className="p-3.5 bg-amber-50/50 border border-amber-100 rounded-2xl text-[11px] text-amber-800 text-left leading-relaxed">
+                  <span className="font-bold block text-amber-900 mb-0.5">Penyesuaian Tangga Cerdas 🏦</span>
+                  <span>Kekurangan tabungan ini **tidak akan dipotong paksa** dari budget belanja bulan ini. Sebagai gantinya, estimasi target tanggamu disesuaikan secara otomatis agar batas harian hidup Anda tetap longgar & realistis.</span>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => handleCloseEval()}
+                    className="w-full h-11 rounded-2xl bg-slate-900 text-white font-black text-xs uppercase tracking-wider hover:bg-slate-800 transition-all cursor-pointer shadow-md"
+                  >
+                    Mengerti & Lanjutkan
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* QUICK SAVINGS DEPOSIT SHORTCUT MODAL */}
+      {quickDepositStageId && (() => {
+        const stage = stages?.find(s => s.id === quickDepositStageId);
+        if (!stage) return null;
+
+        const formatNumberWithDotsLocal = (num: number): string => {
+          return new Intl.NumberFormat("id-ID").format(num);
+        };
+
+        const parseNumberFromDotsLocal = (str: string): number => {
+          const clean = str.replace(/[^\d]/g, "");
+          return parseInt(clean, 10) || 0;
+        };
+
+        const handleNominalChange = (val: string) => {
+          const parsed = parseNumberFromDotsLocal(val);
+          setQuickDepositAmount(parsed > 0 ? formatNumberWithDotsLocal(parsed) : "");
+        };
+
+        const cleanAmount = parseNumberFromDotsLocal(quickDepositAmount);
+
+        return (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+            <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-xl relative animate-scaleIn text-left">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+                  <PiggyBank className="h-4 w-4" /> Setor Tabungan Cepat
+                </span>
+                <button
+                  onClick={() => setQuickDepositStageId(null)}
+                  className="text-[10px] font-bold text-slate-500 hover:text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Target Tangga</span>
+                <div className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold text-xs">
+                  {stage.name.split(" (")[0]}
+                </div>
+              </div>
+
+              {/* Nominal Input */}
+              <div className="space-y-1">
+                <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Nominal Tabungan</span>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-505 font-bold">Rp</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Masukkan nominal setoran..."
+                    value={quickDepositAmount}
+                    onChange={(e) => handleNominalChange(e.target.value)}
+                    className="w-full text-xs font-mono font-bold rounded-2xl bg-white border border-slate-250 p-3 pl-8 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
+                  />
+                </div>
+              </div>
+
+              {/* Funding Source Selection */}
+              <div className="space-y-1">
+                <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Sumber Dana</span>
+                <select
+                  value={quickDepositSource}
+                  onChange={(e) => setQuickDepositSource(e.target.value)}
+                  className="w-full text-xs rounded-2xl bg-white border border-slate-250 p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer font-medium"
+                >
+                  {["Tunai / Kas Kecil", "Bank Account", "E-Wallet"].map((catName) => {
+                    const combinedSources = [
+                      ...ALL_FUNDING_SOURCES,
+                      ...(profile?.customFundingSources || [])
+                    ];
+                    const sourcesInCat = combinedSources.filter((s) => s.category === catName);
+                    if (sourcesInCat.length === 0) return null;
+                    return (
+                      <optgroup key={catName} label={catName}>
+                        {sourcesInCat.map((s) => (
+                          <option key={s.id} value={s.id}>{s.label}</option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* Action Button */}
+              <div className="pt-2">
+                <button
+                  onClick={() => handleQuickDepositSubmit(cleanAmount, quickDepositSource)}
+                  disabled={cleanAmount <= 0}
+                  className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-850 hover:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
+                >
+                  <Sparkles className="h-3.5 w-3.5 fill-white text-white" />
+                  Setor Sekarang
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* FLOATING ACTION OVERLAY MODAL */}
       {showAddModal && (

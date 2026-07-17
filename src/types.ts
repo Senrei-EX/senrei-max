@@ -66,9 +66,9 @@ export interface UserProfile {
   customRetirementCurrent?: number;
   // Active aggregate debt balance
   existing_debt_balance?: number;
-  // Remaining cash on hand for partial first cycle gajian
   onboarding_remaining_cash?: number | null;
-  onboardedAt?: number; // Timestamp of onboarding completion
+  onboardedAt?: number;
+  lastEvaluatedMonth?: string;
 }
 
 export interface Transaction {

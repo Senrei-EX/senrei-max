@@ -7,9 +7,10 @@ interface StaircaseVisualProps {
   stages: Stage[];
   profile: UserProfile;
   onToggleDisplayMode: (newMode: "locked_visible" | "locked_collapsed") => void;
+  onQuickDeposit?: (stageId: string) => void;
 }
 
-export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }: StaircaseVisualProps) {
+export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, onQuickDeposit }: StaircaseVisualProps) {
   const [expandedStageId, setExpandedStageId] = useState<string | null>(null);
 
   // Determine display mode based on money personality and manual override
@@ -236,6 +237,20 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode }
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[9px] text-slate-600 leading-normal italic">
                           👶 <strong>Dana Pendidikan Anak</strong>: Sangat disarankan disimpan dalam instrumen yang aman dan berisiko rendah agar siap ditarik saat pembayaran uang pangkal sekolah.
                         </div>
+                      )}
+                      
+                      {/* Quick Deposit Shortcut Button */}
+                      {onQuickDeposit && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickDeposit(stage.id);
+                          }}
+                          className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-850 text-white font-bold text-xs hover:bg-emerald-800 transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
+                        >
+                          <PiggyBank className="h-3.5 w-3.5" />
+                          Setor Tabungan Cepat
+                        </button>
                       )}
                     </div>
                   )}

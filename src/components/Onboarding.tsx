@@ -782,6 +782,16 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 />
               </div>
             </div>
+
+            {incomeMonthly > 0 && Math.round((monthlySavingsContribution / incomeMonthly) * 100) < 20 && (
+              <div className="p-3 bg-fuchsia-50 border border-fuchsia-100 rounded-2xl flex gap-2 text-[11px] text-fuchsia-900 animate-fadeIn">
+                <Sparkles className="h-4.5 w-4.5 text-fuchsia-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold block text-fuchsia-950">Rekomendasi Rasio Emas (Golden Ratio)</span>
+                  <span>Menyisihkan minimal **20%** adalah standar emas finansial agar target tanggamu tercapai lebih cepat. Mode saat ini baru **{Math.round((monthlySavingsContribution / incomeMonthly) * 100)}%**.</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3">
