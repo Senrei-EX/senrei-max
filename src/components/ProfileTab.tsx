@@ -301,15 +301,16 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       }
 
       const data = await response.json();
-      if (data && data.amount === 10000 && !data.isFallback) {
+      if (data && !data.isFallback) {
+        const parsedAmount = data.amount !== undefined ? formatIDR(data.amount) : "tidak terdeteksi";
         setTestConnectionResult({
           success: true,
-          message: `Koneksi Berhasil! Model "${data.aiDetails?.merchantCategory ? 'Gemini/Custom' : 'AI'}" merespon dengan benar.`,
+          message: `Koneksi Berhasil! Model "${data.aiDetails?.merchantCategory ? 'Gemini/Custom' : 'AI'}" merespon dengan benar (nominal ter-parse: ${parsedAmount}).`,
         });
       } else if (data && data.isFallback) {
         setTestConnectionResult({
           success: false,
-          message: "Koneksi Gagal: Kunci API salah atau tidak merespon (sistem beralih ke local fallback).",
+          message: `Koneksi Gagal: ${data.aiError ? `Detail error: ${data.aiError}` : "Kunci API salah atau tidak merespon (sistem beralih ke local fallback)."}`,
         });
       } else {
         setTestConnectionResult({

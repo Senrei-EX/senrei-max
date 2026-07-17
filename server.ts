@@ -25,6 +25,19 @@ function getGeminiClient() {
   return aiClient;
 }
 
+function extractJson(text: string): string {
+  const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+  if (match) {
+    return match[1].trim();
+  }
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start !== -1 && end !== -1 && end > start) {
+    return text.slice(start, end + 1).trim();
+  }
+  return text.trim();
+}
+
 // Fallback regex-based parser when Gemini API Key is missing or fails
 function fallbackLocalParser(text: string) {
   const lowercase = text.toLowerCase();
@@ -457,12 +470,8 @@ Teks Input Pengguna: "${text}"
         replyText = JSON.stringify(resData);
       }
 
-      // Clean up markdown wrapping if present
-      if (replyText.includes("```")) {
-        replyText = replyText.replace(/```json/gi, "").replace(/```/g, "").trim();
-      }
-
-      const parsed = JSON.parse(replyText.trim());
+      const cleanJsonStr = extractJson(replyText);
+      const parsed = JSON.parse(cleanJsonStr);
 
       // Safety check: force cash subCategory for Dana Darurat
       if (parsed.stageLink === "dana_darurat" && parsed.category === "tabungan") {
@@ -478,7 +487,11 @@ Teks Input Pengguna: "${text}"
     } catch (err: any) {
       console.error("Custom AI Endpoint parsing failed, falling back to local rule-based parser:", err.message);
       const parsed = fallbackLocalParser(text);
-      return res.json(parsed);
+      return res.json({
+        ...parsed,
+        isFallback: true,
+        aiError: err.message || "Unknown error",
+      });
     }
   }
 
@@ -506,7 +519,8 @@ Teks Input Pengguna: "${text}"
     });
 
     const replyText = response.text || "";
-    const parsed = JSON.parse(replyText.trim());
+    const cleanJsonStr = extractJson(replyText);
+    const parsed = JSON.parse(cleanJsonStr);
     
     // Safety check: force cash subCategory for Dana Darurat
     if (parsed.stageLink === "dana_darurat" && parsed.category === "tabungan") {
@@ -518,10 +532,14 @@ Teks Input Pengguna: "${text}"
       ...parsed,
       isFallback: false,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Gemini Parsing Error, falling back to local rule-based parser:", error);
     const parsed = fallbackLocalParser(text);
-    return res.json(parsed);
+    return res.json({
+      ...parsed,
+      isFallback: true,
+      aiError: error.message || "Unknown error",
+    });
   }
 });
 
