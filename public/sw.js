@@ -1,4 +1,4 @@
-const CACHE = "senrei-v1";
+const CACHE = "senrei-v2";
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

@@ -12,7 +12,7 @@ class SenreiDatabase extends Dexie {
 
   constructor() {
     super("SenreiFinanceDB");
-    this.version(6).stores({
+    this.version(5).stores({
       transactions: "++id, category, stageLink, goalLink, timestamp",
       stages: "id, order, status",
       userProfile: "id",
@@ -20,8 +20,6 @@ class SenreiDatabase extends Dexie {
       livingCostEstimateCache: "id",
       subscriptions: "++id, name, isActive, lastPostedMonth",
       aiOverrides: "inputText"
-    }).upgrade(async (tx) => {
-      await tx.table("transactions").toCollection().modify((t) => t);
     });
   }
 }
