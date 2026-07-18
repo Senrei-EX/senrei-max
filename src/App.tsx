@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin } from "./lib/db";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
@@ -28,6 +28,7 @@ import {
   isSameCycle,
   getCycleStartDate
 } from "./lib/dailyBudget";
+import { createPortal } from "react-dom";
 
 import { 
   Sparkles, 
@@ -59,7 +60,8 @@ import {
   Receipt,
   ArrowDownCircle,
   Sun,
-  Moon
+  Moon,
+  Monitor
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ReportTab } from "./components/ReportTab";
@@ -68,13 +70,14 @@ import { ToastProvider, ConfirmDialog, confirmAsync } from "./components/ui/Toas
 export default function App() {
   const [showAddManual, setShowAddManual] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
+  const avatarBtnRef = useRef<HTMLButtonElement>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [modalInputTab, setModalInputTab] = useState<"ai" | "manual">("ai");
   const [activeTab, setActiveTab] = useState<"dashboard" | "analisis" | "report" | "goals" | "edukasi" | "profil">("dashboard");
   const [goalsSubTab, setGoalsSubTab] = useState<"target" | "edukasi">("target");
   const [showLimitBreakdown, setShowLimitBreakdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security">("profil");
+  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">("profil");
   
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
@@ -868,8 +871,12 @@ export default function App() {
 
           {/* USER AVATAR BUTTON */}
           <button
-            onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center gap-1.5 focus:outline-none cursor-pointer active:scale-95 transition-transform"
+            ref={avatarBtnRef}
+            onClick={() => setShowUserMenu((prev) => !prev)}
+            className="flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
+            aria-label="Menu pengguna"
+            aria-haspopup="menu"
+            aria-expanded={showUserMenu}
           >
             <div className="relative">
               <img 
@@ -882,10 +889,11 @@ export default function App() {
                 }`}
                 referrerPolicy="no-referrer"
               />
-              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[var(--accent)] border-2 border-[#FAF8F5]"></span>
+              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[var(--accent)] border-2 border-[var(--bg)]"></span>
             </div>
           </button>
 
+          {/* BACKDROP FOR DROPDOWN CLOSE */}
           {/* BACKDROP FOR DROPDOWN CLOSE */}
           {showUserMenu && (
             <div 
@@ -894,7 +902,8 @@ export default function App() {
             />
           )}
 
-          {/* DROPDOWN MENU */}
+          {/* DROPDOWN MENU via portal */}
+          <AnimatePresence>
           {showUserMenu && (
             <UserMenuDropdown
               profile={profile}
@@ -904,8 +913,10 @@ export default function App() {
               setProfileSubSection={setProfileSubSection}
               setShowUserMenu={setShowUserMenu}
               handleResetApp={handleResetApp}
+              avatarBtnRef={avatarBtnRef}
             />
           )}
+          </AnimatePresence>
         </div>
       </header>
 
@@ -1831,103 +1842,221 @@ export default function App() {
   );
 }
 
-/* ─── User Menu Dropdown (perlu useTheme di dalam ThemeProvider) ─── */
+/* ─── User Menu Dropdown ─── */
 interface UserMenuDropdownProps {
   profile: UserProfile | undefined;
   activeTab: string;
   profileSubSection: string;
   setActiveTab: (tab: "dashboard" | "analisis" | "report" | "goals" | "edukasi" | "profil") => void;
-  setProfileSubSection: (section: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security") => void;
+  setProfileSubSection: (section: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about") => void;
   setShowUserMenu: (v: boolean) => void;
   handleResetApp: () => void;
+  avatarBtnRef: React.RefObject<HTMLButtonElement | null>;
 }
-function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab, setProfileSubSection, setShowUserMenu, handleResetApp }: UserMenuDropdownProps) {
-  const { theme, toggleTheme } = useTheme();
+function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab, setProfileSubSection, setShowUserMenu, handleResetApp, avatarBtnRef }: UserMenuDropdownProps) {
+  const { mode, setMode } = useTheme();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ top: 0, right: 0, openUp: false });
+
+  /* Position the dropdown relative to the avatar button */
+  const updatePosition = useCallback(() => {
+    if (!avatarBtnRef.current) return;
+    const rect = avatarBtnRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownH = 420;
+    const openUp = spaceBelow < dropdownH;
+    setPosition({
+      top: openUp ? rect.top - 8 : rect.bottom + 8,
+      right: window.innerWidth - rect.right,
+      openUp,
+    });
+  }, [avatarBtnRef]);
+
+  useEffect(() => {
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [updatePosition]);
+
+  /* Close on Escape + focus back */
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowUserMenu(false);
+        avatarBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [setShowUserMenu, avatarBtnRef]);
+
   if (!profile) return null;
 
-  return (
-    <div className="absolute right-0 top-11 w-48 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
-      {/* User Meta header */}
-      <div className="px-4 py-3 border-b border-[var(--border-light)] bg-[var(--bg)]/60">
-        <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Pengguna</p>
-        <p className="text-xs font-bold text-[var(--text-primary)] truncate mt-0.5">{profile.name}</p>
-        <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 mt-1">
-          💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
-        </span>
-      </div>
+  const personalityLabel =
+    profile.moneyPersonality === MoneyPersonality.Focus
+      ? "Personality: Focus"
+      : profile.moneyPersonality === MoneyPersonality.Vigilance
+        ? "Personality: Vigilance"
+        : profile.moneyPersonality === MoneyPersonality.Status
+          ? "Personality: Status"
+          : "Personality: Avoider";
 
-      {/* Items */}
-      <div className="p-1.5 space-y-0.5">
-        <button
-          onClick={() => {
-            setActiveTab("profil");
-            setProfileSubSection("profil");
-            setShowUserMenu(false);
-          }}
-          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "profil" && profileSubSection === "profil"
-              ? "bg-[var(--accent-light)] text-[var(--accent)]"
-              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <User className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Profil</span>
-        </button>
+  const themeOptions = [
+    { value: "light" as const, icon: Sun, label: "Terang" },
+    { value: "dark" as const, icon: Moon, label: "Gelap" },
+    { value: "system" as const, icon: Monitor, label: "Sistem" },
+  ];
 
+  const menu = (
+    <motion.div
+      ref={dropdownRef}
+      role="menu"
+      initial={{ opacity: 0, y: position.openUp ? 4 : -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: position.openUp ? 4 : -4 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      style={{ top: position.top, right: position.right }}
+      className="fixed z-50 w-[296px] p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-visible"
+    >
+      {/* Account Card — klikable ke Profil */}
+      <button
+        role="menuitem"
+        onClick={() => {
+          setActiveTab("profil");
+          setProfileSubSection("profil");
+          setShowUserMenu(false);
+        }}
+        className="w-full flex items-center gap-3 p-2.5 rounded-xl transition-all duration-150 cursor-pointer text-left bg-transparent hover:bg-[var(--tab-bar)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      >
+        <img
+          src={profile.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
+          alt=""
+          className="h-10 w-10 rounded-full object-cover shrink-0"
+          referrerPolicy="no-referrer"
+        />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-[var(--text-primary)] truncate leading-tight">{profile.name}</p>
+          <span className="inline-block mt-0.5 text-[10px] font-semibold text-[var(--accent)] bg-[var(--accent-light)] px-1.5 py-0.5 rounded-md border border-[var(--accent)]/15 leading-tight">
+            {personalityLabel}
+          </span>
+        </div>
+        <ChevronRight className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+      </button>
+
+      {/* Divider */}
+      <div className="h-px bg-[var(--border-light)] my-2" role="separator" />
+
+      {/* Menu Items */}
+      <div className="space-y-0.5">
+        {/* Pengaturan */}
         <button
+          role="menuitem"
           onClick={() => {
             setActiveTab("profil");
             setProfileSubSection("preferences");
             setShowUserMenu(false);
           }}
-          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+          className={`w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
             activeTab === "profil" && profileSubSection === "preferences"
-              ? "bg-[var(--accent-light)] text-[var(--accent)]"
-              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
+              ? "bg-[var(--accent-light)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent)]/20"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)]"
           }`}
         >
-          <Settings className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Setting</span>
+          <Settings className="h-4 w-4 text-[var(--accent)] shrink-0" />
+          <span>Pengaturan</span>
         </button>
 
+        {/* AI Endpoint */}
         <button
+          role="menuitem"
           onClick={() => {
             setActiveTab("profil");
             setProfileSubSection("custom_ai");
             setShowUserMenu(false);
           }}
-          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+          className={`w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
             activeTab === "profil" && profileSubSection === "custom_ai"
-              ? "bg-[var(--accent-light)] text-[var(--accent)]"
-              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
+              ? "bg-[var(--accent-light)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent)]/20"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)]"
           }`}
         >
-          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <Sparkles className="h-4 w-4 text-[var(--accent)] shrink-0" />
           <span>AI Endpoint</span>
         </button>
 
-        {/* Theme Toggle */}
+        {/* Tentang Aplikasi */}
         <button
-          onClick={() => { toggleTheme(); setShowUserMenu(false); }}
-          className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--text-primary)] hover:bg-[var(--tab-bar)] cursor-pointer"
-        >
-          {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-[var(--accent)]" /> : <Moon className="h-3.5 w-3.5 text-[var(--accent)]" />}
-          <span>{theme === "dark" ? "Mode Terang" : "Mode Gelap"}</span>
-        </button>
-
-        <div className="h-px bg-[var(--tab-bar)] my-1" />
-
-        <button
+          role="menuitem"
           onClick={() => {
+            setActiveTab("profil");
+            setProfileSubSection("about");
             setShowUserMenu(false);
-            handleResetApp();
           }}
-          className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--danger-text)] hover:bg-[var(--danger-bg)] cursor-pointer"
+          className={`w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+            activeTab === "profil" && profileSubSection === "about"
+              ? "bg-[var(--accent-light)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent)]/20"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)]"
+          }`}
         >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Keluar</span>
+          <Info className="h-4 w-4 text-[var(--accent)] shrink-0" />
+          <span>Tentang Aplikasi</span>
         </button>
       </div>
-    </div>
+
+      {/* Divider */}
+      <div className="h-px bg-[var(--border-light)] my-2" role="separator" />
+
+      {/* Tema Section */}
+      <div className="px-3 py-1.5">
+        <div className="flex items-center gap-3 mb-2.5">
+          {mode === "dark" ? <Moon className="h-4 w-4 text-[var(--accent)] shrink-0" /> : mode === "system" ? <Monitor className="h-4 w-4 text-[var(--accent)] shrink-0" /> : <Sun className="h-4 w-4 text-[var(--accent)] shrink-0" />}
+          <span className="text-xs font-bold text-[var(--text-primary)]">Tema</span>
+        </div>
+        <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--tab-bar)] border border-[var(--border)]" role="radiogroup" aria-label="Pilihan tema">
+          {themeOptions.map((opt) => {
+            const Icon = opt.icon;
+            const isActive = mode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                role="radio"
+                aria-checked={isActive}
+                onClick={() => setMode(opt.value)}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md text-[10px] font-bold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+                  isActive
+                    ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-sm"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--card)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="h-px bg-[var(--border-light)] my-2" role="separator" />
+
+      {/* Keluar */}
+      <button
+        role="menuitem"
+        onClick={() => {
+          setShowUserMenu(false);
+          handleResetApp();
+        }}
+        className="w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer text-[var(--text-secondary)] hover:text-[var(--danger-text)] hover:bg-[var(--danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--danger-text)]"
+      >
+        <LogOut className="h-4 w-4 shrink-0" />
+        <span>Keluar</span>
+      </button>
+    </motion.div>
   );
+
+  return createPortal(menu, document.body);
 }

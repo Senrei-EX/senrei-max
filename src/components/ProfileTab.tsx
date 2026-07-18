@@ -96,7 +96,7 @@ const ALL_FUNDING_SOURCES = [
 ];
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
-  const { theme, toggleTheme } = useTheme();
+  const { mode, setMode } = useTheme();
   const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
@@ -1632,23 +1632,29 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               </div>
             </div>
 
-            {/* Theme Toggle */}
-            <div className="flex items-center justify-between">
+            {/* Theme Toggle — 3 modes */}
+            <div className="space-y-2">
               <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider">Tema Aplikasi</span>
-              <button
-                onClick={toggleTheme}
-                className="relative w-12 h-6 rounded-full transition-colors cursor-pointer"
-                style={{ backgroundColor: theme === "dark" ? "#34D399" : "#CBD5E1" }}
-              >
-                <span
-                  className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[var(--card)] shadow-sm transition-transform"
-                  style={{ transform: theme === "dark" ? "translateX(24px)" : "translateX(0)" }}
-                />
-              </button>
+              <div className="flex gap-1 p-1 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)]">
+                {[
+                  { value: "light" as const, label: "☀ Terang" },
+                  { value: "dark" as const, label: "☾ Gelap" },
+                  { value: "system" as const, label: "▣ Sistem" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setMode(opt.value)}
+                    className={`flex-1 px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                      mode === opt.value
+                        ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-sm"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="text-[9px] text-[var(--text-secondary)] -mt-2">
-              {theme === "dark" ? "Gelap (terinspirasi warna About)" : "Terang (bawaan)"}
-            </p>
           </div>
         )}
 
