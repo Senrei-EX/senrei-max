@@ -526,9 +526,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             SENREI
           </p>
 
-          {/* Sigil dengan gold glow */}
+          {/* Sigil dengan gold glow — pakai logo Senrei asli */}
           <div className="w-[72px] h-[72px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)] mb-12">
-            <span className="text-white font-black font-display text-4xl">S</span>
+            <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-7 w-auto brightness-0 invert" />
           </div>
 
           {/* Tagline — pusat perhatian */}
@@ -537,10 +537,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </p>
 
           {/* Versi & credit — pojok bawah */}
-          <p className="absolute bottom-8 text-[8px] text-white/15 font-sans">
+          <p className="absolute bottom-8 text-[10px] text-white/40 font-sans">
             <span className="font-mono font-medium">v0.2.1b</span>
-            <span className="mx-1 opacity-50">·</span>
-            Dibuat oleh Robbi
+            <span className="mx-1.5 opacity-50">·</span>
+            dibuat dengan leap of faith oleh Robbi
           </p>
         </motion.div>
       )}
