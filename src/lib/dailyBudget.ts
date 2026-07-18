@@ -69,13 +69,16 @@ export function isSameCycle(dateA: Date, dateB: Date, cycleStartDay: number = 1)
 
 /**
  * Menghitung batas harian berdasarkan profil user.
- * Fixed monthly costs dipotong dari alokasi Kebutuhan (50%).
+ * Urutan: kurangi tabungan -> kurangi fixed_rent_amount (kos only) ->
+ * kurangi buffer -> split 62.5/37.5 sisanya.
+ * fixed_rent_amount & buffer_ratio STATIS sepanjang siklus.
  */
 export function calculateDailyBudget(
   incomeMonthly: number,
   totalDays: number,
-  fixedMonthlyCosts: number = 0, // Ignored
+  fixedRentAmount: number = 0,
   monthlySavingsContribution?: number,
+  bufferRatio: number = 0.10,
   onboardingRemainingCash?: number | null,
   onboardingCycleDay?: number,
   isFirstCyclePartial?: boolean
@@ -100,7 +103,10 @@ export function calculateDailyBudget(
     : Math.round(incomeMonthly * 0.1);
 
   const remainingAfterSavings = Math.max(0, incomeMonthly - savingsPortion);
-  return Math.round(remainingAfterSavings / totalDays);
+  const remainingAfterRent = Math.max(0, remainingAfterSavings - fixedRentAmount);
+  const buffer = remainingAfterRent * bufferRatio;
+  const spendable = Math.max(0, remainingAfterRent - buffer);
+  return Math.round(spendable / totalDays);
 }
 
 export interface DailyBudgetResult {
@@ -131,8 +137,9 @@ export function computeDailySpendingSummary(
   totalDays: number,
   transactions: Transaction[],
   today: Date = new Date(),
-  fixedMonthlyCosts: number = 0, // Ignored
+  fixedRentAmount: number = 0,
   monthlySavingsContribution?: number,
+  bufferRatio: number = 0.10,
   onboardingRemainingCash?: number | null,
   onboardingCycleDay?: number,
   isFirstCyclePartial?: boolean
@@ -213,8 +220,9 @@ export function computeDailySpendingSummary(
   const dailyMax = calculateDailyBudget(
     incomeMonthly,
     totalDays,
-    0,
+    fixedRentAmount,
     monthlySavingsContribution,
+    bufferRatio,
     onboardingRemainingCash,
     onboardingCycleDay,
     isFirstCyclePartial

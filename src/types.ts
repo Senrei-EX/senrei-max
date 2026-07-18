@@ -44,10 +44,8 @@ export interface UserProfile {
   billingCycles?: Record<string, { statementDay: number; dueDay: number }>; // CC/PayLater statement/due config
   staircaseDisplayModeOverride?: "locked_visible" | "locked_collapsed"; // New display mode setting override
   // Fixed monthly expenses (Revisi 4.0)
-  fixedRentAmount?: number;      // Biaya kos / sewa
-  fixedElectricityAmount?: number; // Biaya listrik & air
-  fixedLaundryAmount?: number;   // Biaya laundry
-  fixedOthersAmount?: number;    // Pengeluaran wajib lainnya
+  fixedRentAmount?: number;      // Biaya kos / sewa (input eksplisit, HANYA kos)
+  bufferRatio?: number;          // Buffer untuk biaya semi-tetap (default 0.10)
   preferredPaymentMethods?: string[]; // Custom list of payment methods
   preferredFundingSources?: string[]; // Custom list of funding sources
   avatarUrl?: string;                 // Custom profile picture URL or base64 string

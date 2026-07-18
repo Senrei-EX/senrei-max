@@ -669,10 +669,9 @@ export default function App() {
   let spentKeinginan = 0;
   let savedTabungan = 0;
 
-  // Fixed costs (sewa/listrik/langganan) NO LONGER reduce daily budget per
-  // decision Y: they are reported passively (LivingCostEstimate) not forced
-  // into the daily pacing formula. Kept for passing to summary/report only.
-  const fixedExpenses = 0;
+  // Kos/sewa (fixedRentAmount) dipotong dari daily budget via calculateDailyBudget.
+  // Untuk badge "Terpotong biaya tetap" di PaceBar.
+  const fixedExpenses = profile?.fixedRentAmount || 0;
 
   const CC_PAYLATER_IDS = [
     "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
@@ -893,8 +892,9 @@ export default function App() {
                 totalDaysInMonth,
                 transactions || [],
                 today,
-                fixedExpenses,
+                profile.fixedRentAmount || 0,
                 profile.monthlySavingsContribution,
+                profile.bufferRatio ?? 0.10,
                 onboardingRemainingCash,
                 onboardingCycleDay,
                 isFirstCyclePartial

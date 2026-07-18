@@ -13,6 +13,7 @@ import { useTheme } from "../lib/ThemeContext";
 import {
   User, 
   Wallet, 
+  Home,
   MapPin, 
   Users, 
   Settings, 
@@ -201,6 +202,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   };
 
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
+  const [fixedRentAmount, setFixedRentAmount] = useState<number>(profile.fixedRentAmount || 0);
+  const [bufferRatio, setBufferRatio] = useState<number>(profile.bufferRatio ?? 0.10);
   const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
     profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
@@ -364,10 +367,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       isOnboarded: true,
       cycleStartDay,
       billingCycles,
-      fixedRentAmount: 0,
-      fixedElectricityAmount: 0,
-      fixedLaundryAmount: 0,
-      fixedOthersAmount: 0,
+      fixedRentAmount: fixedRentAmount || 0,
+      bufferRatio: bufferRatio ?? 0.10,
       preferredPaymentMethods,
       preferredFundingSources,
       customFundingSources,
@@ -875,12 +876,53 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
         {activeSection === "expenses" && (
           <div className="space-y-4 animate-fadeIn">
-            <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl text-center py-6 space-y-2">
-              <TrendingUp className="h-8 w-8 text-[var(--text-muted)] mx-auto" />
-              <h4 className="text-xs font-bold text-[var(--text-primary)]">Biaya Tetap Otomatis</h4>
-              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed max-w-[280px] mx-auto font-sans">
-                Senrei tidak lagi meminta input biaya tetap manual. Mesin AI secara otomatis mengelompokkan dan melacak pengeluaran rutin Anda (seperti kos, listrik, internet, Netflix, laundry) melalui pencatatan transaksi berkategori <strong>"Tetap"</strong>. Laporannya dapat Anda evaluasi secara real-time di tab <strong>Report</strong>!
+            <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl space-y-4">
+              <div className="flex items-center gap-2">
+                <Home className="h-5 w-5 text-[var(--accent)]" />
+                <h4 className="text-xs font-bold text-[var(--text-primary)]">Biaya Tetap (Kos / Sewa)</h4>
+              </div>
+              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed -mt-2">
+                Kos/sewa dipotong langsung dari budget harian. Listrik, laundry, dan langganan tidak perlu diisi — ditampung otomatis oleh buffer.
               </p>
+
+              {/* Kos / Sewa */}
+              <div className="space-y-1">
+                <span className="text-[10px] text-[var(--text-secondary)] font-semibold uppercase tracking-wider block">Biaya Kos / Sewa per Bulan</span>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-[var(--text-muted)] font-bold">Rp</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberWithDots(fixedRentAmount)}
+                    onChange={(e) => setFixedRentAmount(Math.max(0, parseNumberFromDots(e.target.value)))}
+                    onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
+                    placeholder="0"
+                    className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
+                  />
+                </div>
+              </div>
+
+              {/* Buffer Ratio */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <span>Buffer Biaya Semi-Tetap</span>
+                  <span className="font-mono text-[var(--accent)]">{Math.round((bufferRatio ?? 0.10) * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.3}
+                  step={0.01}
+                  value={bufferRatio ?? 0.10}
+                  onChange={(e) => setBufferRatio(Number(e.target.value))}
+                  className="w-full h-1.5 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--accent)]"
+                />
+                <div className="flex justify-between text-[9px] text-[var(--text-muted)]">
+                  <span>0%</span>
+                  <span>Default 10%</span>
+                  <span>30%</span>
+                </div>
+              </div>
             </div>
 
             {/* 5. Billing Cycle Start Day */}

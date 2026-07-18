@@ -44,6 +44,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   const [cycleStartDay, setCycleStartDay] = useState<number>(25);
   const [monthlySavingsContribution, setMonthlySavingsContribution] = useState<number>(500000);
+  const [fixedRentAmount, setFixedRentAmount] = useState<number>(0);
 
   const [customCityName, setCustomCityName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
@@ -255,10 +256,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       isOnboarded: true,
       cycleStartDay,
       monthlySavingsContribution,
-      fixedRentAmount: 0,
-      fixedElectricityAmount: 0,
-      fixedLaundryAmount: 0,
-      fixedOthersAmount: 0,
+      fixedRentAmount: fixedRentAmount || 0,
+      bufferRatio: 0.10,
       preferredPaymentMethods,
       preferredFundingSources,
       avatarUrl,
@@ -793,6 +792,23 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[10px] text-[var(--text-secondary)] font-semibold uppercase tracking-wider block">Biaya Kos / Sewa (Opsional)</span>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-[var(--text-muted)] font-bold">Rp</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberWithDots(fixedRentAmount)}
+                  onChange={(e) => setFixedRentAmount(Math.max(0, parseNumberFromDots(e.target.value)))}
+                  onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
+                  placeholder="0"
+                  className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
+                />
+              </div>
+              <p className="text-[10px] text-[var(--text-muted)]">Kos/sewa otomatis dipotong dari budget harian. Listrik/laundry tidak perlu diisi — ditampung buffer.</p>
             </div>
 
             {incomeMonthly > 0 && Math.round((monthlySavingsContribution / incomeMonthly) * 100) < 20 && (

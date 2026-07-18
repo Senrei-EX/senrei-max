@@ -386,6 +386,49 @@ export function ReportTab() {
             </div>
           </div>
 
+          {/* Reconciliation: Kos/Sewa vs fixedRentAmount */}
+          {(() => {
+            const fixedRent = profile?.fixedRentAmount || 0;
+            const KOS_RE = /\b(?:kos|sewa|kontrakan|kost|kostan)\b/i;
+            const cycleStartDay = profile?.cycleStartDay || 25;
+            const currentCycleKey = getCycleKey(Date.now(), cycleStartDay);
+            const kosTx = (transactions || []).filter(
+              (t) =>
+                t.category === "tetap" &&
+                (KOS_RE.test(t.description || "") ||
+                  KOS_RE.test(t.aiDetails?.merchant || "")) &&
+                getCycleKey(t.timestamp || Date.now(), cycleStartDay) === currentCycleKey
+            );
+            if (kosTx.length === 0 || fixedRent <= 0) return null;
+            const latestKos = kosTx.sort((a, b) => b.timestamp - a.timestamp)[0];
+            const diff = Math.abs(latestKos.amount - fixedRent) / Math.max(fixedRent, 1);
+            if (diff <= 0.05) return null;
+            return (
+              <div className="p-4 bg-[var(--warning-text)]/10 border border-amber-200 rounded-2xl flex items-center justify-between gap-3 text-xs animate-fadeIn shadow-sm">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4.5 w-4.5 text-[var(--warning-text)] shrink-0" />
+                  <span className="font-sans text-[11px] text-[var(--warning-text)]">
+                    Kos kali ini <strong className="font-mono">{formatIDR(latestKos.amount)}</strong>, beda dari estimasi{" "}
+                    <strong className="font-mono">{formatIDR(fixedRent)}</strong>. Update jadi acuan baru mulai siklus depan?
+                  </span>
+                </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      await db.userProfile.update("current", { fixedRentAmount: latestKos.amount });
+                      if (typeof window !== "undefined") window.location.reload();
+                    } catch (e) {
+                      console.error(e);
+                    }
+                  }}
+                  className="px-3.5 h-8 bg-[var(--warning-text)] hover:bg-amber-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 shrink-0 cursor-pointer"
+                >
+                  Update
+                </button>
+              </div>
+            );
+          })()}
+
           {/* AI Narrative Section */}
           <div className="p-5 bg-gradient-to-tr from-[var(--accent)] to-[var(--card)] text-white rounded-3xl border border-[var(--accent)]/30 shadow-md relative overflow-hidden space-y-4">
             <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
