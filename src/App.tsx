@@ -589,7 +589,7 @@ export default function App() {
     return (
       <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center text-[var(--text-primary)] font-sans p-6 shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
         {/* Glow */}
-        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-[var(--accent-light)]0/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-black/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
         <div className="w-full space-y-8 text-center max-w-[280px]">
           <div className="flex flex-col items-center gap-3">
@@ -790,8 +790,8 @@ export default function App() {
     <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col justify-between text-[var(--text-primary)] font-sans shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
       
       {/* BACKGROUND GLOW ACCENTS */}
-      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-[var(--accent-light)]0/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
-      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-[var(--warning-text)]/100/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-black/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-black/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
       {/* STICKY HEADER */}
       <header className="sticky top-0 z-40 bg-[var(--bg)]/85 backdrop-blur-md border-b border-[var(--border)] p-4 flex items-center justify-between">
