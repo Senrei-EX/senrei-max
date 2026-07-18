@@ -1,5 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { distance } from "fastest-levenshtein";
+import {
+  buildPaymentMethodPromptList,
+  buildFundingSourcePromptList,
+} from "../src/lib/paymentRegistry";
+import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES } from "../src/lib/categoryLabels";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false;
@@ -361,7 +366,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { text, customAiEndpoint, customAiKey, customAiModel, aiMode, isTestConnection } = req.body;
+  const { text, customAiEndpoint, customAiKey, customAiModel, aiMode, isTestConnection, personalInstances } = req.body;
 
   // Connection test — must check BEFORE text validation (test has no text)
   if (isTestConnection) {
@@ -424,16 +429,13 @@ Jika bayar tagihan CC/PayLater: isCcPayment=true, paidCardId=nama kartu
 Jika cicilan: isInstallment=true, tenor=jumlah bulan
 
 aiDetails > paymentMethodDetail (pilih salah satu):
-"Cash" | "QRIS" | "Bank Transfer" | "Debit Card" | "Credit Card" | "E-Wallet" | "PayLater" | "Voucher / Gift Card" | "Balance" | "Auto Debit" | "Paid by Someone Else" | "Unpaid / Debt"
+${buildPaymentMethodPromptList()}
 
-aiDetails > fundingSource (pilih salah satu dari daftar):
-Bank: "BCA" | "Mandiri" | "BNI" | "BRI" | "CIMB Niaga" | "Permata" | "Danamon" | "OCBC" | "Maybank" | "Jago" | "SeaBank" | "blu by BCA Digital" | "Bank Neo Commerce" | "Bank Syariah Indonesia"
-E-Wallet: "GoPay" | "OVO" | "DANA" | "ShopeePay" | "LinkAja" | "AstraPay" | "Sakuku"
-PayLater/Kartu Kredit: "SPayLater" | "GoPay Later" | "Kredivo" | "Akulaku" | "Indodana" | "Traveloka PayLater" | "OVO PayLater" | "BCA Visa" | "Mandiri Mastercard" | "BRI Tokopedia Card" | "CIMB JCB"
-Tunai: "Cash Wallet" | "Petty Cash"
+aiDetails > fundingSource (pilih salah satu dari daftar DI BAWAH — ini satu-satunya sumber resmi, termasuk kartu personal user):
+${buildFundingSourcePromptList(Array.isArray(personalInstances) ? personalInstances : [])}
 
-aiDetails > merchantChannel: "Offline Store" | "Online Store" | "Marketplace" | "Subscription" | null
-aiDetails > merchantCategory: "Makanan Pokok" | "Kopi & Cemilan" | "Tagihan Bulanan" | "Investasi" | "Pakaian & Fashion" | "Belanja Harian" | "Transportasi" | "Gaya Hidup" | "Umum"
+aiDetails > merchantChannel (pilih dari): ${MERCHANT_CHANNELS.map((c) => `"${c.id}"`).join(" | ")} | null
+aiDetails > merchantCategory (pilih dari): ${MERCHANT_CATEGORIES.map((c) => `"${c.id}"`).join(" | ")}
 
 Format description: proper case (Huruf Kapital di Awal). Jangan sertakan kata metode bayar (qris, transfer, cash) atau nama bank di description atau item. Pisahkan nama tempat/merk ke field merchant. activity: kata kerja singkat ("Beli", "Makan", "Jajan", "Bayar", "Nabung").
 

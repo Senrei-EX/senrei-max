@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin } from "./lib/db";
+import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly } from "./lib/db";
+import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, deleteTransaction } from "./lib/transactionService";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
@@ -10,7 +11,7 @@ import ActivityHeatmap from "./components/ActivityHeatmap";
 import AITransactionInput from "./components/AITransactionInput";
 import StageUnlockModal from "./components/StageUnlockModal";
 import Onboarding from "./components/Onboarding";
-import TransactionForm, { ALL_FUNDING_SOURCES } from "./components/TransactionForm";
+import TransactionForm from "./components/TransactionForm";
 import TransactionList from "./components/TransactionList";
 import QuickDepositModal from "./components/QuickDepositModal";
 import GoalsTab from "./components/GoalsTab";
@@ -59,13 +60,17 @@ import {
   FileText,
   Receipt,
   ArrowDownCircle,
+  Layers,
   Sun,
   Moon,
   Monitor
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ReportTab } from "./components/ReportTab";
-import { ToastProvider, ConfirmDialog, confirmAsync } from "./components/ui/Toast";
+import { ToastProvider, ConfirmDialog, confirmAsync, useToast } from "./components/ui/Toast";
+import MigrationAudit from "./components/MigrationAudit";
+import { formatIDR } from "./lib/formatters";
+import { getMerchantChannelMeta } from "./lib/categoryLabels";
 
 export default function App() {
   const [showAddManual, setShowAddManual] = useState(false);
@@ -155,6 +160,8 @@ export default function App() {
   const stages = useLiveQuery(() => db.stages.orderBy("order").toArray());
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const goals = useLiveQuery(() => db.goals.toArray()) || [];
+  const monthlyCommitment = useLiveQuery(() => getMonthlyInstallmentCommitment(), []) || 0;
+  const activePlans = useLiveQuery(() => getActiveInstallmentPlans(), []) || [];
 
   // Track whether IndexedDB has loaded at least once.
   // IMPORTANT: Only check `stages !== undefined` — useLiveQuery for an array query
@@ -382,104 +389,23 @@ export default function App() {
     aiDetails?: any;
     timestamp?: number;
   }) => {
-    const tenor = txData.tenor || 1;
-    const isInstallment = txData.isInstallment;
-    const finalTimestamp = txData.timestamp || Date.now();
-
+    // P3a: dispatch ke handler terpisah (expense / cicilan / debt payment)
     if (txData.id !== undefined) {
-      // Edit Mode
       const updatedTx = {
         ...txData,
         id: txData.id,
-        timestamp: finalTimestamp,
+        timestamp: txData.timestamp || Date.now(),
         source: txData.source || "manual",
       } as Transaction;
-      await db.transactions.put(updatedTx);
+      await updateTransaction(updatedTx);
+    } else if (txData.isCcPayment) {
+      await addDebtPayment(txData);
+    } else if (txData.isInstallment && (txData.tenor || 1) > 1) {
+      await addInstallmentPlan(txData);
     } else {
-      // Add Mode
-      if (isInstallment && tenor > 1) {
-        const monthlyAmount = Math.round(txData.amount / tenor);
-        const baseDate = new Date(finalTimestamp);
-        for (let i = 0; i < tenor; i++) {
-          const t = new Date(baseDate.getTime());
-          t.setMonth(baseDate.getMonth() + i);
-          const newTx: Transaction = {
-            ...txData,
-            amount: monthlyAmount,
-            description: `${txData.description} (Bulan ${i + 1}/${tenor})`,
-            timestamp: t.getTime(),
-            source: txData.source || "manual",
-            isInstallment: true,
-            tenor,
-            installmentIndex: i + 1,
-          };
-          await db.transactions.add(newTx);
-        }
-      } else {
-        const newTx: Transaction = {
-          ...txData,
-          timestamp: finalTimestamp,
-          source: txData.source || "manual",
-        } as Transaction;
-        await db.transactions.add(newTx);
-
-        // Auto-Register to Subscriptions Manager if category/sifatnya Subscription
-        const isSubscriptionType = txData.isFixedExpense || txData.aiDetails?.merchantChannel === "Subscription";
-        if (isSubscriptionType) {
-          const subName = (txData.aiDetails?.item || txData.description).trim();
-          
-          // Cek apakah subName sudah ada di tabel subscriptions
-          const existing = await db.subscriptions.where("name").equalsIgnoreCase(subName).first();
-          if (!existing) {
-            const txDate = new Date(finalTimestamp);
-            const billingDay = Math.max(1, Math.min(28, txDate.getDate()));
-            const currentYearMonth = `${txDate.getFullYear()}-${String(txDate.getMonth() + 1).padStart(2, "0")}`;
-            
-            // Tentukan funding source
-            let fundingSource = txData.aiDetails?.fundingSource || "BCA";
-            if (txData.paymentMethod === PaymentMethod.Cash && fundingSource === "BCA") {
-              fundingSource = "Cash Wallet";
-            } else if (txData.paymentMethod === PaymentMethod.BNPL && fundingSource === "BCA") {
-              fundingSource = "SPayLater";
-            }
-
-            await db.subscriptions.add({
-              name: subName,
-              amount: txData.amount,
-              category: txData.category,
-              paymentMethod: txData.paymentMethod,
-              fundingSource: fundingSource,
-              billingDay: billingDay,
-              isActive: true,
-              lastPostedMonth: currentYearMonth // tandai agar bulan berjalan ini tidak di-post ulang
-            });
-            console.log(`[Auto-Subscription Registered] Successfully registered: ${subName} on billing day: ${billingDay}`);
-          }
-        }
-      }
-    }
-    
-    // Save AI override learning
-    if (txData.source === "ai_parsed" && txData.rawInput && txData.rawInput.trim()) {
-      const existing = await db.aiOverrides.get(txData.rawInput.trim());
-      await db.aiOverrides.put({
-        inputText: txData.rawInput.trim(),
-        overrides: {
-          category: txData.category,
-          description: txData.description,
-          paymentMethod: txData.paymentMethod,
-          stageLink: txData.stageLink,
-          subCategory: txData.subCategory,
-          investmentType: txData.investmentType,
-          isFixedExpense: txData.isFixedExpense,
-          amount: txData.amount,
-        },
-        hitCount: (existing?.hitCount || 0) + 1,
-        updatedAt: Date.now(),
-      });
+      await addExpense(txData);
     }
 
-    await syncStagesProgress();
     setShowAddManual(false);
     setShowAddModal(false);
     setEditingTransaction(null);
@@ -519,15 +445,11 @@ export default function App() {
   };
 
   const handleDeleteTransaction = async (id: number) => {
-    await db.transactions.delete(id);
-    await syncStagesProgress();
+    await deleteTransaction(id);
   };
 
   const handleUpdateTransaction = async (updatedTx: Transaction) => {
-    if (updatedTx.id !== undefined) {
-      await db.transactions.put(updatedTx);
-      await syncStagesProgress();
-    }
+    await updateTransaction(updatedTx);
   };
 
   const handleToggleDisplayMode = async (mode: "locked_visible" | "locked_collapsed") => {
@@ -779,19 +701,12 @@ export default function App() {
     }
   };
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num).replace(/\s+/g, "");
-  };
 
   return (
     <ThemeProvider>
     <ToastProvider>
       <ConfirmDialog />
+      {typeof window !== "undefined" && window.location.hash === "#migration" && <MigrationAudit />}
     <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col justify-between text-[var(--text-primary)] font-sans shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
       
       {/* BACKGROUND GLOW ACCENTS */}
@@ -967,7 +882,7 @@ export default function App() {
 
                   {/* Warning badge if partial cycle skipped */}
                   {isFirstCyclePartialSkipped && (
-                    <div className="p-2 bg-[var(--warning-text)]/10 border border-amber-200 text-[var(--warning-text)] text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
+                    <div className="p-2 bg-[var(--warning-text)]/10 border border-[var(--border)] text-[var(--warning-text)] text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--warning-text)]" />
                       <span>Estimasi dari gaji penuh, mungkin lebih longgar dari sisa aktual kamu.</span>
                     </div>
@@ -1184,6 +1099,12 @@ export default function App() {
               />
             </div>
 
+            {/* WIDGET: Total Komitmen Cicilan Bulanan (P3c) + early payoff */}
+            <InstallmentCommitmentWidget
+              plans={activePlans}
+              monthlyCommitment={monthlyCommitment}
+            />
+
             {/* RECENT HISTORIC TRANSACTION LIST */}
             <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
               <TransactionList 
@@ -1303,7 +1224,7 @@ export default function App() {
                           badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold animate-pulse";
                           progressText = "Jatuh tempo HARI INI!";
                         } else if (card.diffDays <= 5) {
-                          badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 font-bold";
+                          badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)] font-bold";
                           progressText = `${card.diffDays} hari lagi`;
                         } else {
                           badgeClass = "text-[var(--text-secondary)] bg-[var(--card)] border-[var(--border)]";
@@ -1368,10 +1289,10 @@ export default function App() {
                                       const remaining = total - idx + 1;
                                       const progressPct = Math.round((idx / total) * 100);
                                       const badgeColor = remaining <= 1 ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20"
-                                        : remaining <= 4 ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100"
+                                        : remaining <= 4 ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)]"
                                         : "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
                                       return (
-                                        <div key={tx.id} className="p-2.5 bg-[var(--warning-text)]/10/50 border border-amber-100 rounded-xl space-y-1.5">
+                                        <div key={tx.id} className="p-2.5 bg-[var(--warning-text)]/10/50 border border-[var(--border)] rounded-xl space-y-1.5">
                                           <div className="flex items-start justify-between gap-2">
                                             <span className="text-[10px] font-semibold text-[var(--text-primary)] leading-snug">{tx.description}</span>
                                             <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
@@ -1403,7 +1324,7 @@ export default function App() {
                                           <div className="flex items-center gap-1 mt-0.5">
                                             {tx.aiDetails?.merchantChannel && (
                                               <span className="text-[8px] text-fuchsia-600 font-medium">
-                                                {tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐" : "🏪"}
+                                                {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji}
                                               </span>
                                             )}
                                             <span className="text-[8px] text-[var(--text-muted)] font-mono">
@@ -1579,7 +1500,7 @@ export default function App() {
               <>
                 {/* CASE A: SUCCESS CELEBRATION */}
                 <div className="mx-auto w-16 h-16 rounded-full bg-[var(--accent-light)] border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] animate-bounce">
-                  <Sparkles className="h-8 w-8 fill-emerald-800 text-[var(--accent)]" />
+                  <Sparkles className="h-8 w-8 fill-[var(--accent)] text-[var(--accent)]" />
                 </div>
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-extrabold tracking-widest text-[var(--accent)] font-mono">🏆 SELEBRASI TABUNGAN</span>
@@ -1604,7 +1525,7 @@ export default function App() {
                     </button>
                     <button
                       onClick={() => handleCloseEval(0.2)}
-                      className="h-10 rounded-2xl bg-[#065f46] hover:bg-[#065f46]/90 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+                      className="h-10 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
                     >
                       Rasio Emas (20%)
                     </button>
@@ -1631,7 +1552,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-[var(--warning-text)]/10/50 border border-amber-100 rounded-2xl text-[11px] text-[var(--warning-text)] text-left leading-relaxed">
+                <div className="p-3.5 bg-[var(--warning-text)]/10/50 border border-[var(--border)] rounded-2xl text-[11px] text-[var(--warning-text)] text-left leading-relaxed">
                   <span className="font-bold block text-[var(--warning-text)] mb-0.5">Penyesuaian Tangga Cerdas 🏦</span>
                   <span>Kekurangan tabungan ini **tidak akan dipotong paksa** dari budget belanja bulan ini. Sebagai gantinya, estimasi target tanggamu disesuaikan secara otomatis agar batas harian hidup Anda tetap longgar & realistis.</span>
                 </div>
@@ -1661,6 +1582,7 @@ export default function App() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => { setShowAddModal(false); setEditingTransaction(null); setSelectedTimestampForAdd(null); }}
         >
           <motion.div
             key="fab-card"
@@ -1669,6 +1591,7 @@ export default function App() {
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
             className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative"
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Header / Tabs */}
             <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
@@ -2061,4 +1984,73 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
   );
 
   return createPortal(menu, document.body);
+}
+
+/* ─── P3b: Widget komitmen cicilan + tombol lunasi dipercepat ─── */
+function InstallmentCommitmentWidget({
+  plans,
+  monthlyCommitment,
+}: {
+  plans: any[];
+  monthlyCommitment: number;
+}) {
+  const { showToast } = useToast();
+
+  const handleSettleEarly = async (plan: any) => {
+    const remaining = (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * (plan.paidCycles || 0);
+    const ok = await confirmAsync(
+      `Lunasi cicilan "${plan.description}" lebih awal? Sisa ${formatIDR(Math.max(0, remaining))} akan ditandai lunas.`
+    );
+    if (!ok) return;
+    try {
+      await settleInstallmentEarly(plan.id as number);
+      showToast("Cicilan dilunasi lebih awal.", "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Gagal melunasi cicilan.", "error");
+    }
+  };
+
+  return (
+    <div className="animate-fadeIn space-y-2" style={{ animationDelay: "210ms" }}>
+      <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-[var(--warning-text)]" />
+          <div>
+            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block leading-none">Total Komitmen Cicilan Bulanan</span>
+            <span className="text-[9px] text-[var(--text-muted)]">dari {Array.isArray(plans) ? plans.length : 0} cicilan aktif</span>
+          </div>
+        </div>
+        <span className="text-base font-mono font-black text-[var(--warning-text)] leading-none">
+          {formatIDR(monthlyCommitment)}<span className="text-[10px] font-normal text-[var(--text-muted)]">/bln</span>
+        </span>
+      </div>
+
+      {Array.isArray(plans) && plans.length > 0 && (
+        <div className="p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-2">
+          {plans.map((plan) => {
+            const paid = plan.paidCycles || 0;
+            const remaining = Math.max(0, (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * paid);
+            return (
+              <div key={plan.id} className="flex items-center justify-between gap-2 border-b border-[var(--border)] last:border-0 pb-2 last:pb-0">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">{plan.description}</p>
+                  <p className="text-[8.5px] text-[var(--text-muted)]">
+                    {formatIDR(plan.monthlyAmount)}/bln · {paid}/{plan.tenor} lunas · sisa {formatIDR(remaining)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSettleEarly(plan)}
+                  className="shrink-0 h-7 px-2.5 rounded-lg bg-[var(--accent-light)] text-[var(--accent)] text-[9px] font-bold hover:bg-[var(--accent)] hover:text-white transition-all cursor-pointer"
+                >
+                  Lunasi
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }

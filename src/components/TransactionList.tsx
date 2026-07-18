@@ -3,6 +3,12 @@ import { Transaction, TransactionCategory, PaymentMethod } from "../types";
 import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { confirmAsync } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
+import { Overlay } from "./ui/Overlay";
+import { formatIDR } from "../lib/formatters";
+import { MERCHANT_CHANNELS, getMerchantChannelMeta } from "../lib/categoryLabels";
+import { ALL_PAYMENT_METHODS, getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db, getPersonalFundingInstances } from "../lib/db";
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -21,6 +27,10 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const [editAmount, setEditAmount] = useState(0);
   const [editCategory, setEditCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
   const [editPaymentMethod, setEditPaymentMethod] = useState<PaymentMethod>(PaymentMethod.QRIS);
+  const [editPaymentMethodDetail, setEditPaymentMethodDetail] = useState<string>("QRIS");
+  const [editFundingSource, setEditFundingSource] = useState<string>("BCA");
+  const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
+  const allFundingSources: FundingSourceInstance[] = getFundingSources(personalInstances, false);
   const [editStageLink, setEditStageLink] = useState<string>("dana_darurat");
   const [editSubCategory, setEditSubCategory] = useState<"cash" | "investasi">("cash");
   const [editInvestmentType, setEditInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas" | undefined>(undefined);
@@ -67,14 +77,6 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     return parts.join(" \u2022 ");
   };
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
@@ -102,6 +104,8 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     setEditAmount(tx.amount);
     setEditCategory(tx.category);
     setEditPaymentMethod(tx.paymentMethod);
+    setEditPaymentMethodDetail(tx.aiDetails?.paymentMethodDetail || "QRIS");
+    setEditFundingSource(tx.aiDetails?.fundingSource || "BCA");
     setEditStageLink(tx.stageLink || "dana_darurat");
     setEditSubCategory(tx.subCategory || "cash");
     setEditInvestmentType(tx.investmentType);
@@ -136,14 +140,39 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       return;
     }
 
+    // Map paymentMethodDetail (registry) → enum PaymentMethod (Transaction.paymentMethod)
+    const detailToEnum: Record<string, PaymentMethod> = {
+      "Cash": PaymentMethod.Cash,
+      "QRIS": PaymentMethod.QRIS,
+      "Bank Transfer": PaymentMethod.Transfer,
+      "Debit Card": PaymentMethod.Transfer,
+      "Credit Card": PaymentMethod.Transfer,
+      "E-Wallet": PaymentMethod.EWallet,
+      "PayLater": PaymentMethod.BNPL,
+      "Voucher / Gift Card": PaymentMethod.EWallet,
+      "Balance": PaymentMethod.EWallet,
+      "Auto Debit": PaymentMethod.Transfer,
+      "Paid by Someone Else": PaymentMethod.Cash,
+      "Unpaid / Debt": PaymentMethod.Pinjol,
+    };
+    const resolvedEnum = detailToEnum[editPaymentMethodDetail] || editPaymentMethod;
+
     const updatedTx: Transaction = {
       ...editingTx,
       description: editDescription.trim(),
       amount: editAmount,
       category: editCategory,
-      paymentMethod: editPaymentMethod,
+      paymentMethod: resolvedEnum,
       timestamp: editDate ? new Date(editDate).getTime() : Date.now(),
     };
+
+    if (updatedTx.aiDetails || editFundingSource || editPaymentMethodDetail) {
+      updatedTx.aiDetails = {
+        ...(updatedTx.aiDetails || {}),
+        paymentMethodDetail: editPaymentMethodDetail,
+        fundingSource: editFundingSource,
+      };
+    }
 
     if (editCategory === TransactionCategory.Tabungan) {
       updatedTx.stageLink = editStageLink;
@@ -335,7 +364,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                             <div>
                               <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Channel</span>
                               <span className="text-[var(--text-primary)] font-semibold">
-                                {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
+                                {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji} {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).label}
                               </span>
                             </div>
                             )}
@@ -398,8 +427,8 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
       {/* EDIT MODAL DIALOG */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--accent)]/40 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
+        <Overlay onClick={() => setEditingTx(null)}>
+          <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
               <h3 className="text-xs font-mono font-bold text-[var(--accent)] uppercase tracking-widest flex items-center gap-1.5">
                 <Pencil className="h-4 w-4 text-emerald-855" /> Edit Catatan Transaksi
@@ -510,20 +539,31 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 </div>
               )}
 
-              {/* Payment Method */}
+              {/* Payment Method — dari registry (SSOT P1) */}
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Cara Bayar</label>
                 <CustomSelect
-                  value={editPaymentMethod}
-                  onChange={(v) => setEditPaymentMethod(v as PaymentMethod)}
+                  value={editPaymentMethodDetail}
+                  onChange={(v) => setEditPaymentMethodDetail(v)}
                   buttonClassName="text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  <option value={PaymentMethod.Cash}>Cash / Tunai</option>
-                  <option value={PaymentMethod.Transfer}>Transfer Bank</option>
-                  <option value={PaymentMethod.EWallet}>E-Wallet (GoPay/OVO/DANA/dst)</option>
-                  <option value={PaymentMethod.QRIS}>QRIS</option>
-                  <option value={PaymentMethod.BNPL}>PayLater / Cicilan</option>
-                  <option value={PaymentMethod.Pinjol}>Pinjol / Utang</option>
+                  {ALL_PAYMENT_METHODS.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </CustomSelect>
+              </div>
+
+              {/* Sumber Dana — dari registry (P2 / BUG-04 fix) */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Sumber Dana</label>
+                <CustomSelect
+                  value={editFundingSource}
+                  onChange={(v) => setEditFundingSource(v)}
+                  buttonClassName="text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+                >
+                  {allFundingSources.map((s) => (
+                    <option key={s.id} value={s.id}>{s.label}</option>
+                  ))}
                 </CustomSelect>
               </div>
 
@@ -535,9 +575,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     onClick={() => setShowAiEditAccordion(!showAiEditAccordion)}
                     className="w-full p-2.5 bg-[var(--tab-bar)] flex items-center justify-between text-left hover:bg-slate-150 transition-colors"
                   >
-                    <span className="text-[9px] uppercase font-bold text-[var(--text-primary)] tracking-wider flex items-center gap-1">
+                    <span className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      Detail Struktur Kalimat AI
+                      Debug Struktur AI (klik untuk buka)
                     </span>
                     {showAiEditAccordion ? (
                       <ChevronUp className="h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -592,10 +632,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                             onChange={(v) => setEditAiMerchantChannel(v)}
                             buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)]"
                           >
-                            <option value="Offline Store">🏪 Offline Store</option>
-                            <option value="Online Store">🌐 Online Store</option>
-                            <option value="Marketplace">🛍️ Marketplace</option>
-                            <option value="Subscription">🧾 Berlangganan</option>
+                            {MERCHANT_CHANNELS.map((c) => (
+                              <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
+                            ))}
                           </CustomSelect>
                         </div>
 
@@ -656,7 +695,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );

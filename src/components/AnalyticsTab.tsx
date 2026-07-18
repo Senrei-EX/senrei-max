@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
 import { getCycleInfo } from "../lib/dailyBudget";
+import { formatIDR } from "../lib/formatters";
+import { resolveMerchantCategory } from "../lib/categoryLabels";
 import { 
   TrendingUp, 
   Wallet, 
@@ -63,12 +65,6 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   const [limitAman, setLimitAman] = useState<number>(70);
   const [limitPerhatian, setLimitPerhatian] = useState<number>(90);
 
-  const formatIDR = (num: number) => {
-    return "Rp" + new Intl.NumberFormat("id-ID", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num).replace(/\s+/g, "");
-  };
 
   const [selectedMonth, setSelectedMonth] = useState<Date>(() => {
     const d = new Date();
@@ -377,18 +373,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     currentMonthTransactions.forEach(tx => {
       let subCat = tx.aiDetails?.merchantCategory || "Lainnya";
       
-      // Clean/standardize subcategories
-      if (/kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack/i.test(subCat)) subCat = "Kopi & Cemilan";
-      else if (/makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso/i.test(subCat)) subCat = "Makanan Pokok";
-      else if (/transport|ojek|grab|gojek|bensin|uber/i.test(subCat)) subCat = "Transportasi";
-      else if (/tagihan|listrik|air|wifi|utilitas|kos|sewa|kontrakan/i.test(subCat)) subCat = "Tagihan & Utilitas";
-      else if (/fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro/i.test(subCat)) subCat = "Pakaian & Fashion";
-      else if (/belanja|jajan|shop|supermarket|mart|alfa|indo/i.test(subCat)) subCat = "Belanja Harian";
-      else if (/hiburan|cinema|bioskop|game|nonton/i.test(subCat)) subCat = "Gaya Hidup & Hiburan";
-      else if (/sehat|obat|dokter|klinik|apotek/i.test(subCat)) subCat = "Kesehatan";
-      else if (/didik|buku|kursus|kuliah|sekolah/i.test(subCat)) subCat = "Pendidikan";
-      else if (/langganan|spotify|netflix|youtube/i.test(subCat)) subCat = "Langganan";
-      else if (/cicil|paylater|kredit/i.test(subCat)) subCat = "Cicilan";
+      // Clean/standardize subcategories (SSOT: MERCHANT_CATEGORY_KEYWORDS)
+      subCat = resolveMerchantCategory(subCat);
 
       if (tx.category === TransactionCategory.Kebutuhan) {
         pokokSums[subCat] = (pokokSums[subCat] || 0) + tx.amount;

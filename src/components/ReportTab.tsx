@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
+import { formatIDR } from "../lib/formatters";
 
 export function ReportTab() {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
@@ -18,15 +19,6 @@ export function ReportTab() {
   const [isInsightLoading, setIsInsightLoading] = useState(false);
   const [insightError, setInsightError] = useState("");
 
-  // Format currency in IDR
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   // Helper to determine cycle key (e.g. "Mei 2026")
   const getCycleKey = (timestamp: number, cycleStartDay: number = 25) => {

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, createContext, useContext } from "react";
 import { AlertTriangle, CheckCircle, AlertCircle, X } from "lucide-react";
+import { Overlay } from "./Overlay";
 
 /* ─── Toast System ─── */
 
@@ -49,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 items-center pointer-events-none">
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -115,7 +116,7 @@ export function ConfirmDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--accent)]/60 backdrop-blur-sm animate-fadeIn">
+    <Overlay className="z-[90]">
       <div className="w-full max-w-xs bg-[var(--card)] rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
         <div className="flex justify-center">
           <div className="p-3 rounded-full bg-[var(--danger-bg)]">
@@ -139,8 +140,8 @@ export function ConfirmDialog() {
           >
             Ya, Hapus
           </button>
-        </div>
-      </div>
-    </div>
+            </div>
+          </div>
+    </Overlay>
   );
 }

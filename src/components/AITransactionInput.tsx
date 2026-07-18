@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store, ChevronDown, ChevronUp } from "lucide-react";
 import { TransactionCategory, PaymentMethod } from "../types";
-import { db } from "../lib/db";
+import { db, getPersonalFundingInstances } from "../lib/db";
 import { fallbackLocalParser } from "../lib/localParser";
 
 interface AITransactionInputProps {
@@ -45,6 +45,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const [notification, setNotification] = useState<string | null>(null);
 
   const profile = useLiveQuery(() => db.userProfile.get("current"));
+  const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
 
   const handleParse = async () => {
     const trimmed = inputText.trim();
@@ -209,7 +210,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       if (profile?.aiMode === "gemini" && profile.customAiEndpoint) {
         // Try Gemini first, fallback to custom AI
-        const geminiPayload: Record<string, any> = { text: trimmed, aiMode: "gemini" };
+        const geminiPayload: Record<string, any> = { text: trimmed, aiMode: "gemini", personalInstances };
         if (profile.geminiApiKey) geminiPayload.customAiKey = profile.geminiApiKey;
 
         try {
@@ -222,7 +223,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           setTimeout(() => setNotification(null), 4000);
           // Fallback to custom AI
           try {
-            const customPayload: Record<string, any> = { text: trimmed, aiMode: "custom" };
+            const customPayload: Record<string, any> = { text: trimmed, aiMode: "custom", personalInstances };
             if (profile.customAiEndpoint) customPayload.customAiEndpoint = profile.customAiEndpoint;
             if (profile.customAiKey) customPayload.customAiKey = profile.customAiKey;
             if (profile.customAiModel) customPayload.customAiModel = profile.customAiModel;
@@ -244,7 +245,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         }
       } else {
         // Single AI mode (gemini or custom)
-        const payload: Record<string, any> = { text: trimmed, aiMode: profile?.aiMode || "custom" };
+        const payload: Record<string, any> = { text: trimmed, aiMode: profile?.aiMode || "custom", personalInstances };
         if (profile?.aiMode === "gemini") {
           if (profile?.geminiApiKey) payload.customAiKey = profile.geminiApiKey;
         } else {
@@ -315,7 +316,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       {/* Notification banner */}
       {notification && (
-        <div className="px-3 py-2 rounded-xl bg-[var(--warning-text)]/10 border border-amber-200 text-[11px] text-[var(--warning-text)] font-medium flex items-center gap-2">
+        <div className="px-3 py-2 rounded-xl bg-[var(--warning-text)]/10 border border-[var(--border)] text-[11px] text-[var(--warning-text)] font-medium flex items-center gap-2">
           <Info className="h-3.5 w-3.5 shrink-0" />
           {notification}
         </div>
@@ -359,7 +360,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           <button
             key={example}
             onClick={() => setInputText(example)}
-            className="text-[10px] px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--text-secondary)] hover:border-emerald-300 hover:text-[var(--accent)] hover:bg-[var(--accent-light)] transition-all active:scale-95 cursor-pointer"
+            className="text-[10px] px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-light)] transition-all active:scale-95 cursor-pointer"
           >
             {example}
           </button>

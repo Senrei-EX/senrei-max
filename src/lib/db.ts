@@ -1,5 +1,11 @@
 import Dexie, { Table } from "dexie";
-import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod, AiOverride } from "../types";
+import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod, AiOverride, InstallmentPlan } from "../types";
+import { FundingSourceInstance } from "./paymentRegistry";
+
+export interface PaymentMethodInstanceRow extends FundingSourceInstance {
+  id: string; // instance id (sama dg label unik, e.g. "BCA Visa", "Kartu BCA saya")
+  createdAt?: number;
+}
 
 class SenreiDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
@@ -9,6 +15,8 @@ class SenreiDatabase extends Dexie {
   livingCostEstimateCache!: Table<LivingCostEstimateCache, string>;
   subscriptions!: Table<Subscription, number>;
   aiOverrides!: Table<AiOverride, string>;
+  paymentMethods!: Table<PaymentMethodInstanceRow, string>;
+  installmentPlans!: Table<InstallmentPlan, number>;
 
   constructor() {
     super("SenreiFinanceDB");
@@ -21,7 +29,95 @@ class SenreiDatabase extends Dexie {
       subscriptions: "++id, name, isActive, lastPostedMonth",
       aiOverrides: "inputText"
     });
+    // v8: registry instance payment method personal (is_active)
+    this.version(8).stores({
+      transactions: "++id, category, stageLink, goalLink, timestamp",
+      stages: "id, order, status",
+      userProfile: "id",
+      goals: "++id, status",
+      livingCostEstimateCache: "id",
+      subscriptions: "++id, name, isActive, lastPostedMonth",
+      aiOverrides: "inputText",
+      paymentMethods: "id, category, isActive"
+    });
+    // v9: installment_plan entity (P3b)
+    this.version(9).stores({
+      transactions: "++id, category, stageLink, goalLink, timestamp",
+      stages: "id, order, status",
+      userProfile: "id",
+      goals: "++id, status",
+      livingCostEstimateCache: "id",
+      subscriptions: "++id, name, isActive, lastPostedMonth",
+      aiOverrides: "inputText",
+      paymentMethods: "id, category, isActive",
+      installmentPlans: "++id, cardId, status, startDate"
+    });
   }
+}
+
+/** Ambil instance personal (row DB) untuk digabung ke registry. */
+export async function getPersonalFundingInstances(): Promise<FundingSourceInstance[]> {
+  const rows = await db.paymentMethods.toArray();
+  return rows.map((r) => ({
+    id: r.id,
+    label: r.label,
+    category: r.category,
+    isActive: r.isActive,
+    isPersonal: true,
+  }));
+}
+
+/** Simpan / update 1 instance personal. */
+export async function upsertFundingInstance(inst: FundingSourceInstance): Promise<void> {
+  await db.paymentMethods.put({
+    ...inst,
+    isPersonal: true,
+    createdAt: Date.now(),
+  });
+}
+
+/** Hapus instance personal. */
+export async function deleteFundingInstance(id: string): Promise<void> {
+  await db.paymentMethods.delete(id);
+}
+
+// ─────────────────────────────────────────────────────────────
+// INSTALLMENT PLAN (P3b)
+// ─────────────────────────────────────────────────────────────
+
+/** Plan cicilan aktif (belum completed/settled). */
+export async function getActiveInstallmentPlans(): Promise<InstallmentPlan[]> {
+  return db.installmentPlans.where("status").anyOf("active").toArray();
+}
+
+/** Total komitmen cicilan bulanan dari semua plan aktif (untuk widget P3c). */
+export async function getMonthlyInstallmentCommitment(): Promise<number> {
+  const plans = await getActiveInstallmentPlans();
+  return plans.reduce((sum, p) => sum + (p.monthlyAmount || 0), 0);
+}
+
+/** Buat plan baru saat cicilan dibuat. */
+export async function createInstallmentPlan(plan: Omit<InstallmentPlan, "id">): Promise<number> {
+  return db.installmentPlans.add(plan as InstallmentPlan);
+}
+
+/** Tandai 1 siklus lunas (naik paidCycles; kalau penuh → completed). */
+export async function markInstallmentCyclePaid(planId: number): Promise<void> {
+  const plan = await db.installmentPlans.get(planId);
+  if (!plan) return;
+  const paidCycles = Math.min(plan.tenor, (plan.paidCycles || 0) + 1);
+  const status = paidCycles >= plan.tenor ? "completed" : plan.status;
+  await db.installmentPlans.update(planId, { paidCycles, status });
+}
+
+/** Pelunasan dipercepat: sisa siklus otomatis paid, status settled_early. */
+export async function settleInstallmentEarly(planId: number): Promise<void> {
+  const plan = await db.installmentPlans.get(planId);
+  if (!plan) return;
+  await db.installmentPlans.update(planId, {
+    paidCycles: plan.tenor,
+    status: "settled_early",
+  });
 }
 
 function dbExec<T>(fn: () => Promise<T>): Promise<T | null> {

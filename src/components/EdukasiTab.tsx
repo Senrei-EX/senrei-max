@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { formatIDR } from "../lib/formatters";
 import { 
   BookOpen, 
   TrendingUp, 
@@ -31,14 +32,6 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
   // Interactive Triangle Vertex State
   const [selectedVertex, setSelectedVertex] = useState<"active" | "portfolio" | "productive">("active");
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   // Pelajaran Finansial Lessons List
   const lessons = [

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { PiggyBank, X } from "lucide-react";
 import { PaymentMethod, TransactionCategory } from "../types";
-import { ALL_FUNDING_SOURCES } from "./TransactionForm";
-import { db } from "../lib/db";
+import { getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
+import { db, getPersonalFundingInstances } from "../lib/db";
 import CustomSelect from "./ui/CustomSelect";
+import { Overlay } from "./ui/Overlay";
 
 interface QuickDepositModalProps {
   stageId: string;
@@ -67,8 +68,8 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[var(--accent)]/60 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-5 space-y-4 shadow-xl relative animate-scaleIn text-left">
+    <Overlay onClick={onClose}>
+      <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-5 space-y-4 shadow-xl relative animate-scaleIn text-left" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2">
           <span className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1">
             <PiggyBank className="h-4 w-4" /> Setor Tabungan Cepat
@@ -110,10 +111,10 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
             onChange={(v) => setSource(v)}
           >
             {["Tunai / Kas Kecil", "Bank Account", "E-Wallet"].map((catName) => {
-              const combinedSources = [
-                ...ALL_FUNDING_SOURCES,
-                ...(profile?.customFundingSources || []),
-              ];
+              const personal = (profile?.customFundingSources || []).map((c: any) => ({
+                id: c.id, label: c.label, category: c.category, isActive: true,
+              } as FundingSourceInstance));
+              const combinedSources = getFundingSources(personal, true);
               const sourcesInCat = combinedSources.filter((s) => s.category === catName);
               if (sourcesInCat.length === 0) return null;
               return (
@@ -137,6 +138,6 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

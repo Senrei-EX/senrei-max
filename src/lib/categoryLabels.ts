@@ -95,6 +95,66 @@ export function getJajanMicrocopy(
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+// MERCHANT CHANNEL & CATEGORY — SSOT (P1 prinsip global)
+// ─────────────────────────────────────────────────────────────
+
+export interface MerchantOption {
+  id: string;
+  label: string;
+  emoji: string;
+}
+
+/** Channel tempat transaksi terjadi. */
+export const MERCHANT_CHANNELS: MerchantOption[] = [
+  { id: "Offline Store", label: "Offline Store", emoji: "🏪" },
+  { id: "Online Store", label: "Online Store / App", emoji: "🌐" },
+  { id: "Marketplace", label: "Marketplace", emoji: "🛍️" },
+  { id: "Subscription", label: "Subscription", emoji: "🔁" },
+];
+
+/** Kategori merchant (jenis barang/jasa). */
+export const MERCHANT_CATEGORIES: MerchantOption[] = [
+  { id: "Makanan Pokok", label: "Makanan Pokok", emoji: "🍚" },
+  { id: "Kopi & Cemilan", label: "Kopi & Cemilan", emoji: "☕" },
+  { id: "Tagihan Bulanan", label: "Tagihan Bulanan", emoji: "🧾" },
+  { id: "Investasi", label: "Investasi / Tabungan", emoji: "📈" },
+  { id: "Pakaian & Fashion", label: "Pakaian & Fashion", emoji: "👗" },
+  { id: "Belanja Harian", label: "Belanja Harian", emoji: "🛒" },
+  { id: "Transportasi", label: "Transportasi / Ojek", emoji: "🚌" },
+  { id: "Gaya Hidup", label: "Gaya Hidup / Hiburan", emoji: "✨" },
+  { id: "Kesehatan", label: "Kesehatan", emoji: "💊" },
+  { id: "Pendidikan", label: "Pendidikan", emoji: "📚" },
+  { id: "Layanan Digital", label: "Layanan Digital", emoji: "💡" },
+  { id: "Umum", label: "Umum", emoji: "📦" },
+];
+
+/** Mapping regex → merchant category id (dipakai parser/aggregasi/analytics). SSOT tunggal. */
+export const MERCHANT_CATEGORY_KEYWORDS: Record<string, RegExp> = {
+  "Makanan Pokok": /makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso/i,
+  "Kopi & Cemilan": /kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack/i,
+  "Transportasi": /transport|ojek|grab|gojek|bensin|uber/i,
+  "Tagihan Bulanan": /tagihan|listrik|air|wifi|utilitas|kos|sewa|kontrakan/i,
+  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro/i,
+  "Belanja Harian": /belanja|jajan|shop|supermarket|mart|alfa|indo/i,
+  "Gaya Hidup": /hiburan|cinema|bioskop|game|nonton/i,
+  "Kesehatan": /sehat|obat|dokter|klinik|apotek/i,
+  "Pendidikan": /didik|buku|kursus|kuliah|sekolah/i,
+  "Layanan Digital": /langganan|spotify|netflix|youtube/i,
+  "Cicilan": /cicil|paylater|kredit/i,
+};
+
+export function getMerchantChannelMeta(id?: string | null): MerchantOption {
+  return MERCHANT_CHANNELS.find((c) => c.id === id) || { id: id || "Offline Store", label: id || "Offline Store", emoji: "🏪" };
+}
+
+export function resolveMerchantCategory(text: string): string {
+  for (const [cat, re] of Object.entries(MERCHANT_CATEGORY_KEYWORDS)) {
+    if (re.test(text)) return cat;
+  }
+  return "Umum";
+}
+
 export const DailyBudget = {
   calculateDailyMax: (incomeMonthly: number, fixedRentAmount?: number, fixedElectricityAmount?: number, fixedLaundryAmount?: number, fixedOthersAmount?: number, totalDaysInMonth: number = 30): number => {
     const allocatedKebutuhan = Math.round(incomeMonthly * 0.5);

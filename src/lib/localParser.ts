@@ -1,5 +1,6 @@
 import { TransactionCategory, PaymentMethod } from "../types";
 import { distance } from "fastest-levenshtein";
+import { matchPaymentMethodDetailFromText, matchFundingSourceFromText } from "./paymentRegistry";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false; // too short, skip fuzzy
@@ -155,34 +156,25 @@ export function fallbackLocalParser(text: string) {
     category = "keinginan";
   }
 
-  // 3. Parsing Metode Pembayaran
+  // 3. Parsing Metode Pembayaran (resolver dari paymentRegistry — SSOT P1)
   let paymentMethod = "QRIS";
-  let paymentMethodDetail = "QRIS";
-  
+  let paymentMethodDetail = matchPaymentMethodDetailFromText(text);
   if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) {
     paymentMethod = "transfer"; // High level mapped to transfer
-    paymentMethodDetail = "Credit Card";
   } else if (/\b(?:debit|kartu debit)\b/.test(lowercase)) {
     paymentMethod = "transfer"; // High level mapped to transfer
-    paymentMethodDetail = "Debit Card";
   } else if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
     paymentMethod = "BNPL";
-    paymentMethodDetail = "PayLater";
   } else if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
     paymentMethod = "e-wallet";
-    paymentMethodDetail = "E-Wallet";
   } else if (/\bqris\b/.test(lowercase)) {
     paymentMethod = "QRIS";
-    paymentMethodDetail = "QRIS";
   } else if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
     paymentMethod = "cash";
-    paymentMethodDetail = "Cash";
   } else if (/\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
     paymentMethod = "pinjol";
-    paymentMethodDetail = "Unpaid / Debt";
-  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri|cimb|jago|seabank)\b/.test(lowercase)) {
+  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) {
     paymentMethod = "transfer";
-    paymentMethodDetail = "Bank Transfer";
   }
 
   // 3.5. Parsing CC Payment & Installment
@@ -338,55 +330,8 @@ export function fallbackLocalParser(text: string) {
     description += ` di ${location}`;
   }
 
-  // 6. Penentuan Sumber Dana (Funding Source)
-  let fundingSource = "Cash Wallet";
-  
-  // Specific CC & PayLater mappings first
-  if (/\b(?:spaylater|shopeepaylater|shopee paylater)\b/.test(lowercase)) {
-    fundingSource = "SPayLater";
-  } else if (/\b(?:gopaylater|gopay\s+later)\b/.test(lowercase)) {
-    fundingSource = "GoPay Later";
-  } else if (/\bkredivo\b/.test(lowercase)) {
-    fundingSource = "Kredivo";
-  } else if (/\bakulaku\b/.test(lowercase)) {
-    fundingSource = "Akulaku";
-  } else if (/\bindodana\b/.test(lowercase)) {
-    fundingSource = "Indodana";
-  } else if (/\btraveloka\b/.test(lowercase)) {
-    fundingSource = "Traveloka PayLater";
-  } else if (/\bovo\s+paylater\b/.test(lowercase)) {
-    fundingSource = "OVO PayLater";
-  } else if (/\b(?:bca\s+visa|bca\s+cc|bca\s+kredit)\b/.test(lowercase)) {
-    fundingSource = "BCA Visa";
-  } else if (/\b(?:mandiri\s+mastercard|mandiri\s+cc|mandiri\s+kredit)\b/.test(lowercase)) {
-    fundingSource = "Mandiri Mastercard";
-  } else if (/\b(?:bri\s+tokopedia|bri\s+cc|bri\s+kredit)\b/.test(lowercase)) {
-    fundingSource = "BRI Tokopedia Card";
-  } else if (/\b(?:cimb\s+jcb|cimb\s+cc|cimb\s+kredit)\b/.test(lowercase)) {
-    fundingSource = "CIMB JCB";
-  }
-  // Generic bank or wallet matches
-  else if (/\bbca\b/.test(lowercase)) {
-    fundingSource = "BCA";
-  } else if (/\bmandiri\b/.test(lowercase)) {
-    fundingSource = "Mandiri";
-  } else if (/\bbni\b/.test(lowercase)) {
-    fundingSource = "BNI";
-  } else if (/\bbri\b/.test(lowercase)) {
-    fundingSource = "BRI";
-  } else if (/\bcimb\b/.test(lowercase)) {
-    fundingSource = "CIMB Niaga";
-  } else if (/\bgopay\b/.test(lowercase)) {
-    fundingSource = "GoPay";
-  } else if (/\bovo\b/.test(lowercase)) {
-    fundingSource = "OVO";
-  } else if (/\bdana\b/.test(lowercase)) {
-    fundingSource = "DANA";
-  } else if (/\bshopeepay\b/.test(lowercase)) {
-    fundingSource = "ShopeePay";
-  } else if (/\bwallet|dompet\b/.test(lowercase)) {
-    fundingSource = "Cash Wallet";
-  }
+  // 6. Penentuan Sumber Dana (Funding Source) — resolver dari registry (SSOT P1 / BUG-02)
+  let fundingSource = matchFundingSourceFromText(text);
 
   // 7. Penentuan Saluran Merchant (Merchant Channel)
   let merchantChannel = null;

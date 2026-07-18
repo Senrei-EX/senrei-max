@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
-import { MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
+import { MACRO_CONTEXTS, calculateStageTargets, upsertFundingInstance } from "../lib/db";
+import { PAYMENT_METHOD_CATEGORIES, getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
 import MoneyPersonalityQuiz from "./MoneyPersonalityQuiz";
 import CustomSelect from "./ui/CustomSelect";
+import { Overlay } from "./ui/Overlay";
+import { formatIDR } from "../lib/formatters";
 import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle, Calendar, ShieldCheck, Clock, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { getCycleInfo, calculateDailyBudget } from "../lib/dailyBudget";
 
@@ -163,6 +166,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     "Cash Wallet", "BCA", "GoPay", "DANA", "OVO"
   ]);
 
+  // BUG-03: instance kartu kredit / paylater konkret yang dibuat saat onboarding
+  const [onboardingCards, setOnboardingCards] = useState<FundingSourceInstance[]>([]);
+  const [newCardName, setNewCardName] = useState("");
+  const [newCardBank, setNewCardBank] = useState("");
+  const [newCardCategory, setNewCardCategory] = useState<"Kartu Kredit" | "PayLater / Limit Kredit">("Kartu Kredit");
+
   // Calculate default recommendations dynamically
   const tempProfile: UserProfile = {
     name,
@@ -207,7 +216,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     }
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
+    // BUG-03: simpan instance kartu ke registry (tabel paymentMethods)
+    for (const card of onboardingCards) {
+      await upsertFundingInstance(card);
+    }
+
     const hasBnpl = preferredPaymentMethods.includes("PayLater") ||
                     preferredFundingSources.some(x => ["SPayLater", "GoPay Later", "Kredivo"].includes(x));
 
@@ -254,14 +268,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     onComplete(finalProfile);
   };
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
@@ -318,7 +324,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 />
               </div>
               <div className="space-y-1">
-                <label className="cursor-pointer bg-[var(--card)] hover:bg-[var(--tab-bar)] text-[var(--accent)] border border-slate-250 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95 w-max shrink-0">
+                <label className="cursor-pointer bg-[var(--card)] hover:bg-[var(--tab-bar)] text-[var(--accent)] border border-[var(--border)] px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95 w-max shrink-0">
                   <Upload className="h-3.5 w-3.5" />
                   <span>Foto Profil (Opsional)</span>
                   <input
@@ -360,7 +366,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               const baseHeight = imageSize.height * scaleBase;
 
               return (
-                <div className="fixed inset-0 z-50 bg-[var(--accent)]/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <Overlay>
                   <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-5 w-full max-w-sm shadow-xl space-y-4 animate-scaleIn">
                     <div className="text-center">
                       <h3 className="text-xs font-bold text-[var(--text-primary)]">Sesuaikan Foto Profil</h3>
@@ -415,7 +421,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                           const newZoom = parseFloat(e.target.value);
                           setZoom(newZoom);
                         }}
-                        className="w-full accent-emerald-800 h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer"
+                        className="w-full accent-[var(--accent)] h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer"
                       />
                       <ZoomIn className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                     </div>
@@ -438,7 +444,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       </button>
                     </div>
                   </div>
-                </div>
+                </Overlay>
               );
             })()}
 
@@ -535,7 +541,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => { setMaritalStatus("single"); setNumChildren(0); }}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "single"
-                      ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]"
+                      ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--accent)]"
                       : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)]"
                   }`}
                 >
@@ -549,7 +555,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => { setMaritalStatus("married"); setNumChildren(0); }}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "married"
-                      ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]"
+                      ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--accent)]"
                       : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)]"
                   }`}
                 >
@@ -563,7 +569,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => setMaritalStatus("married_with_kids")}
                   className={`p-3.5 rounded-2xl text-left border text-sm font-sans transition-all flex justify-between items-center cursor-pointer ${
                     maritalStatus === "married_with_kids"
-                      ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]"
+                      ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--accent)]"
                       : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)]"
                   }`}
                 >
@@ -690,7 +696,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </div>
 
             <div className="space-y-4">
-              <div className="p-4 bg-[var(--warning-text)]/10/20 border border-amber-100 rounded-2xl space-y-2">
+              <div className="p-4 bg-[var(--warning-text)]/10/20 border border-[var(--border)] rounded-2xl space-y-2">
                 <label className="text-xs font-semibold text-[var(--text-primary)] block">
                   Biar perhitungan lebih akurat, kira-kira berapa sisa uang kamu sekarang? (opsional)
                 </label>
@@ -760,7 +766,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 step={50000}
                 value={monthlySavingsContribution}
                 onChange={(e) => setMonthlySavingsContribution(Number(e.target.value))}
-                className="w-full h-1.5 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                className="w-full h-1.5 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--accent)]"
               />
               <div className="flex justify-between text-[10px] text-slate-455">
                 <span>0% (Rp 0)</span>
@@ -1067,7 +1073,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-[var(--accent-light)] border border-emerald-700/20 text-[var(--text-secondary)] space-y-1.5">
+            <div className="p-3 rounded-2xl bg-[var(--accent-light)] border border-[var(--border)] text-[var(--text-secondary)] space-y-1.5">
               <span className="text-[10px] uppercase font-black tracking-wider text-[var(--accent)] block">Personalitas Terdeteksi:</span>
               <p className="text-xs font-bold flex items-center gap-1 text-[var(--text-primary)]">
                 👑 {moneyPersonality} Personality
@@ -1115,15 +1121,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="space-y-2">
               <span className="text-xs font-bold text-[var(--accent)] uppercase tracking-wider block">1. Cara Pembayaran Aktif</span>
               <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: "Cash", label: "💵 Cash / Tunai" },
-                  { id: "QRIS", label: "📱 QRIS Scan" },
-                  { id: "Bank Transfer", label: "🏦 Bank Transfer" },
-                  { id: "Debit Card", label: "💳 Debit Card" },
-                  { id: "Credit Card", label: "💳 Credit Card" },
-                  { id: "E-Wallet", label: "📲 E-Wallet" },
-                  { id: "PayLater", label: "💸 PayLater / BNPL" }
-                ].map((item) => {
+                {PAYMENT_METHOD_CATEGORIES.map((item) => {
                   const isChecked = preferredPaymentMethods.includes(item.id);
                   return (
                     <button
@@ -1138,12 +1136,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       }}
                       className={`p-2 rounded-xl text-left border text-xs transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]" 
+                          ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--accent)]" 
                           : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       <span>{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-[var(--border)]"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-[var(--accent)] border-[var(--accent-hover)] text-white" : "border-[var(--border)]"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -1156,25 +1154,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="space-y-2 pt-2 border-t border-[var(--border)]">
               <span className="text-xs font-bold text-[var(--accent)] uppercase tracking-wider block">2. Bank & E-Wallet Anda</span>
               <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: "Cash Wallet", label: "💵 Dompet Tunai" },
-                  { id: "Petty Cash", label: "🪙 Petty Cash / Laci" },
-                  { id: "BCA", label: "🏦 BCA" },
-                  { id: "Mandiri", label: "🏦 Mandiri" },
-                  { id: "BNI", label: "🏦 BNI" },
-                  { id: "BRI", label: "🏦 BRI" },
-                  { id: "Jago", label: "🏦 Bank Jago" },
-                  { id: "SeaBank", label: "🏦 SeaBank" },
-                  { id: "blu by BCA Digital", label: "🏦 blu by BCA" },
-                  { id: "Bank Syariah Indonesia", label: "🕌 BSI" },
-                  { id: "GoPay", label: "📲 GoPay" },
-                  { id: "OVO", label: "📲 OVO" },
-                  { id: "DANA", label: "📲 DANA" },
-                  { id: "ShopeePay", label: "📲 ShopeePay" },
-                  { id: "SPayLater", label: "💸 SPayLater" },
-                  { id: "GoPay Later", label: "💸 GoPay Later" },
-                  { id: "Kredivo", label: "💸 Kredivo" }
-                ].map((item) => {
+                {getFundingSources([], false).map((item) => {
                   const isChecked = preferredFundingSources.includes(item.id);
                   return (
                     <button
@@ -1189,12 +1169,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       }}
                       className={`p-2 rounded-xl text-left border text-[11px] transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
-                          ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]" 
+                          ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--accent)]" 
                           : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-[var(--border)]"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-[var(--accent-hover)] text-white" : "border-[var(--border)]"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -1207,7 +1187,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             {(preferredPaymentMethods.includes("Credit Card") ||
               preferredPaymentMethods.includes("PayLater") ||
               preferredFundingSources.some((x) => ["SPayLater", "GoPay Later", "Kredivo"].includes(x))) && (
-              <div className="space-y-1.5 p-3 rounded-2xl bg-[var(--warning-text)]/10/20 border border-amber-200 animate-fadeIn">
+              <div className="space-y-1.5 p-3 rounded-2xl bg-[var(--warning-text)]/10/20 border border-[var(--border)] animate-fadeIn">
                 <span className="text-[10px] font-bold text-[var(--warning-text)] uppercase tracking-wider block">Kewajiban Aktif</span>
                 <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
                   Kira-kira berapa total cicilan/utang aktif kamu sekarang? (opsional)
@@ -1218,13 +1198,110 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="number"
                     value={existingDebtBalance || ""}
                     onChange={(e) => setExistingDebtBalance(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-slate-250 p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                    className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     placeholder="Contoh: 3000000"
                   />
                 </div>
                 <p className="text-[8.5px] text-[var(--text-secondary)] leading-normal">
                   Satu angka total utang cicilan aktif Anda. Ini digunakan untuk menghitung rasio kewajiban terhadap income sejak hari pertama.
                 </p>
+              </div>
+            )}
+
+            {/* 4. BUG-03: Inline form kartu kredit / paylater konkret */}
+            {(preferredPaymentMethods.includes("Credit Card") || preferredPaymentMethods.includes("PayLater")) && (
+              <div className="space-y-2 p-3 rounded-2xl bg-[var(--accent-light)]/15 border border-[var(--accent)]/20 animate-fadeIn">
+                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">
+                  Kartu Kredit / PayLater Anda
+                </span>
+                <p className="text-[8.5px] text-[var(--text-secondary)] leading-normal">
+                  Wajib isi minimal 1 kartu agar AI bisa memetakan sumber dana dengan benar.
+                </p>
+
+                {onboardingCards.length > 0 && (
+                  <div className="space-y-1">
+                    {onboardingCards.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-center justify-between bg-[var(--card)] border border-[var(--border)] rounded-xl px-3 py-1.5"
+                      >
+                        <span className="text-[10px] text-[var(--text-primary)] font-semibold truncate">{c.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOnboardingCards(onboardingCards.filter((x) => x.id !== c.id));
+                            setPreferredFundingSources(preferredFundingSources.filter((x) => x !== c.id));
+                          }}
+                          className="text-[var(--danger-text)] text-[9px] font-bold shrink-0 ml-2 hover:underline cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Nama Bank</span>
+                    <input
+                      type="text"
+                      value={newCardBank}
+                      onChange={(e) => setNewCardBank(e.target.value)}
+                      placeholder="Contoh: BCA"
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Jenis</span>
+                    <select
+                      value={newCardCategory}
+                      onChange={(e) => setNewCardCategory(e.target.value as "Kartu Kredit" | "PayLater / Limit Kredit")}
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                    >
+                      <option value="Kartu Kredit">💳 Kartu Kredit</option>
+                      <option value="PayLater / Limit Kredit">💸 PayLater / BNPL</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Nama Kartu</span>
+                  <input
+                    type="text"
+                    value={newCardName}
+                    onChange={(e) => setNewCardName(e.target.value)}
+                    placeholder="Contoh: CC BCA Style"
+                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!newCardName.trim()}
+                  onClick={() => {
+                    const name = newCardName.trim();
+                    const bank = newCardBank.trim() || name;
+                    const emoji = newCardCategory === "Kartu Kredit" ? "💳" : "💸";
+                    const id = `${bank} - ${name}`;
+                    if (onboardingCards.some((c) => c.id.toLowerCase() === id.toLowerCase())) {
+                      alert("Kartu dengan nama ini sudah ada!");
+                      return;
+                    }
+                    const inst: FundingSourceInstance = {
+                      id,
+                      label: `${emoji} ${bank} - ${name}`,
+                      category: newCardCategory,
+                      isActive: true,
+                      isPersonal: true,
+                    };
+                    setOnboardingCards([...onboardingCards, inst]);
+                    setPreferredFundingSources([...preferredFundingSources, id]);
+                    setNewCardName("");
+                    setNewCardBank("");
+                  }}
+                  className="w-full h-9 rounded-xl bg-[var(--accent)] text-white font-bold text-xs hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  + Tambah Kartu
+                </button>
               </div>
             )}
           </div>
@@ -1238,7 +1315,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </button>
             <button
               onClick={handleNextStep}
-              disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
+              disabled={
+                preferredPaymentMethods.length === 0 ||
+                preferredFundingSources.length === 0 ||
+                ((preferredPaymentMethods.includes("Credit Card") || preferredPaymentMethods.includes("PayLater")) &&
+                  onboardingCards.length === 0)
+              }
               className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               Lanjut <ArrowRight className="h-4 w-4" />
@@ -1283,7 +1365,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   </div>
 
                   {/* Calculated Budget Display Box */}
-                  <div className="p-6 rounded-3xl bg-gradient-to-br from-emerald-800 to-teal-900 text-white text-center space-y-2 shadow-sm border border-emerald-950/20 relative overflow-hidden">
+                  <div className="p-6 rounded-3xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-hover)] text-[var(--accent-text)] text-center space-y-2 shadow-sm border border-[var(--border)] relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--card)]/5 rounded-full translate-x-4 -translate-y-4 blur-xl" />
                     <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent)] block">
                       Jatah Belanja Hari Ini

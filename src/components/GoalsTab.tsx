@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Goal, TransactionCategory, PaymentMethod, Stage } from "../types";
 import { db, syncStagesProgress } from "../lib/db";
 import { confirmAsync } from "./ui/Toast";
+import { formatIDR } from "../lib/formatters";
 import CustomSelect from "./ui/CustomSelect";
 import {
   Target, 
@@ -40,14 +41,6 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
   const [depositSubCategory, setDepositSubCategory] = useState<"cash" | "investasi">("cash");
   const [depositInvestType, setDepositInvestType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   // Edit Goal State
   const [editingGoalId, setEditingGoalId] = useState<number | null>(null);

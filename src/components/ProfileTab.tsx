@@ -3,8 +3,11 @@ import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
+import { PAYMENT_METHOD_CATEGORIES, getFundingSources } from "../lib/paymentRegistry";
 import { confirmAsync } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
+import { formatIDR } from "../lib/formatters";
+import { Overlay } from "./ui/Overlay";
 import { motion } from "motion/react";
 import { useTheme } from "../lib/ThemeContext";
 import {
@@ -43,57 +46,9 @@ interface ProfileTabProps {
   initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about";
 }
 
-const ALL_PAYMENT_METHODS = [
-  { id: "Cash", label: "💵 Cash / Tunai" },
-  { id: "QRIS", label: "📱 QRIS Scan" },
-  { id: "Bank Transfer", label: "🏦 Bank Transfer" },
-  { id: "Debit Card", label: "💳 Debit Card" },
-  { id: "Credit Card", label: "💳 Credit Card" },
-  { id: "E-Wallet", label: "📲 E-Wallet" },
-  { id: "PayLater", label: "💸 PayLater / BNPL" },
-  { id: "Voucher / Gift Card", label: "🎁 Voucher" },
-  { id: "Balance", label: "🪙 Saldo Akun" },
-  { id: "Auto Debit", label: "🧾 Auto Debit" },
-  { id: "Paid by Someone Else", label: "👤 Dibayarin Teman" },
-  { id: "Unpaid / Debt", label: "⏳ Utang / Bon" }
-];
-
-const ALL_FUNDING_SOURCES = [
-  { id: "Cash Wallet", label: "💵 Dompet Tunai", category: "Tunai / Kas Kecil" },
-  { id: "Petty Cash", label: "🪙 Petty Cash / Laci", category: "Tunai / Kas Kecil" },
-  { id: "BCA", label: "🏦 BCA", category: "Bank Account" },
-  { id: "Mandiri", label: "🏦 Mandiri", category: "Bank Account" },
-  { id: "BNI", label: "🏦 BNI", category: "Bank Account" },
-  { id: "BRI", label: "🏦 BRI", category: "Bank Account" },
-  { id: "CIMB Niaga", label: "🏦 CIMB Niaga", category: "Bank Account" },
-  { id: "Permata", label: "🏦 Permata", category: "Bank Account" },
-  { id: "Danamon", label: "🏦 Danamon", category: "Bank Account" },
-  { id: "OCBC", label: "🏦 OCBC", category: "Bank Account" },
-  { id: "Maybank", label: "🏦 Maybank", category: "Bank Account" },
-  { id: "Jago", label: "🏦 Bank Jago", category: "Bank Account" },
-  { id: "SeaBank", label: "🏦 SeaBank", category: "Bank Account" },
-  { id: "blu by BCA Digital", label: "🏦 blu by BCA Digital", category: "Bank Account" },
-  { id: "Bank Neo Commerce", label: "🏦 Bank Neo Commerce", category: "Bank Account" },
-  { id: "Bank Syariah Indonesia", label: "🕌 Bank Syariah Indonesia", category: "Bank Account" },
-  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
-  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
-  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
-  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
-  { id: "GoPay", label: "📲 GoPay", category: "E-Wallet" },
-  { id: "OVO", label: "📲 OVO", category: "E-Wallet" },
-  { id: "DANA", label: "📲 DANA", category: "E-Wallet" },
-  { id: "ShopeePay", label: "📲 ShopeePay", category: "E-Wallet" },
-  { id: "LinkAja", label: "📲 LinkAja", category: "E-Wallet" },
-  { id: "AstraPay", label: "📲 AstraPay", category: "E-Wallet" },
-  { id: "Sakuku", label: "📲 Sakuku", category: "E-Wallet" },
-  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
-  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
-  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
-  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
-  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
-  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
-  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
-];
+// Payment method & funding source dikelola di paymentRegistry.ts (SSOT P1).
+const ALL_PAYMENT_METHODS = PAYMENT_METHOD_CATEGORIES;
+const ALL_FUNDING_SOURCES = getFundingSources([], false);
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
   const { mode, setMode } = useTheme();
@@ -506,14 +461,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
   };
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
@@ -728,7 +675,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               const baseHeight = imageSize.height * scaleBase;
 
               return (
-                <div className="fixed inset-0 z-50 bg-[var(--accent)]/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <Overlay>
                   <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-5 w-full max-w-sm shadow-xl space-y-4 animate-scaleIn">
                     <div className="text-center">
                       <h3 className="text-xs font-bold text-[var(--text-primary)]">Sesuaikan Foto Profil</h3>
@@ -806,7 +753,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       </button>
                     </div>
                   </div>
-                </div>
+                </Overlay>
               );
             })()}
 

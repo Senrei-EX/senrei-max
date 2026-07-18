@@ -4,6 +4,7 @@ import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown, Wallet, Shoppi
 import CycleProgressRing from "./CycleProgressRing";
 import { MoneyPersonality } from "../types";
 import { getJajanMicrocopy } from "../lib/categoryLabels";
+import { formatIDR } from "../lib/formatters";
 
 interface CategoryStat {
   spent: number;
@@ -26,15 +27,6 @@ interface PaceBarProps {
 }
 
 export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit }: PaceBarProps) {
-  // Helper to format currency to IDR
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   // Pace calculations
   const calculatePace = (spent: number, allocated: number, isJajan = false) => {

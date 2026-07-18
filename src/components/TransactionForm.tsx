@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../lib/db";
+import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
+import {
+  PAYMENT_METHOD_CATEGORIES,
+  getFundingSources,
+  getFundingSourcesByCategory,
+  getValidFundingCategoriesForPaymentMethod,
+  FUNDING_CATEGORY_NAMES,
+  type FundingSourceInstance,
+} from "../lib/paymentRegistry";
+import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES } from "../lib/categoryLabels";
 import { 
   PlusCircle, 
   Wallet, 
@@ -18,6 +27,7 @@ import {
   Check
 } from "lucide-react";
 import CustomSelect from "./ui/CustomSelect";
+import { formatIDR } from "../lib/formatters";
 
 interface TransactionFormProps {
   stages: Stage[];
@@ -58,57 +68,10 @@ interface TransactionFormProps {
   }) => void;
 }
 
-export const ALL_PAYMENT_METHODS = [
-  { id: "Cash", label: "💵 Cash / Tunai" },
-  { id: "QRIS", label: "📱 QRIS Scan" },
-  { id: "Bank Transfer", label: "🏦 Bank Transfer" },
-  { id: "Debit Card", label: "💳 Debit Card" },
-  { id: "Credit Card", label: "💳 Credit Card" },
-  { id: "E-Wallet", label: "📲 E-Wallet" },
-  { id: "PayLater", label: "💸 PayLater / BNPL" },
-  { id: "Voucher / Gift Card", label: "🎁 Voucher" },
-  { id: "Balance", label: "🪙 Saldo Akun" },
-  { id: "Auto Debit", label: "🧾 Auto Debit" },
-  { id: "Paid by Someone Else", label: "👤 Dibayarin Teman" },
-  { id: "Unpaid / Debt", label: "⏳ Utang / Bon" }
-];
-
-export const ALL_FUNDING_SOURCES = [
-  { id: "Cash Wallet", label: "💵 Dompet Tunai", category: "Tunai / Kas Kecil" },
-  { id: "Petty Cash", label: "🪙 Petty Cash / Laci", category: "Tunai / Kas Kecil" },
-  { id: "BCA", label: "🏦 BCA", category: "Bank Account" },
-  { id: "Mandiri", label: "🏦 Mandiri", category: "Bank Account" },
-  { id: "BNI", label: "🏦 BNI", category: "Bank Account" },
-  { id: "BRI", label: "🏦 BRI", category: "Bank Account" },
-  { id: "CIMB Niaga", label: "🏦 CIMB Niaga", category: "Bank Account" },
-  { id: "Permata", label: "🏦 Permata", category: "Bank Account" },
-  { id: "Danamon", label: "🏦 Danamon", category: "Bank Account" },
-  { id: "OCBC", label: "🏦 OCBC", category: "Bank Account" },
-  { id: "Maybank", label: "🏦 Maybank", category: "Bank Account" },
-  { id: "Jago", label: "🏦 Bank Jago", category: "Bank Account" },
-  { id: "SeaBank", label: "🏦 SeaBank", category: "Bank Account" },
-  { id: "blu by BCA Digital", label: "🏦 blu by BCA Digital", category: "Bank Account" },
-  { id: "Bank Neo Commerce", label: "🏦 Bank Neo Commerce", category: "Bank Account" },
-  { id: "Bank Syariah Indonesia", label: "🕌 Bank Syariah Indonesia", category: "Bank Account" },
-  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
-  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
-  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
-  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
-  { id: "GoPay", label: "📲 GoPay", category: "E-Wallet" },
-  { id: "OVO", label: "📲 OVO", category: "E-Wallet" },
-  { id: "DANA", label: "📲 DANA", category: "E-Wallet" },
-  { id: "ShopeePay", label: "📲 ShopeePay", category: "E-Wallet" },
-  { id: "LinkAja", label: "📲 LinkAja", category: "E-Wallet" },
-  { id: "AstraPay", label: "📲 AstraPay", category: "E-Wallet" },
-  { id: "Sakuku", label: "📲 Sakuku", category: "E-Wallet" },
-  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
-  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
-  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
-  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
-  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
-  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
-  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" }
-];
+// Payment method & funding source SEKARANG dikelola terpusat di paymentRegistry.ts
+// (Single Source of Truth — lihat prompt P1). Import agar importer lama tidak break.
+import { ALL_PAYMENT_METHODS } from "../lib/paymentRegistry";
+export { ALL_PAYMENT_METHODS };
 
 export default function TransactionForm({ 
   stages, 
@@ -119,8 +82,12 @@ export default function TransactionForm({
   onSubmit 
 }: TransactionFormProps) {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
+  const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
+  const currentMonthlyCommitment = useLiveQuery(() => getMonthlyInstallmentCommitment(), []) || 0;
   const preferredPaymentMethods = profile?.preferredPaymentMethods || ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
   const preferredFundingSources = profile?.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
+
+  const allFundingSources: FundingSourceInstance[] = getFundingSources(personalInstances, false);
 
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
@@ -172,10 +139,7 @@ export default function TransactionForm({
       setPaymentMethodDetail(initialData.aiDetails?.paymentMethodDetail || "QRIS");
 
       const detectedSource = initialData.aiDetails?.fundingSource || "BCA";
-      const combined = [
-        ...ALL_FUNDING_SOURCES,
-        ...(profile?.customFundingSources || [])
-      ];
+      const combined = allFundingSources;
 
       const normalize = (s: string) => s.replace(/^bank\s+/i, "").replace(/[^a-z0-9]/g, "").toLowerCase().trim();
       const normDetected = normalize(detectedSource);
@@ -238,16 +202,33 @@ export default function TransactionForm({
   }, [preferredPaymentMethods]);
 
   useEffect(() => {
-    const combined = [
-      ...ALL_FUNDING_SOURCES,
-      ...(profile?.customFundingSources || [])
-    ];
+    const combined = allFundingSources;
     const isPrefOrValid = preferredFundingSources.includes(fundingSource) || combined.some(s => s.id === fundingSource);
     
     if (!isPrefOrValid) {
       setFundingSource(preferredFundingSources[0] || "Cash Wallet");
     }
-  }, [preferredFundingSources, fundingSource, profile]);
+  }, [preferredFundingSources, fundingSource, profile, allFundingSources]);
+
+  // P2: Reset Sumber Dana saat Cara Bayar (paymentMethodDetail) diganti,
+  // supaya tidak nyangkut di kombinasi kontradiktif (BUG-07).
+  // Mode pelunasan (isCcPayment): sumber dana = rekening pembayar, BUKAN kartu kredit/paylater.
+  const validFundingCats = isCcPayment
+    ? [FUNDING_CATEGORY_NAMES.BANK, FUNDING_CATEGORY_NAMES.CASH, FUNDING_CATEGORY_NAMES.EWALLET]
+    : getValidFundingCategoriesForPaymentMethod(paymentMethodDetail);
+  useEffect(() => {
+    const valid = allFundingSources.filter((s) => validFundingCats.includes(s.category));
+    if (valid.length === 0) {
+      setFundingSource(""); // empty state akan tampil
+      return;
+    }
+    const stillValid = valid.some((s) => s.id === fundingSource);
+    if (!stillValid) {
+      // pilih default: preferred di kategori valid, atau instance pertama
+      const preferredInCat = valid.find((s) => preferredFundingSources.includes(s.id));
+      setFundingSource(preferredInCat ? preferredInCat.id : valid[0].id);
+    }
+  }, [paymentMethodDetail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-deduce smart defaults when description or category changes to assist manual logger
   useEffect(() => {
@@ -628,7 +609,7 @@ export default function TransactionForm({
               <div className="pt-3 border-t border-[var(--border)]">
                 <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block mb-1.5">Edit Bank & E-Wallet Aktif</span>
                 <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
-                  {ALL_FUNDING_SOURCES.map((item) => {
+                  {allFundingSources.map((item) => {
                     const isChecked = preferredFundingSources.includes(item.id);
                     return (
                       <button
@@ -720,11 +701,32 @@ export default function TransactionForm({
                         </CustomSelect>
                       </div>
                     )}
+                    {/* P3c: Warning kalau komitmen cicilan mendekati/melebihi porsi */}
+                    {isInstallment && tenor > 1 && amount > 0 && (() => {
+                      const newMonthly = Math.round(Number(amount) / tenor);
+                      const projected = currentMonthlyCommitment + newMonthly;
+                      const savingsRate = profile?.monthlySavingsContribution
+                        ? profile.monthlySavingsContribution / (profile.incomeMonthly || 1)
+                        : 0.2;
+                      const kebutuhanPorsi = Math.round((profile?.incomeMonthly || 0) * (0.5 - savingsRate));
+                      const ratio = kebutuhanPorsi > 0 ? projected / kebutuhanPorsi : 0;
+                      if (ratio > 0.5) {
+                        return (
+                          <div className="mt-1.5 p-2 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-lg flex items-start gap-1.5">
+                            <AlertTriangle className="h-3.5 w-3.5 text-[var(--danger-text)] shrink-0 mt-0.5" />
+                            <p className="text-[9px] text-[var(--danger-text)] font-medium leading-tight">
+                              Komitmen cicilan bulanan diproyeksi <strong>{formatIDR(projected)}</strong> (termasuk baru {formatIDR(newMonthly)}). Sudah &gt;50% porsi kebutuhan. Pertimbangkan tenor lebih panjang atau kurangi nominal.
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                 )}
               </div>
 
-              {/* 2. fundingSource (Sumber Dana) */}
+              {/* 2. fundingSource (Sumber Dana) — P2: cascade filter dari Cara Bayar */}
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">
                   {isCcPayment ? "Sumber Dana Pembayar" : "Sumber Dana"}
@@ -734,30 +736,30 @@ export default function TransactionForm({
                   onChange={(v) => setFundingSource(v)}
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].filter(catName => {
-                    if (isCcPayment) {
-                      return catName !== "Kartu Kredit" && catName !== "PayLater / Limit Kredit";
-                    }
-                    return true;
-                  }).map(catName => {
-                    const combinedSources = [
-                      ...ALL_FUNDING_SOURCES,
-                      ...(profile?.customFundingSources || [])
-                    ];
-                    const sourcesInCat = combinedSources.filter(s => 
-                      s.category === catName && 
-                      (preferredFundingSources.includes(s.id) || s.id === fundingSource)
-                    );
-                    if (sourcesInCat.length === 0) return null;
-                    return (
-                      <optgroup key={catName} label={catName}>
-                        {sourcesInCat.map(s => (
-                          <option key={s.id} value={s.id}>{s.label}</option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
+                  {validFundingCats.length === 0 ? (
+                    <option value="">— Tidak ada sumber dana untuk Cara Bayar ini —</option>
+                  ) : (
+                    validFundingCats.map(catName => {
+                      const sourcesInCat = allFundingSources.filter(s =>
+                        s.category === catName &&
+                        (preferredFundingSources.includes(s.id) || s.id === fundingSource)
+                      );
+                      if (sourcesInCat.length === 0) return null;
+                      return (
+                        <optgroup key={catName} label={catName}>
+                          {sourcesInCat.map(s => (
+                            <option key={s.id} value={s.id}>{s.label}</option>
+                          ))}
+                        </optgroup>
+                      );
+                    })
+                  )}
                 </CustomSelect>
+                {validFundingCats.length > 0 && allFundingSources.filter(s => validFundingCats.includes(s.category) && (preferredFundingSources.includes(s.id) || s.id === fundingSource)).length === 0 && (
+                  <p className="text-[9px] text-[var(--warning-text)] mt-0.5">
+                    Belum ada rekening/kartu di kategori ini. Aktifkan di Profil → Akun.
+                  </p>
+                )}
               </div>
 
               {category !== TransactionCategory.Tabungan && (
@@ -770,10 +772,9 @@ export default function TransactionForm({
                   onChange={(v) => setMerchantChannel(v)}
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  <option value="Offline Store">🏪 Offline Store</option>
-                  <option value="Online Store">🌐 Online Store / App</option>
-                  <option value="Marketplace">🛍️ Marketplace</option>
-                  <option value="Subscription">🔁 Subscription / Bulanan</option>
+                  {MERCHANT_CHANNELS.map((c) => (
+                    <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
+                  ))}
                   <option value="Tidak Ada">Tidak Ada</option>
                 </CustomSelect>
               </div>
@@ -786,18 +787,9 @@ export default function TransactionForm({
                   onChange={(v) => setMerchantCategory(v)}
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  <option value="Umum">Umum</option>
-                  <option value="Makanan Pokok">Makanan Pokok</option>
-                  <option value="Kopi & Cemilan">Kopi & Cemilan</option>
-                  <option value="Pakaian & Fashion">Pakaian & Fashion</option>
-                  <option value="Gaya Hidup">Gaya Hidup / Hiburan</option>
-                  <option value="Transportasi">Transportasi / Ojek</option>
-                  <option value="Tagihan Bulanan">Tagihan Bulanan</option>
-                  <option value="Belanja Harian">Belanja Harian</option>
-                  <option value="Investasi">Investasi / Tabungan</option>
-                  <option value="Kesehatan">Kesehatan</option>
-                  <option value="Pendidikan">Pendidikan</option>
-                  <option value="Layanan Digital">Layanan Digital</option>
+                  {MERCHANT_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
+                  ))}
                 </CustomSelect>
               </div>
 

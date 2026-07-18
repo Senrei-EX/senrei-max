@@ -2,6 +2,7 @@ import React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Award, ArrowRight, ShieldCheck, Heart, Sparkles, X } from "lucide-react";
 import { Stage } from "../types";
+import { formatIDR } from "../lib/formatters";
 
 interface StageUnlockModalProps {
   isOpen: boolean;
@@ -35,14 +36,6 @@ export default function StageUnlockModal({
     }
   };
 
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   return (
     <AnimatePresence>

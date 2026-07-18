@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion } from "motion/react";
 import { Stage, UserProfile } from "../types";
 import { Lock, CheckCircle, Flame, ArrowUpRight, Eye, EyeOff, PiggyBank, Info } from "lucide-react";
+import { formatIDR } from "../lib/formatters";
 
 interface StaircaseVisualProps {
   stages: Stage[];
@@ -28,15 +29,6 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
 
   const activeStage = activeStages[0] || chronologicalStages[0];
 
-  // Helper to format currency
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
 
   return (
     <div className="relative w-full py-6 px-4 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm animate-fadeIn">

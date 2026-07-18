@@ -178,3 +178,19 @@ export interface Subscription {
   lastPostedMonth?: string; // Format "YYYY-MM"
   billingIntervalMonths?: number; // 1 = bulanan, 3 = 3 bulanan, 6 = 6 bulanan, 12 = tahunan
 }
+
+/** Status per siklus cicilan (P3b). */
+export type InstallmentCycleStatus = "pending" | "paid" | "overdue";
+
+export interface InstallmentPlan {
+  id?: number;
+  cardId: string;            // paidCardId / fundingSource kartu kredit/paylater
+  description: string;
+  totalAmount: number;
+  tenor: number;             // jumlah bulan
+  monthlyAmount: number;     // cicilan per bulan
+  startDate: number;         // epoch ms (Bulan 1)
+  paidCycles: number;        // jumlah siklus sudah dibayar
+  status: "active" | "completed" | "settled_early";
+  createdAt?: number;
+}
