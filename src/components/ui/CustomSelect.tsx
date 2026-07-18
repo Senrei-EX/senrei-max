@@ -113,8 +113,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
       className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
       style={{
         animation: `${modal ? "cdIn" : "cdFadeIn"} 0.15s ease-out`,
-        width: modal ? "min(calc(100vw - 32px), 400px)" : undefined,
-        minWidth: modal ? undefined : 160,
+        width: modal ? "min(calc(100vw - 32px), 400px)" : "100%",
       }}
     >
       {groups.map((group, gi) => (
