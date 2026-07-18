@@ -119,35 +119,24 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const completedStages = visibleStages.filter((s) => s.status === "completed");
   const activeStages = visibleStages.filter((s) => s.status === "active");
   const completedCount = completedStages.length;
-  const hasCompletedSome = completedCount > 0;
   const allDone = activeStages.length === 0 && completedCount > 0;
   const activeStage = activeStages[0] || null;
-  const lastCompleted = completedStages[completedStages.length - 1] || null;
   const activePos = activeStage ? visibleStages.findIndex((s) => s.id === activeStage.id) + 1 : -1;
-  const activeProgress = activeStage ? (activeStage.currentAmount / activeStage.targetAmount) * 100 : 0;
   const cycleN = completedCount;
-  const memorySentence = !hasCompletedSome && activeProgress < 50
-    ? "Sumpah pertama belum genap. Perjalanan baru dimulai, tapi hari ini kita tetap melangkah dalam diam."
-    : !hasCompletedSome && activeProgress >= 50
-    ? "Sumpah pertama hampir tertunai. Belum selesai, tapi langkah hari ini tetap berarti."
-    : hasCompletedSome && !allDone && activeStage
-    ? `${lastCompleted!.name} telah tertunai. Kini giliran ${activeStage.name} dijaga.`
-    : allDone
-    ? "Semua sumpah telah tertunai. Jalan berikutnya, kaulah yang menulis."
-    : "";
+  const activeId = activeStage?.id || "";
+  const pathTitle = allDone
+    ? "ALL VOWS"
+    : activeId === "dana_darurat" ? "EMERGENCY"
+    : activeId === "tempat_tinggal" ? "HOME"
+    : activeId === "dana_anak" ? "FAMILY"
+    : activeId === "dana_pensiun" ? "RETIREMENT"
+    : "ALL VOWS";
   const rankTitle = allDone
     ? "GRAND MENTOR"
     : activePos === 1 ? "NOVICE"
     : activePos === 2 ? "ASSASSIN"
     : activePos === 3 ? "MASTER ASSASSIN"
     : activePos === 4 ? "MENTOR"
-    : "";
-  const rankFlavor = allDone
-    ? "Setiap sumpah telah kau tunaikan. Sekarang, jagalah yang telah dibangun — dan bimbing yang akan datang."
-    : activePos === 1
-    ? `Kamu baru mengucap sumpah pertama: menjaga ${activeStage?.name || "perjalananmu"}.`
-    : activePos >= 2 && lastCompleted
-    ? `Kamu telah menuntaskan ${lastCompleted.name}, kini menjaga ${activeStage?.name || "perjalananmu"}.`
     : "";
   
   // AI Endpoint
@@ -575,10 +564,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           {/* BLOK 1: MEMORY */}
           <div className="shrink-0 text-center">
             <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
-              MEMORY — CYCLE <span className="font-mono">{cycleN}</span> — THE PATH
+              MEMORY — CYCLE <span className="font-mono">{cycleN}</span>
             </p>
-            <p className="font-display text-sm italic text-white/80 leading-relaxed max-w-xs px-4">
-              &ldquo;{memorySentence}&rdquo;
+            <p className="font-display text-base text-white/80 leading-relaxed mt-2">
+              THE PATH OF {pathTitle}
             </p>
           </div>
 
@@ -588,9 +577,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               CURRENT RANK
             </p>
             <p className="font-display text-xl font-semibold text-[#C4983E] leading-tight">{rankTitle}</p>
-            <p className="font-display text-sm italic text-white/80 leading-relaxed mt-2 max-w-xs px-4">
-              &ldquo;{rankFlavor}&rdquo;
-            </p>
           </div>
 
           {/* Divider pendek */}
@@ -599,14 +585,14 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           {/* BLOK 2: Kartu Kelas (dinamis) */}
           <div className="shrink-0 text-center">
             <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
-              KELAS TERDETEKSI
+              CLASS DETECTED
             </p>
             {(() => {
               const CLASS_MAP: Record<string, { name: string; flavor: string }> = {
-                [MoneyPersonality.Avoider]: { name: "SANG PENGELAK", flavor: "Berlari dari angka, bukan dari kenyataan." },
-                [MoneyPersonality.Vigilance]: { name: "SANG VIGILANT", flavor: "Menjaga tiap rupiah seolah itu benteng terakhir." },
-                [MoneyPersonality.Status]: { name: "SANG PENGEJAR CITRA", flavor: "Berjalan gemerlap, meski jalan belum tentu kokoh." },
-                [MoneyPersonality.Focus]: { name: "SANG PENJAGA JALAN", flavor: "Melangkah pasti, tanpa tergesa, tanpa ragu." },
+                [MoneyPersonality.Avoider]: { name: "THE AVOIDER", flavor: "Running from the numbers, not from reality." },
+                [MoneyPersonality.Vigilance]: { name: "THE VIGILANT", flavor: "Guarding every rupiah as if it were the last stronghold." },
+                [MoneyPersonality.Status]: { name: "THE STATUS SEEKER", flavor: "Walking in splendor, though the path may not hold." },
+                [MoneyPersonality.Focus]: { name: "THE PATH KEEPER", flavor: "Stepping steady, never rushed, never in doubt." },
               };
               const entry = profile.moneyPersonality ? CLASS_MAP[profile.moneyPersonality] : null;
               if (entry) {
@@ -621,9 +607,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               }
               return (
                 <div>
-                  <p className="text-xs text-white/40">Kelas belum terdeteksi</p>
+                  <p className="text-xs text-white/40">Class not yet detected</p>
                   <button onClick={() => setActiveSection("profil")} className="mt-3 text-[10px] tracking-wide uppercase text-[#C4983E]/70 hover:text-[#C4983E] transition-colors cursor-pointer">
-                    Ambil Kuis
+                    Take the Quiz
                   </button>
                 </div>
               );
