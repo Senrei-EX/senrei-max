@@ -103,7 +103,9 @@ export default function CustomSelect({ value, onChange, children, className = ""
   }, [focusedIdx, open]);
 
   return (
-    <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
+    <>
+      <style>{`@keyframes cdIn{from{opacity:0;transform:translateY(-4px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}`}</style>
+      <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
       <div
         onClick={() => setOpen(!open)}
         className={`flex items-center justify-between cursor-pointer select-none w-full ${
@@ -117,7 +119,8 @@ export default function CustomSelect({ value, onChange, children, className = ""
       {open && (
         <div
           ref={listRef}
-          className="absolute z-50 mt-1 w-full min-w-fit bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden animate-fadeIn max-h-60 overflow-y-auto"
+          className="absolute z-50 mt-1 min-w-[max(260px,100%)] max-w-[calc(100vw-32px)] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+          style={{ animation: "cdIn 0.15s ease-out" }}
         >
           {groups.map((group, gi) => (
             <React.Fragment key={gi}>
@@ -152,5 +155,6 @@ export default function CustomSelect({ value, onChange, children, className = ""
         </div>
       )}
     </div>
+    </>
   );
 }
