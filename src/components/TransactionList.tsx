@@ -203,16 +203,16 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   else dateLabel = targetLocal;
 
   return (
-    <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm relative">
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+    <div className="p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm relative">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-light)]">
         <div>
-          <h3 className="font-display text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
             Riwayat Transaksi
-            <span className="text-xs font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">
+            <span className="text-xs font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full shrink-0">
               {filteredTxs.length}
             </span>
           </h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             {dateLabel}
           </p>
         </div>
@@ -229,7 +229,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
             </button>
             <button
               onClick={onResetToToday}
-              className="h-7 px-3 text-[10px] font-bold text-white bg-emerald-800 hover:bg-emerald-700 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
+              className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
             >
               Hari Ini
             </button>
@@ -238,10 +238,10 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       </div>
 
       {filteredTxs.length === 0 ? (
-        <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
-          <Calendar className="h-8 w-8 text-slate-400 mx-auto mb-2.5" />
+        <div className="text-center py-8 bg-slate-50 rounded-xl border border-[var(--border)] border-dashed">
+          <Calendar className="h-8 w-8 text-[var(--text-muted)] mx-auto mb-2.5" />
           <p className="text-xs text-slate-550">Belum ada transaksi pada tanggal ini.</p>
-          <p className="text-[10px] text-slate-500 mt-0.5 font-sans">
+          <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-sans">
             Gunakan input AI di atas atau formulir manual untuk memulai.
           </p>
         </div>
@@ -261,7 +261,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           setExpandedTxId(isExpanded ? null : tx.id!);
                         }
                       }}
-                      className="flex flex-col p-3 rounded-xl hover:bg-slate-50/50 transition-all duration-150 cursor-pointer border-b border-slate-100 last:border-b-0"
+                      className="flex flex-col p-3 rounded-xl hover:bg-slate-50/50 transition-all duration-150 cursor-pointer border-b border-[var(--border-light)] last:border-b-0"
                     >
                       {/* Default row view */}
                       <div className="flex items-center justify-between gap-3">
@@ -269,7 +269,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           {/* Category icon with unified theme colors */}
                           <div className={`p-2.5 rounded-xl shrink-0 border ${
                             tx.category === TransactionCategory.Kebutuhan
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-100/50"
+                              ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
                               : tx.category === TransactionCategory.Keinginan
                               ? "bg-amber-50 text-amber-800 border-amber-150"
                               : "bg-indigo-50 text-indigo-850 border-indigo-100"
@@ -285,10 +285,10 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
                           {/* Description and metadata line */}
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-slate-800 leading-tight break-words">
+                            <p className="text-xs font-bold text-[var(--text-primary)] leading-tight break-words">
                               {tx.description}
                             </p>
-                            <p className="text-[9px] text-slate-500 font-mono mt-1">
+                            <p className="text-[9px] text-[var(--text-secondary)] font-mono mt-1">
                               {getMetadataText(tx)}
                             </p>
                           </div>
@@ -297,12 +297,12 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         {/* Amount aligned to right */}
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className={`text-xs font-mono font-bold ${
-                            isTabungan ? "text-emerald-750" : "text-rose-600"
+                            isTabungan ? "text-emerald-750" : "text-[var(--danger-text)]"
                           }`}>
                             {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
                           </span>
                           {hasId && (
-                            <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
+                            <ChevronDown className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
                           )}
                         </div>
                       </div>
@@ -310,30 +310,30 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       {/* Accordion panel details (shown on tap) */}
                       {isExpanded && (
                         <div 
-                          className="mt-3 pt-3 border-t border-slate-100 space-y-3 animate-slideDown"
+                          className="mt-3 pt-3 border-t border-[var(--border-light)] space-y-3 animate-slideDown"
                           onClick={(e) => e.stopPropagation()} // prevent toggle collapse when tapping inside panel
                         >
                           {/* Detailed Grid */}
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-slate-500 bg-slate-50/70 p-3 rounded-xl border border-slate-100">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-[var(--text-secondary)] bg-slate-50/70 p-3 rounded-xl border border-[var(--border-light)]">
                             <div>
-                              <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
+                              <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
                               <span className="text-slate-850 font-bold">{tx.aiDetails?.activity || "-"}</span>
                             </div>
                             {tx.aiDetails?.item && (
                               <div>
-                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Barang / Item</span>
+                                <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Barang / Item</span>
                                 <span className="text-slate-850 font-semibold">{tx.aiDetails.item}</span>
                               </div>
                             )}
                             {tx.aiDetails?.merchant && tx.category !== TransactionCategory.Tabungan && (
                               <div>
-                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Merchant</span>
+                                <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Merchant</span>
                                 <span className="text-slate-850 font-semibold">{tx.aiDetails.merchant}</span>
                               </div>
                             )}
                             {tx.aiDetails?.merchantChannel && tx.category !== TransactionCategory.Tabungan && (
                             <div>
-                              <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Channel</span>
+                              <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Channel</span>
                               <span className="text-slate-850 font-semibold">
                                 {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
                               </span>
@@ -341,14 +341,14 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                             )}
                             {tx.aiDetails?.location && (
                               <div className="col-span-2">
-                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
+                                <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
                                 <span className="text-slate-850 font-semibold">📍 {tx.aiDetails.location}</span>
                               </div>
                             )}
                             {tx.aiDetails?.explanation && (
-                              <div className="col-span-2 border-t border-slate-100 pt-2">
-                                <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Asumsi AI</span>
-                                <span className="text-slate-700 italic font-sans">{tx.aiDetails.explanation}</span>
+                              <div className="col-span-2 border-t border-[var(--border-light)] pt-2">
+                                <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Asumsi AI</span>
+                                <span className="text-[var(--text-primary)] italic font-sans">{tx.aiDetails.explanation}</span>
                               </div>
                             )}
                           </div>
@@ -361,7 +361,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                                   e.stopPropagation();
                                   onQuickDeposit(tx.stageLink!);
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-emerald-200 hover:border-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-all cursor-pointer"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-emerald-200 hover:border-emerald-600 hover:text-[var(--accent)] bg-[var(--accent-light)] hover:bg-emerald-100 transition-all cursor-pointer"
                               >
                                 <PiggyBank className="h-3 w-3" /> Setor Lagi
                               </button>
@@ -371,7 +371,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                                 e.stopPropagation();
                                 handleStartEdit(tx);
                               }}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-slate-200 hover:border-emerald-600 hover:text-emerald-800 bg-white hover:bg-emerald-50/50 transition-all cursor-pointer"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-[var(--border)] hover:border-emerald-600 hover:text-[var(--accent)] bg-[var(--card)] hover:bg-[var(--accent-light)]/50 transition-all cursor-pointer"
                             >
                               <Pencil className="h-3 w-3" /> Edit Transaksi
                             </button>
@@ -382,7 +382,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                                   onDeleteTransaction(tx.id!);
                                 }
                               }}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-transparent text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all cursor-pointer"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-transparent text-[var(--danger-text)] hover:text-[var(--danger-text)] bg-[var(--danger-bg)] hover:bg-rose-100 transition-all cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" /> Hapus
                             </button>
@@ -399,14 +399,14 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       {/* EDIT MODAL DIALOG */}
       {editingTx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
+            <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
               <h3 className="text-xs font-mono font-bold text-emerald-850 uppercase tracking-widest flex items-center gap-1.5">
                 <Pencil className="h-4 w-4 text-emerald-855" /> Edit Catatan Transaksi
               </h3>
               <button
                 onClick={() => setEditingTx(null)}
-                className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 cursor-pointer"
+                className="p-1.5 rounded-lg bg-slate-50 hover:bg-[var(--tab-bar)] text-[var(--text-secondary)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -420,7 +420,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   type="text"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 />
               </div>
 
@@ -435,7 +435,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     value={formatNumberWithDots(editAmount)}
                     onChange={(e) => setEditAmount(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
+                    className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] pl-8 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
                   />
                 </div>
               </div>
@@ -446,7 +446,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <CustomSelect
                   value={editCategory}
                   onChange={(v) => setEditCategory(v as TransactionCategory)}
-                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
                   <option value={TransactionCategory.Kebutuhan}>Pokok (50%)</option>
                   <option value={TransactionCategory.Keinginan}>Jajan (30%)</option>
@@ -456,13 +456,13 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Conditional Saving link if Tabungan selected */}
               {editCategory === TransactionCategory.Tabungan && (
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-slideDown">
+                <div className="p-3 bg-slate-50 rounded-2xl border border-[var(--border)] space-y-3 animate-slideDown">
                   <div className="space-y-1">
                     <label className="text-[9px] text-slate-555 font-bold uppercase tracking-wider">Hubungkan ke Tahap Tangga</label>
                     <CustomSelect
                       value={editStageLink}
                       onChange={(v) => setEditStageLink(v)}
-                      buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
+                      buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)] font-medium"
                     >
                       <option value="dana_darurat">Tahap 1: Dana Darurat</option>
                       <option value="tempat_tinggal">Tahap 2: Tempat Tinggal</option>
@@ -479,11 +479,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      <label className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Instrumen Menabung</label>
+                      <label className="text-[9px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Instrumen Menabung</label>
                       <CustomSelect
                         value={editSubCategory}
                         onChange={(v) => setEditSubCategory(v as any)}
-                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
+                        buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)] font-medium"
                       >
                         <option value="cash">Tabungan Cash / Saldo Bank</option>
                         <option value="investasi">Portofolio Investasi (Saham/Emas/Reksadana/dst)</option>
@@ -498,7 +498,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       <CustomSelect
                         value={editInvestmentType || "reksadana"}
                         onChange={(v) => setEditInvestmentType(v as any)}
-                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
+                        buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)] font-medium"
                       >
                         <option value="reksadana">📈 Reksadana / Pasar Uang</option>
                         <option value="saham">📊 Saham / Sekuritas</option>
@@ -512,11 +512,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Payment Method */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Cara Bayar</label>
+                <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Cara Bayar</label>
                 <CustomSelect
                   value={editPaymentMethod}
                   onChange={(v) => setEditPaymentMethod(v as PaymentMethod)}
-                  buttonClassName="text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
+                  buttonClassName="text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
                   <option value={PaymentMethod.Cash}>Cash / Tunai</option>
                   <option value={PaymentMethod.Transfer}>Transfer Bank</option>
@@ -529,56 +529,56 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Accordion: Edit Detail AI (Hanya untuk transaksi AI) */}
               {(editingTx.source === "ai_parsed" || editingTx.aiDetails) && (
-                <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 mt-1">
+                <div className="border border-[var(--border)] rounded-xl overflow-hidden bg-slate-50 mt-1">
                   <button
                     type="button"
                     onClick={() => setShowAiEditAccordion(!showAiEditAccordion)}
-                    className="w-full p-2.5 bg-slate-100 flex items-center justify-between text-left hover:bg-slate-150 transition-colors"
+                    className="w-full p-2.5 bg-[var(--tab-bar)] flex items-center justify-between text-left hover:bg-slate-150 transition-colors"
                   >
-                    <span className="text-[9px] uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1">
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-800" />
+                    <span className="text-[9px] uppercase font-bold text-[var(--text-primary)] tracking-wider flex items-center gap-1">
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                       Detail Struktur Kalimat AI
                     </span>
                     {showAiEditAccordion ? (
-                      <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                      <ChevronUp className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                      <ChevronDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                     )}
                   </button>
 
                   {showAiEditAccordion && (
-                    <div className="p-3 border-t border-slate-200 space-y-3 animate-scaleIn text-[11px]">
+                    <div className="p-3 border-t border-[var(--border)] space-y-3 animate-scaleIn text-[11px]">
                       {/* Item */}
                       <div className="space-y-1">
-                        <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Nama Barang (Item)</label>
+                        <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Nama Barang (Item)</label>
                         <input
                           type="text"
                           value={editAiItem}
                           onChange={(e) => setEditAiItem(e.target.value)}
-                          className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         {/* Merchant */}
                         <div className="space-y-1">
-                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Nama Toko (Merchant)</label>
+                          <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Nama Toko (Merchant)</label>
                           <input
                             type="text"
                             value={editAiMerchant}
                             onChange={(e) => setEditAiMerchant(e.target.value)}
-                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
 
                         {/* Location */}
                         <div className="space-y-1">
-                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Lokasi / Cabang</label>
+                          <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Lokasi / Cabang</label>
                           <input
                             type="text"
                             value={editAiLocation}
                             onChange={(e) => setEditAiLocation(e.target.value)}
-                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                       </div>
@@ -586,11 +586,11 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       <div className="grid grid-cols-2 gap-2">
                         {/* Merchant Channel */}
                         <div className="space-y-1">
-                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Channel Toko</label>
+                          <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Channel Toko</label>
                           <CustomSelect
                             value={editAiMerchantChannel}
                             onChange={(v) => setEditAiMerchantChannel(v)}
-                            buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
+                            buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)]"
                           >
                             <option value="Offline Store">🏪 Offline Store</option>
                             <option value="Online Store">🌐 Online Store</option>
@@ -601,24 +601,24 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
                         {/* Activity */}
                         <div className="space-y-1">
-                          <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Aktivitas</label>
+                          <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Aktivitas</label>
                           <input
                             type="text"
                             value={editAiActivity}
                             onChange={(e) => setEditAiActivity(e.target.value)}
-                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                       </div>
 
                       {/* Explanation */}
                       <div className="space-y-1">
-                        <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Alasan Kategori</label>
+                        <label className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">Alasan Kategori</label>
                         <textarea
                           value={editAiExplanation}
                           onChange={(e) => setEditAiExplanation(e.target.value)}
                           rows={2}
-                          className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 resize-none font-sans"
+                          className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 resize-none font-sans"
                         />
                       </div>
                     </div>
@@ -628,12 +628,12 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Transaction Date */}
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Tanggal & Waktu</label>
+                <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Tanggal & Waktu</label>
                 <input
                   type="datetime-local"
                   value={editDate}
                   onChange={(e) => setEditDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium cursor-pointer"
+                  className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium cursor-pointer"
                 />
               </div>
             </div>
@@ -643,14 +643,14 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}
-                className="flex-1 h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-150 border border-slate-200 font-bold text-xs transition-all cursor-pointer"
+                className="flex-1 h-10 rounded-xl bg-[var(--tab-bar)] text-[var(--text-secondary)] hover:bg-slate-150 border border-[var(--border)] font-bold text-xs transition-all cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleSaveEdit}
-                className="flex-1 h-10 rounded-xl bg-emerald-800 text-white font-bold text-xs hover:bg-emerald-700 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 h-10 rounded-xl bg-[var(--accent)] text-white font-bold text-xs hover:bg-[var(--accent-hover)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="h-4 w-4" /> Simpan ✓
               </button>

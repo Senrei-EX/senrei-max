@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold animate-slideUp ${
               toast.type === "success"
-                ? "bg-emerald-800 text-white"
+                ? "bg-[var(--accent)] text-white"
                 : toast.type === "error"
                 ? "bg-rose-600 text-white"
                 : "bg-slate-800 text-white"
@@ -116,20 +116,20 @@ export function ConfirmDialog() {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-xs bg-white rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
+      <div className="w-full max-w-xs bg-[var(--card)] rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
         <div className="flex justify-center">
-          <div className="p-3 rounded-full bg-rose-50">
-            <AlertTriangle className="h-6 w-6 text-rose-600" />
+          <div className="p-3 rounded-full bg-[var(--danger-bg)]">
+            <AlertTriangle className="h-6 w-6 text-[var(--danger-text)]" />
           </div>
         </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Konfirmasi</h3>
-          <p className="text-xs text-slate-600 mt-2 leading-relaxed">{state.message}</p>
+          <h3 className="text-sm font-bold text-[var(--text-primary)]">Konfirmasi</h3>
+          <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">{state.message}</p>
         </div>
         <div className="flex gap-2 pt-1">
           <button
             onClick={handleCancel}
-            className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+            className="flex-1 h-10 rounded-xl bg-[var(--tab-bar)] hover:bg-[var(--border)] text-[var(--text-primary)] font-bold text-xs transition-all cursor-pointer"
           >
             Batal
           </button>

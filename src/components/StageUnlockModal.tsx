@@ -61,7 +61,7 @@ export default function StageUnlockModal({
           initial={{ scale: 0.9, y: 20, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           exit={{ scale: 0.9, y: 20, opacity: 0 }}
-          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white border border-slate-200 p-6 shadow-xl z-10 rounded-2xl"
+          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 shadow-xl z-10 rounded-2xl"
         >
           {/* Confetti decoration */}
           <div className="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-50 via-white to-white" />
@@ -69,7 +69,7 @@ export default function StageUnlockModal({
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 p-1 rounded-full bg-slate-50 text-slate-600 hover:text-slate-655 border border-slate-200"
+            className="absolute right-4 top-4 p-1 rounded-full bg-slate-50 text-[var(--text-secondary)] hover:text-slate-655 border border-[var(--border)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -79,25 +79,25 @@ export default function StageUnlockModal({
             <motion.div
               animate={{ rotate: [0, -10, 10, -10, 10, 0] }}
               transition={{ repeat: Infinity, duration: 3, repeatDelay: 1 }}
-              className="p-4 rounded-full bg-emerald-50 border-2 border-emerald-100 text-emerald-800 mb-4"
+              className="p-4 rounded-full bg-[var(--accent-light)] border-2 border-[var(--accent)]/20 text-[var(--accent)] mb-4"
             >
               <Award className="h-10 w-10 fill-emerald-100" />
             </motion.div>
 
-            <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
-              <Sparkles className="h-5 w-5 text-emerald-800 animate-spin" />
+            <h2 className="font-display text-2xl font-black tracking-tight text-[var(--text-primary)] flex items-center gap-1.5">
+              <Sparkles className="h-5 w-5 text-[var(--accent)] animate-spin" />
               Tangga Selesai!
             </h2>
-            <p className="text-xs font-mono text-emerald-800 mt-1 uppercase tracking-widest">
+            <p className="text-xs font-mono text-[var(--accent)] mt-1 uppercase tracking-widest">
               {completedStage.name}
             </p>
           </div>
 
           <div className="my-5 bg-slate-50 p-4 rounded-2xl border border-slate-150 text-center">
-            <p className="text-xs text-slate-600 leading-relaxed italic">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed italic">
               "{getCongratulationText()}"
             </p>
-            <p className="text-sm font-mono font-bold text-slate-900 font-extrabold mt-2.5">
+            <p className="text-sm font-mono font-bold text-[var(--text-primary)] font-extrabold mt-2.5">
               Total Terkumpul: {formatIDR(completedStage.currentAmount)}
             </p>
           </div>
@@ -109,20 +109,20 @@ export default function StageUnlockModal({
                 Tahap Selanjutnya:
               </span>
               <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-150">
-                <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-emerald-800 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-[var(--accent)] flex items-center justify-center font-bold">
                   {nextStage.order}
                 </div>
                 <div className="flex-1 text-left min-w-0">
-                  <h4 className="text-sm font-bold text-slate-800 truncate">{nextStage.name}</h4>
-                  <p className="text-[10px] text-slate-600 truncate">Target: {formatIDR(nextStage.targetAmount)}</p>
+                  <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">{nextStage.name}</h4>
+                  <p className="text-[10px] text-[var(--text-secondary)] truncate">Target: {formatIDR(nextStage.targetAmount)}</p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-emerald-800 shrink-0" />
+                <ArrowRight className="h-4 w-4 text-[var(--accent)] shrink-0" />
               </div>
             </div>
           ) : (
             <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/30 text-center mb-6">
-              <p className="text-xs font-bold text-emerald-800">🎉 SELAMAT! MANDIRI FINANSIAL SEJATI 🎉</p>
-              <p className="text-[10px] text-slate-600 mt-1">Kamu telah menyelesaikan seluruh 4 tingkat Tangga Prioritas Keuangan!</p>
+              <p className="text-xs font-bold text-[var(--accent)]">🎉 SELAMAT! MANDIRI FINANSIAL SEJATI 🎉</p>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-1">Kamu telah menyelesaikan seluruh 4 tingkat Tangga Prioritas Keuangan!</p>
             </div>
           )}
 
@@ -146,7 +146,7 @@ export default function StageUnlockModal({
           {/* Action Button */}
           <button
             onClick={onClose}
-            className="w-full h-11 rounded-2xl bg-emerald-800 text-white font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-teal-400 transition-colors cursor-pointer"
+            className="w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-teal-400 transition-colors cursor-pointer"
           >
             Lanjut Naik Tangga
           </button>

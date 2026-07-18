@@ -295,13 +295,13 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           onKeyDown={handleKeyDown}
           placeholder="Contoh: jajan kopi susu 25rb di starbucks pakai qris bca"
           rows={2}
-          className="w-full rounded-2xl bg-white border border-slate-200 p-3.5 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 resize-none transition-all shadow-sm"
+          className="w-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 pr-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 resize-none transition-all shadow-sm"
           disabled={isLoading}
         />
         <button
           onClick={handleParse}
           disabled={isLoading || !inputText.trim()}
-          className="absolute right-2.5 bottom-2.5 h-9 w-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer hover:bg-emerald-900"
+          className="absolute right-2.5 bottom-2.5 h-9 w-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer hover:bg-emerald-900"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -322,7 +322,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       )}
 
       {/* Mode indicator */}
-      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium">
+      <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-medium">
         <Sparkles className="h-3 w-3 shrink-0" />
         <span>
           {profile?.aiMode === "local"
@@ -337,16 +337,16 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       {/* Debug Info (collapsible) */}
       {debugInfo && (
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[10px] text-slate-600 font-mono space-y-1">
+        <div className="p-3 rounded-xl bg-slate-50 border border-[var(--border)] text-[10px] text-[var(--text-secondary)] font-mono space-y-1">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider cursor-pointer"
           >
             {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             Detail Hasil Parser
           </button>
           {showAdvanced && (
-            <pre className="whitespace-pre-wrap text-[10px] text-slate-500 leading-relaxed mt-1.5">
+            <pre className="whitespace-pre-wrap text-[10px] text-[var(--text-secondary)] leading-relaxed mt-1.5">
               {JSON.stringify(debugInfo, null, 2)}
             </pre>
           )}
@@ -359,7 +359,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           <button
             key={example}
             onClick={() => setInputText(example)}
-            className="text-[10px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:border-emerald-300 hover:text-emerald-800 hover:bg-emerald-50 transition-all active:scale-95 cursor-pointer"
+            className="text-[10px] px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--text-secondary)] hover:border-emerald-300 hover:text-[var(--accent)] hover:bg-[var(--accent-light)] transition-all active:scale-95 cursor-pointer"
           >
             {example}
           </button>

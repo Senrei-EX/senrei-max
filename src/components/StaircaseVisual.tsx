@@ -39,16 +39,16 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
   };
 
   return (
-    <div className="relative w-full py-6 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm animate-fadeIn">
+    <div className="relative w-full py-6 px-4 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm animate-fadeIn">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="font-display text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+          <h3 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
             Tangga Prioritas
-            <span className="text-xs bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-100 font-sans font-normal">
+            <span className="text-xs bg-[var(--accent-light)] text-[var(--accent)] px-2 py-0.5 rounded-full border border-[var(--accent)]/20 font-sans font-normal">
               Urut
             </span>
           </h3>
-          <p className="text-xs text-slate-600 mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Tekan kartu tangga untuk info & detail breakdown kontribusi
           </p>
         </div>
@@ -59,12 +59,12 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             const nextMode = displayMode === "locked_visible" ? "locked_collapsed" : "locked_visible";
             onToggleDisplayMode(nextMode);
           }}
-          className="flex items-center gap-1.5 text-[10px] bg-slate-50 hover:bg-slate-900 text-slate-600 font-mono font-bold px-2.5 py-1.5 rounded-xl border border-slate-200 active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 text-[10px] bg-slate-50 hover:bg-slate-900 text-[var(--text-secondary)] font-mono font-bold px-2.5 py-1.5 rounded-xl border border-[var(--border)] active:scale-95 transition-all cursor-pointer"
           title="Ubah mode tampilan tangga"
         >
           {displayMode === "locked_collapsed" ? (
             <>
-              <Eye className="h-3 w-3 text-emerald-800" />
+              <Eye className="h-3 w-3 text-[var(--accent)]" />
               <span>Semua</span>
             </>
           ) : (
@@ -86,17 +86,17 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
           <motion.div
             key={stage.id}
             style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
-            className="relative z-10 p-3 bg-emerald-50/15 border border-emerald-100/70 rounded-2xl opacity-80 flex items-center gap-3 hover:bg-emerald-50/20 transition-all select-none"
+            className="relative z-10 p-3 bg-[var(--accent-light)]/15 border border-[var(--accent)]/20/70 rounded-2xl opacity-80 flex items-center gap-3 hover:bg-[var(--accent-light)]/20 transition-all select-none"
             whileHover={{ x: 2 }}
           >
-            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-800 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-[var(--accent)] flex items-center justify-center shrink-0">
               <CheckCircle className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h4 className="font-display font-bold text-xs text-slate-700 leading-none">
+              <h4 className="font-display font-bold text-xs text-[var(--text-primary)] leading-none">
                 {stage.name.split(" (")[0]}
               </h4>
-              <p className="text-[9px] text-emerald-700 font-semibold uppercase mt-0.5 tracking-wider">
+              <p className="text-[9px] text-[var(--accent)] font-semibold uppercase mt-0.5 tracking-wider">
                 Lunas (Tahap {stage.order})
               </p>
             </div>
@@ -118,28 +118,28 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                 setExpandedStageId(expandedStageId === stage.id ? "" : stage.id);
               }}
               style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
-              className="relative z-10 p-4 rounded-2xl border bg-emerald-50/50 border-emerald-700 shadow-sm cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-95"
+              className="relative z-10 p-4 rounded-2xl border bg-[var(--accent-light)]/50 border-emerald-700 shadow-sm cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-95"
               whileHover={{ x: 4 }}
               id={`stair-step-${stage.id}`}
             >
               <div className="flex items-start gap-4">
                 {/* Step Indicator */}
-                <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-emerald-800 text-white font-bold">
+                <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-[var(--accent)] text-white font-bold">
                   <span>{stage.order}</span>
                   {/* Flame/Beacon icon for Active item */}
                   <span className="absolute -top-1 -right-1 flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-800"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
                   </span>
                 </div>
 
                 {/* Step Details */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-display tracking-tight font-bold text-base leading-tight text-slate-800">
+                    <h4 className="font-display tracking-tight font-bold text-base leading-tight text-[var(--text-primary)]">
                       {stage.name.split(" (")[0]}
                     </h4>
-                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-400/10 text-emerald-800 border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
+                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-400/10 text-[var(--accent)] border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
                       <Flame className="h-2.5 w-2.5 fill-teal-300" /> Aktif
                     </span>
                   </div>
@@ -147,14 +147,14 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                   {stage.targetAmount > 0 ? (
                     <div className="mt-2">
                       <div className="flex items-baseline justify-between gap-1 text-[11px] font-mono mb-1">
-                        <span className="text-emerald-800 font-bold">{formatIDR(stage.currentAmount)}</span>
-                        <span className="text-slate-500 text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
+                        <span className="text-[var(--accent)] font-bold">{formatIDR(stage.currentAmount)}</span>
+                        <span className="text-[var(--text-secondary)] text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
                       </div>
 
                       {/* Progress Track */}
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/40">
+                      <div className="w-full h-1.5 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]/40">
                         <motion.div
-                          className="h-full rounded-full bg-emerald-800"
+                          className="h-full rounded-full bg-[var(--accent)]"
                           initial={{ width: 0 }}
                           animate={{ width: `${progressPercent}%` }}
                           transition={{ duration: 0.8, ease: "easeOut" }}
@@ -162,28 +162,28 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                       </div>
                       
                       <div className="flex justify-between items-center mt-1">
-                        <span className="text-[10px] text-slate-500 font-sans">
-                          Progres: <strong className="font-mono text-slate-700">{progressPercent}%</strong>
+                        <span className="text-[10px] text-[var(--text-secondary)] font-sans">
+                          Progres: <strong className="font-mono text-[var(--text-primary)]">{progressPercent}%</strong>
                         </span>
                         {progressPercent < 100 && (
-                          <span className="text-[9px] text-emerald-800 font-sans flex items-center gap-0.5">
+                          <span className="text-[9px] text-[var(--accent)] font-sans flex items-center gap-0.5">
                             Kurang {formatIDR(stage.targetAmount - stage.currentAmount)} lagi <ArrowUpRight className="h-2.5 w-2.5" />
                           </span>
                         )}
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-1 text-[10px] text-slate-500 italic">
+                    <div className="mt-1 text-[10px] text-[var(--text-secondary)] italic">
                       Target belum dikonfigurasi
                     </div>
                   )}
 
                   {/* Inline collapse/expand breakdown */}
                   {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-slate-200/60 animate-fadeIn">
+                    <div className="mt-3 pt-3 border-t border-[var(--border)]/60 animate-fadeIn">
                       {(stage.id === "tempat_tinggal" || stage.id === "dana_pensiun") ? (
                         <div className="space-y-2.5">
-                          <span className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider block">
+                          <span className="text-[9px] font-bold text-[var(--accent)] uppercase tracking-wider block">
                             Breakdown Sumber Kontribusi
                           </span>
                           
@@ -196,11 +196,11 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                             return (
                               <div className="space-y-1">
                                 <div className="flex justify-between text-[10px] font-mono">
-                                  <span className="text-slate-600">Tabungan Cash (Likuid)</span>
-                                  <span className="text-emerald-800 font-bold">{formatIDR(cashVal)} ({cashPct}%)</span>
+                                  <span className="text-[var(--text-secondary)]">Tabungan Cash (Likuid)</span>
+                                  <span className="text-[var(--accent)] font-bold">{formatIDR(cashVal)} ({cashPct}%)</span>
                                 </div>
-                                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                                  <div className="h-full bg-emerald-800 rounded-full" style={{ width: `${cashPct}%` }} />
+                                <div className="w-full h-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
+                                  <div className="h-full bg-[var(--accent)] rounded-full" style={{ width: `${cashPct}%` }} />
                                 </div>
                               </div>
                             );
@@ -215,26 +215,26 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                             return (
                               <div className="space-y-1">
                                 <div className="flex justify-between text-[10px] font-mono">
-                                  <span className="text-slate-600">Investasi (Portofolio)</span>
-                                  <span className="text-emerald-700 font-bold">{formatIDR(investVal)} ({investPct}%)</span>
+                                  <span className="text-[var(--text-secondary)]">Investasi (Portofolio)</span>
+                                  <span className="text-[var(--accent)] font-bold">{formatIDR(investVal)} ({investPct}%)</span>
                                 </div>
-                                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="w-full h-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
                                   <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${investPct}%` }} />
                                 </div>
                               </div>
                             );
                           })()}
 
-                          <p className="text-[9px] text-slate-500 italic mt-1 leading-normal">
+                          <p className="text-[9px] text-[var(--text-secondary)] italic mt-1 leading-normal">
                             💡 Tabung langsung ke instrumen investasi untuk mempercepat penyelesaian tangga {stage.name.split(" (")[0]}.
                           </p>
                         </div>
                       ) : stage.id === "dana_darurat" ? (
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[9px] text-slate-600 leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
                           🛡️ <strong>Aturan Ketat Likuiditas (3c)</strong>: Dana Darurat wajib disimpan 100% dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi berisiko.
                         </div>
                       ) : (
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[9px] text-slate-600 leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
                           👶 <strong>Dana Pendidikan Anak</strong>: Sangat disarankan disimpan dalam instrumen yang aman dan berisiko rendah agar siap ditarik saat pembayaran uang pangkal sekolah.
                         </div>
                       )}
@@ -246,7 +246,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                             e.stopPropagation();
                             onQuickDeposit(stage.id);
                           }}
-                          className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-850 text-white font-bold text-xs hover:bg-emerald-800 transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
+                          className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-850 text-white font-bold text-xs hover:bg-[var(--accent)] transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
                         >
                           <PiggyBank className="h-3.5 w-3.5" />
                           Setor Tabungan Cepat
@@ -257,7 +257,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
 
                   {/* Unlock rule */}
                   {!isExpanded && (
-                    <p className="mt-2 text-[9px] text-slate-600 bg-slate-50/40 p-2 rounded-lg border border-slate-200/40 italic">
+                    <p className="mt-2 text-[9px] text-[var(--text-secondary)] bg-slate-50/40 p-2 rounded-lg border border-[var(--border)]/40 italic">
                       Aturan buka: {stage.unlockRule}
                     </p>
                   )}
@@ -278,31 +278,31 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             <motion.div
               key={stage.id}
               style={{ marginLeft: `${(stage.order - 1) * 8}px` }}
-              className="relative z-10 p-4 rounded-2xl border bg-slate-100/35 border-slate-200/60 opacity-60 flex items-start gap-4 select-none cursor-not-allowed"
+              className="relative z-10 p-4 rounded-2xl border bg-[var(--tab-bar)]/35 border-[var(--border)]/60 opacity-60 flex items-start gap-4 select-none cursor-not-allowed"
               id={`stair-step-${stage.id}`}
             >
               {/* Locked Step Indicator */}
-              <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-slate-200 text-slate-500">
+              <div className="relative flex items-center justify-center w-10 h-10 rounded-xl shrink-0 font-display font-black text-xs bg-[var(--border)] text-[var(--text-secondary)]">
                 <Lock className="h-3.5 w-3.5" />
               </div>
 
               {/* Locked Details */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-display tracking-tight font-medium text-sm text-slate-500 leading-tight">
+                  <h4 className="font-display tracking-tight font-medium text-sm text-[var(--text-secondary)] leading-tight">
                     {stage.name.split(" (")[0]}
                   </h4>
-                  <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                  <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[var(--tab-bar)] text-[var(--text-secondary)] border border-[var(--border)] shrink-0">
                     Terkunci
                   </span>
                 </div>
 
                 <div className="mt-2">
                   <div className="flex items-baseline justify-between gap-1 text-[11px] font-mono mb-1">
-                    <span className="text-slate-500 font-medium">{formatIDR(stage.currentAmount)}</span>
-                    <span className="text-slate-400 text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
+                    <span className="text-[var(--text-secondary)] font-medium">{formatIDR(stage.currentAmount)}</span>
+                    <span className="text-[var(--text-muted)] text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
                   </div>
-                  <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="w-full h-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
                     <div className="h-full bg-slate-300" style={{ width: `${progressPercent}%` }} />
                   </div>
                 </div>
@@ -315,21 +315,21 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
         {displayMode === "locked_collapsed" && lockedStages.length > 0 && (
           <motion.div
             style={{ marginLeft: `${(Math.max(...lockedStages.map(s => s.order)) - 1) * 8}px` }}
-            className="relative z-10 p-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/20 text-slate-550 flex items-center gap-3 select-none"
+            className="relative z-10 p-4 rounded-2xl border border-dashed border-[var(--border)] bg-slate-50/20 text-slate-550 flex items-center gap-3 select-none"
             id="collapsed-locked-stages"
             whileHover={{ x: 2 }}
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0">
-              <Lock className="h-4 w-4 text-slate-600" />
+            <div className="w-10 h-10 rounded-xl bg-slate-50 border border-[var(--border)]/80 flex items-center justify-center shrink-0">
+              <Lock className="h-4 w-4 text-[var(--text-secondary)]" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs font-bold text-slate-600 font-display flex items-center gap-1">
+              <h4 className="text-xs font-bold text-[var(--text-secondary)] font-display flex items-center gap-1">
                 Tahap Terkunci ({lockedStages.length})
               </h4>
               <p className="text-[10px] text-slate-550 mt-0.5 truncate leading-tight">
                 {lockedStages.map(s => s.name.split(" (")[0]).join(" • ")}
               </p>
-              <p className="text-[9px] text-emerald-800/85 mt-1 font-sans font-medium">
+              <p className="text-[9px] text-[var(--accent)]/85 mt-1 font-sans font-medium">
                 Selesaikan tahap {activeStage?.name.split(" (")[0]} untuk membuka tangga ini.
               </p>
             </div>

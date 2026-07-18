@@ -52,10 +52,10 @@ export default function ActivityHeatmap({
   });
 
   const getIntensityClass = (amount: number) => {
-    if (amount === 0) return "bg-slate-50 text-slate-450 hover:bg-slate-100 border-slate-100";
-    if (amount < 50000) return "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-100/50";
+    if (amount === 0) return "bg-slate-50 text-slate-450 hover:bg-[var(--tab-bar)] border-[var(--border-light)]";
+    if (amount < 50000) return "bg-[var(--accent-light)] text-[var(--accent)] hover:bg-emerald-100 border-[var(--accent)]/20";
     if (amount < 200000) return "bg-emerald-100/70 text-emerald-900 hover:bg-emerald-200/50 border-emerald-200/30";
-    if (amount < 750000) return "bg-emerald-700 text-white hover:bg-emerald-850 border-emerald-800/30";
+    if (amount < 750000) return "bg-[var(--accent-hover)] text-white hover:bg-emerald-850 border-emerald-800/30";
     return "bg-emerald-850 text-white font-bold hover:bg-emerald-900 border-emerald-900";
   };
 
@@ -72,23 +72,23 @@ export default function ActivityHeatmap({
   };
 
   return (
-    <div className="flex flex-col gap-4 p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+    <div className="flex flex-col gap-4 p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-            <Calendar className="h-4 w-4 text-emerald-700" /> Kalender Dana
+          <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-1.5">
+            <Calendar className="h-4 w-4 text-[var(--accent)]" /> Kalender Dana
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Grafik aktivitas transaksi bulan {monthNames[month]}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 text-[9px] text-slate-500 font-mono">
+        <div className="flex items-center gap-1 text-[9px] text-[var(--text-secondary)] font-mono">
           <span>0</span>
-          <div className="w-2.5 h-2.5 rounded bg-slate-50 border border-slate-100" />
-          <div className="w-2.5 h-2.5 rounded bg-emerald-50 border border-emerald-100/50" />
+          <div className="w-2.5 h-2.5 rounded bg-slate-50 border border-[var(--border-light)]" />
+          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)] border border-[var(--accent)]/20" />
           <div className="w-2.5 h-2.5 rounded bg-emerald-100/70 border border-emerald-200/30" />
-          <div className="w-2.5 h-2.5 rounded bg-emerald-700" />
+          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-hover)]" />
           <div className="w-2.5 h-2.5 rounded bg-emerald-850" />
           <span>750k+</span>
         </div>
@@ -129,13 +129,13 @@ export default function ActivityHeatmap({
                   <span className={`text-[7px] px-1 py-0.5 rounded-full font-semibold leading-none mt-px ${
                     dailyBudget && dailyBudget > 0
                       ? amount > dailyBudget
-                        ? "bg-rose-100 text-rose-700"
+                        ? "bg-rose-100 text-[var(--danger-text)]"
                         : amount > dailyBudget * 0.7
                         ? "bg-amber-100 text-amber-700"
                         : amount > dailyBudget * 0.3
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-emerald-50 text-emerald-600"
-                      : "bg-emerald-50 text-emerald-600"
+                        ? "bg-emerald-100 text-[var(--accent)]"
+                        : "bg-[var(--accent-light)] text-emerald-600"
+                      : "bg-[var(--accent-light)] text-emerald-600"
                   }`}>{compact}</span>
                 )}
               </button>

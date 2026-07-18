@@ -269,8 +269,8 @@ export function ReportTab() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-black text-slate-900 flex items-center gap-2">
-            <FileText className="h-6 w-6 text-emerald-800" /> Analisis Biaya & Pola
+          <h1 className="font-display text-2xl font-black text-[var(--text-primary)] flex items-center gap-2">
+            <FileText className="h-6 w-6 text-[var(--accent)]" /> Analisis Biaya & Pola
           </h1>
           <p className="text-xs text-slate-550 mt-1">
             Mesin AI mendeteksi pengeluaran tetap berulang dan fluktuasinya secara real-time.
@@ -302,13 +302,13 @@ export function ReportTab() {
       {/* CONDITIONAL ESTIMATE VIEWS */}
       {!cache ? (
         /* CASE A: Empty Cache State */
-        <div className="p-8 bg-white border border-slate-200 rounded-3xl text-center space-y-4 shadow-sm animate-fadeIn">
-          <div className="h-16 w-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-800 border border-emerald-100">
+        <div className="p-8 bg-[var(--card)] border border-[var(--border)] rounded-3xl text-center space-y-4 shadow-sm animate-fadeIn">
+          <div className="h-16 w-16 bg-[var(--accent-light)] rounded-full flex items-center justify-center mx-auto text-[var(--accent)] border border-[var(--accent)]/20">
             <FileText className="h-8 w-8" />
           </div>
           <div className="space-y-1.5 max-w-sm mx-auto">
-            <h3 className="text-sm font-bold text-slate-800">Evaluasi Pengeluaran Rutin</h3>
-            <p className="text-[11px] text-slate-500 leading-relaxed font-sans">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Evaluasi Pengeluaran Rutin</h3>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed font-sans">
               Ketuk tombol di bawah untuk mendeteksi item pengeluaran tetap berulang (seperti kos, listrik, Netflix, laundry) dan memprediksi biaya hidup rutin Anda dengan AI.
             </p>
           </div>
@@ -316,7 +316,7 @@ export function ReportTab() {
           <button
             onClick={handleGenerate}
             disabled={isLoading}
-            className="px-6 h-11 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs tracking-wide rounded-2xl transition-all shadow-sm active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 mx-auto cursor-pointer"
+            className="px-6 h-11 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs tracking-wide rounded-2xl transition-all shadow-sm active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 mx-auto cursor-pointer"
           >
             {isLoading ? (
               <>
@@ -360,35 +360,35 @@ export function ReportTab() {
 
           {/* Quick stats grid */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-              <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">
+            <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm">
+              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-bold tracking-wider block">
                 Pengeluaran Tetap Aktif
               </span>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-lg font-mono font-black text-slate-900">
+                <span className="text-lg font-mono font-black text-[var(--text-primary)]">
                   {formatIDR(clusters.reduce((acc, c) => acc + c.avg, 0))}
                 </span>
-                <span className="text-[10px] text-slate-400">/siklus</span>
+                <span className="text-[10px] text-[var(--text-muted)]">/siklus</span>
               </div>
-              <p className="text-[9px] text-slate-500 mt-1 leading-normal">
+              <p className="text-[9px] text-[var(--text-secondary)] mt-1 leading-normal">
                 Dihitung dari rata-rata {clusters.length} item tetap yang terdeteksi.
               </p>
             </div>
 
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-              <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">
+            <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm">
+              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-bold tracking-wider block">
                 Alokasi Pendapatan
               </span>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-lg font-mono font-black text-emerald-800">
+                <span className="text-lg font-mono font-black text-[var(--accent)]">
                   {profile?.incomeMonthly 
                     ? `${Math.round((clusters.reduce((acc, c) => acc + c.avg, 0) / profile.incomeMonthly) * 100)}%`
                     : "0%"
                   }
                 </span>
-                <span className="text-[10px] text-slate-400">gaji</span>
+                <span className="text-[10px] text-[var(--text-muted)]">gaji</span>
               </div>
-              <p className="text-[9px] text-slate-500 mt-1 leading-normal">
+              <p className="text-[9px] text-[var(--text-secondary)] mt-1 leading-normal">
                 Rekomendasi alokasi biaya tetap ideal adalah di bawah 50%.
               </p>
             </div>
@@ -396,23 +396,23 @@ export function ReportTab() {
 
           {/* AI Narrative Section */}
           <div className="p-5 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-3xl border border-emerald-800/30 shadow-md relative overflow-hidden space-y-4">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-teal-400 fill-teal-400" />
                 <span className="text-xs uppercase font-black tracking-widest text-emerald-350">Narrative Pattern Engine</span>
               </div>
-              <span className="text-[8px] bg-emerald-800/80 text-teal-350 border border-teal-500/20 px-2 py-0.5 rounded-full font-sans uppercase font-bold tracking-wide">
+              <span className="text-[8px] bg-[var(--accent)]/80 text-teal-350 border border-teal-500/20 px-2 py-0.5 rounded-full font-sans uppercase font-bold tracking-wide">
                 Verified AI
               </span>
             </div>
 
             {isLoading ? (
               <div className="space-y-2 py-2 animate-pulse">
-                <div className="h-3.5 bg-white/10 rounded-lg w-3/4" />
-                <div className="h-3.5 bg-white/10 rounded-lg w-5/6" />
-                <div className="h-3.5 bg-white/10 rounded-lg w-2/3" />
+                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-3/4" />
+                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-5/6" />
+                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-2/3" />
               </div>
             ) : error ? (
               <div className="flex items-center gap-2 p-3 bg-red-955/40 border border-red-500/20 rounded-2xl text-xs text-red-300">
@@ -441,46 +441,46 @@ export function ReportTab() {
 
           {/* Clustering Cards */}
           <div className="space-y-3">
-            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1">
+            <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" /> Item Tetap Terdeteksi
             </h2>
 
             {clusters.length === 0 ? (
-              <div className="p-6 text-center bg-white border border-slate-200 rounded-2xl text-xs text-slate-400 font-sans">
+              <div className="p-6 text-center bg-[var(--card)] border border-[var(--border)] rounded-2xl text-xs text-[var(--text-muted)] font-sans">
                 Belum ada item berulang terdeteksi. Catat pengeluaran rutin Anda seperti Kos, Netflix, atau Listrik dengan kategori "Tetap".
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {clusters.map((c, i) => (
-                  <div key={i} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col justify-between space-y-3">
+                  <div key={i} className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm flex flex-col justify-between space-y-3">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h3 className="text-sm font-bold text-slate-800 capitalize leading-snug">
+                        <h3 className="text-sm font-bold text-[var(--text-primary)] capitalize leading-snug">
                           {c.name}
                         </h3>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
-                          Rata-rata: <strong className="font-mono text-slate-600">{formatIDR(c.avg)}</strong>
+                        <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                          Rata-rata: <strong className="font-mono text-[var(--text-secondary)]">{formatIDR(c.avg)}</strong>
                         </p>
                       </div>
                       <span className={`text-[8px] font-sans uppercase font-bold tracking-wide px-2 py-0.5 rounded-full border ${
                         c.isStable 
-                          ? "bg-emerald-50 border-emerald-250 text-emerald-800" 
+                          ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)]" 
                           : "bg-amber-50 border-amber-250 text-amber-800"
                       }`}>
                         {c.isStable ? "Stabil" : "Fluktuatif"}
                       </span>
                     </div>
 
-                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                      <div className="flex justify-between text-[8px] uppercase font-bold text-slate-400 tracking-wider">
+                    <div className="space-y-1.5 pt-2 border-t border-[var(--border-light)]">
+                      <div className="flex justify-between text-[8px] uppercase font-bold text-[var(--text-muted)] tracking-wider">
                         <span>Rentang Nominal</span>
                         <span>Frekuensi</span>
                       </div>
                       <div className="flex justify-between items-center text-xs">
-                        <span className="font-mono font-medium text-slate-700">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
                           {c.isStable ? formatIDR(c.avg) : `${formatIDR(c.minAmt)} - ${formatIDR(c.maxAmt)}`}
                         </span>
-                        <span className="font-sans font-bold text-slate-600">
+                        <span className="font-sans font-bold text-[var(--text-secondary)]">
                           {c.count}x siklus
                         </span>
                       </div>
@@ -494,20 +494,20 @@ export function ReportTab() {
       )}
 
       {/* Full Financial Insight Section */}
-      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+      <div className="p-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-800" /> AI Insight Penuh
+            <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> AI Insight Penuh
             </h2>
-            <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+            <p className="text-[10px] text-[var(--text-muted)] mt-0.5 leading-normal">
               Analisis komprehensif seluruh transaksi dengan AI — pola belanja, rasio, dan saran personal.
             </p>
           </div>
           <button
             onClick={handleFullInsight}
             disabled={isInsightLoading}
-            className="h-9 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-9 px-4 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             {isInsightLoading ? (
               <><div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> Memproses...</>
@@ -518,14 +518,14 @@ export function ReportTab() {
         </div>
 
         {insightError && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-bold flex items-center gap-2">
+          <div className="p-3 bg-[var(--danger-bg)] border border-rose-200 rounded-xl text-xs text-[var(--danger-text)] font-bold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" /> {insightError}
           </div>
         )}
 
         {fullInsight && !isInsightLoading && (
           <div className="p-4 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-2xl border border-emerald-800/30 shadow-md relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
             <div className="text-xs leading-relaxed text-slate-200 font-sans font-light whitespace-pre-line relative z-10 [&_strong]:text-white [&_strong]:font-bold">
               {fullInsight}
             </div>
@@ -534,26 +534,26 @@ export function ReportTab() {
 
         {isInsightLoading && (
           <div className="space-y-2 py-2 animate-pulse">
-            <div className="h-3.5 bg-slate-200 rounded-lg w-3/4" />
-            <div className="h-3.5 bg-slate-200 rounded-lg w-5/6" />
-            <div className="h-3.5 bg-slate-200 rounded-lg w-2/3" />
+            <div className="h-3.5 bg-[var(--border)] rounded-lg w-3/4" />
+            <div className="h-3.5 bg-[var(--border)] rounded-lg w-5/6" />
+            <div className="h-3.5 bg-[var(--border)] rounded-lg w-2/3" />
           </div>
         )}
       </div>
 
       {/* Composition Chart Section (Always visible) */}
-      <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+      <div className="p-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4">
         <div>
-          <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
+          <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
             <TrendingUp className="h-3.5 w-3.5" /> Komposisi & Tren 3 Siklus Terakhir
           </h2>
-          <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+          <p className="text-[10px] text-[var(--text-muted)] mt-0.5 leading-normal">
             Breakdown Pokok (kebutuhan), Jajan (keinginan), dan Tetap (kos/rutin) untuk mengukur alokasi.
           </p>
         </div>
 
         {cycleBreakdowns.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400 font-sans">
+          <div className="p-6 text-center text-xs text-[var(--text-muted)] font-sans">
             Butuh histori transaksi minimal 1 siklus untuk menampilkan tren.
           </div>
         ) : (
@@ -566,15 +566,15 @@ export function ReportTab() {
               return (
                 <div key={idx} className="space-y-2">
                   <div className="flex justify-between text-xs items-baseline">
-                    <span className="font-bold text-slate-800">{cb.cycle}</span>
+                    <span className="font-bold text-[var(--text-primary)]">{cb.cycle}</span>
                     <span className="text-[10px] text-slate-450 font-mono">Total: {formatIDR(cb.total)}</span>
                   </div>
 
                   {/* Stacked bar */}
-                  <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+                  <div className="w-full h-4 bg-[var(--tab-bar)] rounded-full overflow-hidden flex border border-[var(--border)]">
                     {pokokPct > 0 && (
                       <div 
-                        className="h-full bg-emerald-800 transition-all duration-300 relative group"
+                        className="h-full bg-[var(--accent)] transition-all duration-300 relative group"
                         style={{ width: `${pokokPct}%` }}
                         title={`Pokok: ${formatIDR(cb.pokok)} (${Math.round(pokokPct)}%)`}
                       />
@@ -596,9 +596,9 @@ export function ReportTab() {
                   </div>
 
                   {/* Legend percentage labels */}
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-sans font-semibold text-slate-500">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-sans font-semibold text-[var(--text-secondary)]">
                     <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded bg-emerald-800 block" />
+                      <span className="w-2 h-2 rounded bg-[var(--accent)] block" />
                       <span>Pokok: {formatIDR(cb.pokok)} ({Math.round(pokokPct)}%)</span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -619,17 +619,17 @@ export function ReportTab() {
 
       {/* Trend of "Tetap" Bar Chart (Always visible if data exists) */}
       {cycleBreakdowns.length > 0 && cycleBreakdowns.some(c => c.tetap > 0) && (
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+        <div className="p-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4">
           <div>
-            <h2 className="text-xs uppercase font-black tracking-wider text-slate-500 flex items-center gap-1.5">
+            <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5" /> Tren Pengeluaran Tetap Bulanan
             </h2>
-            <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+            <p className="text-[10px] text-[var(--text-muted)] mt-0.5 leading-normal">
               Jumlah nominal pengeluaran kategori Tetap di tiap siklus.
             </p>
           </div>
 
-          <div className="h-32 w-full flex items-end justify-around border-b border-slate-200 pb-2 px-4">
+          <div className="h-32 w-full flex items-end justify-around border-b border-[var(--border)] pb-2 px-4">
             {cycleBreakdowns.map((cb, idx) => {
               const maxTetap = Math.max(...cycleBreakdowns.map(c => c.tetap), 100000);
               const heightPct = (cb.tetap / maxTetap) * 100;
@@ -641,7 +641,7 @@ export function ReportTab() {
                     className="w-12 bg-gradient-to-t from-slate-600 to-slate-500 rounded-t-lg transition-all duration-500 hover:opacity-80"
                     style={{ height: `${heightPct * 0.7}%` }} // Scale to fit text
                   />
-                  <span className="text-[10px] text-slate-600 font-semibold">{cb.cycle}</span>
+                  <span className="text-[10px] text-[var(--text-secondary)] font-semibold">{cb.cycle}</span>
                 </div>
               );
             })}

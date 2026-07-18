@@ -35,19 +35,19 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-6 text-slate-800 font-sans">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4 text-center">
-            <div className="h-12 w-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center justify-center p-6 text-[var(--text-primary)] font-sans">
+          <div className="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-4 text-center">
+            <div className="h-12 w-12 bg-[var(--danger-bg)] text-[var(--danger-text)] rounded-full flex items-center justify-center mx-auto">
               <AlertTriangle className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">Aplikasi Mengalami Crash</h2>
-              <p className="text-xs text-slate-500 mt-1">Terjadi kesalahan saat memuat komponen utama.</p>
+              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Aplikasi Mengalami Crash</h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">Terjadi kesalahan saat memuat komponen utama.</p>
             </div>
             
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-150 text-left">
-              <span className="text-[9px] font-mono font-bold text-slate-400 block uppercase">Error Message</span>
-              <p className="text-xs font-mono text-rose-600 font-semibold break-all mt-0.5">
+              <span className="text-[9px] font-mono font-bold text-[var(--text-muted)] block uppercase">Error Message</span>
+              <p className="text-xs font-mono text-[var(--danger-text)] font-semibold break-all mt-0.5">
                 {this.state.error?.name}: {this.state.error?.message}
               </p>
             </div>
@@ -55,7 +55,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
             <div className="flex gap-2.5 pt-2">
               <button
                 onClick={() => window.location.reload()}
-                className="flex-1 h-10 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition-all cursor-pointer"
+                className="flex-1 h-10 rounded-xl bg-[var(--tab-bar)] text-[var(--text-primary)] hover:bg-[var(--border)] font-bold text-xs transition-all cursor-pointer"
               >
                 Muat Ulang Halaman
               </button>

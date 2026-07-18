@@ -1,10 +1,50 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
 
-:root {
-  --text-success: #065f46; /* emerald-800 */
-  --text-warning: #d97706; /* amber-600 */
-  --text-danger: #e11d48;  /* rose-600 */
+:root, [data-theme="light"] {
+  --bg: #FAF8F5;
+  --card: #FFFFFF;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --accent: #065F46;
+  --accent-hover: #047857;
+  --accent-light: #A7F3D0;
+  --accent-text: #FFFFFF;
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --tab-bar: #F1F5F9;
+  --tab-bar-border: #E2E8F0;
+  --danger-bg: #FFF1F2;
+  --danger-border: #FFE4E6;
+  --danger-text: #BE123C;
+  --danger-icon: #BE123C;
+  --success-text: #065f46;
+  --warning-text: #d97706;
+  --danger-text-color: #e11d48;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1511;
+  --card: #0F1D17;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent: #C4983E;
+  --accent-hover: #D4A853;
+  --accent-light: #2A3A2E;
+  --accent-text: #0B1511;
+  --border: #1E293B;
+  --border-light: #0F1D17;
+  --tab-bar: #0F1D17;
+  --tab-bar-border: #1E293B;
+  --danger-bg: #1A1A2E;
+  --danger-border: #2D1B1B;
+  --danger-text: #FCA5A5;
+  --danger-icon: #F87171;
+  --success-text: #86D99E;
+  --warning-text: #FBBF24;
+  --danger-text-color: #FCA5A5;
 }
 
 @theme {
@@ -15,8 +55,8 @@
 
 html, body {
   font-family: var(--font-sans);
-  background-color: #FAF8F5;
-  color: #1e293b;
+  background-color: var(--bg);
+  color: var(--text-primary);
   overflow-x: hidden;
   height: 100%;
 }

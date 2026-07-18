@@ -92,13 +92,13 @@ export default function CycleProgressRing({
           )}
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="font-mono text-lg font-black text-slate-900">
+          <span className="font-mono text-lg font-black text-[var(--text-primary)]">
             {displayPercent}%
           </span>
         </div>
       </div>
       {/* Caption — info pendukung */}
-      <span className="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-wider">
+      <span className="text-[10px] text-[var(--text-secondary)] font-mono font-bold uppercase tracking-wider">
         Hari ke-{cycleDay} dari {cycleLength} Siklus
       </span>
     </div>

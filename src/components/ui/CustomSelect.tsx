@@ -110,7 +110,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
   const dropdownEl = (
     <div
       ref={listRef}
-      className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+      className="bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
       style={{
         animation: `${modal ? "cdIn" : "cdFadeIn"} 0.15s ease-out`,
         width: modal ? "min(calc(100vw - 32px), 400px)" : "100%",
@@ -119,7 +119,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
       {groups.map((group, gi) => (
         <React.Fragment key={gi}>
           {group.label && (
-            <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+            <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
               {group.label}
             </div>
           )}
@@ -131,10 +131,10 @@ export default function CustomSelect({ value, onChange, children, className = ""
                 data-opt-item
                 onClick={() => { onChange(opt.value); close(); }}
                 onMouseEnter={() => setFocusedIdx(fi)}
-                className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
-                  fi === focusedIdx ? "bg-emerald-50" : ""
+                className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-[var(--accent-light)] ${
+                  fi === focusedIdx ? "bg-[var(--accent-light)]" : ""
                 } ${
-                  opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
+                  opt.value === value ? "text-[var(--accent)] font-bold bg-[var(--accent-light)]/50" : "text-[var(--text-primary)]"
                 }`}
               >
                 {opt.label}
@@ -157,11 +157,11 @@ export default function CustomSelect({ value, onChange, children, className = ""
           onMouseDown={(e) => { if (open) e.stopPropagation(); }}
           onClick={() => setOpen((prev) => !prev)}
           className={`flex items-center justify-between cursor-pointer select-none w-full ${
-            buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
+            buttonClassName || "text-xs rounded-2xl bg-[var(--card)] border border-slate-250 p-3 pr-8 text-[var(--text-primary)] font-medium"
           }`}
         >
-          <span className={selected ? "text-slate-800" : "text-slate-400"}>{displayLabel}</span>
-          <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+          <span className={selected ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}>{displayLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-[var(--text-muted)] shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
 
         {open && !modal && (

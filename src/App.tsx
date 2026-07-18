@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin } from "./lib/db";
+import { ThemeProvider } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
 import CycleProgressRing from "./components/CycleProgressRing";
@@ -554,23 +555,23 @@ export default function App() {
   // Show loading splash while IndexedDB is resolving (prevents blank screen)
   if (!hasLoadedOnce.current) {
     return (
-      <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center font-sans">
+      <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-4">
           <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm shrink-0" />
           <div className="text-center">
-            <p className="text-sm font-bold text-slate-700">Senrei</p>
-            <p className="text-xs text-slate-400 mt-1">{loadingStuck ? (loadingError ? `Error: ${loadingError}` : "Gagal memuat database.") : "Memuat data..."}</p>
+            <p className="text-sm font-bold text-[var(--text-primary)]">Senrei</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">{loadingStuck ? (loadingError ? `Error: ${loadingError}` : "Gagal memuat database.") : "Memuat data..."}</p>
           </div>
           {loadingStuck ? (
             <div className="flex flex-col items-center gap-2 mt-4">
-              <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold cursor-pointer">Refresh Halaman</button>
+              <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-[var(--accent)] text-white text-xs font-bold cursor-pointer">Refresh Halaman</button>
               <button onClick={handleHardReset} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Reset Database & Cache</button>
             </div>
           ) : (
             <div className="flex gap-1.5 mt-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "150ms" }} />
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-800 animate-bounce" style={{ animationDelay: "300ms" }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-bounce" style={{ animationDelay: "0ms" }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-bounce" style={{ animationDelay: "150ms" }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] animate-bounce" style={{ animationDelay: "300ms" }} />
             </div>
           )}
         </div>
@@ -586,18 +587,18 @@ export default function App() {
   // If PIN lock is enabled and not yet verified in this session, show the PIN Gate screen
   if (profile.pinLockEnabled && profile.pinLockCode && !pinVerified) {
     return (
-      <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col items-center justify-center text-slate-800 font-sans p-6 shadow-2xl relative border-x border-slate-200 overflow-hidden">
+      <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center text-[var(--text-primary)] font-sans p-6 shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
         {/* Glow */}
-        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-emerald-500/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-[var(--accent-light)]0/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
         <div className="w-full space-y-8 text-center max-w-[280px]">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-16 w-16 bg-emerald-50 border border-emerald-100 rounded-3xl flex items-center justify-center shadow-sm animate-pulse">
-              <Lock className="h-7 w-7 text-emerald-800" />
+            <div className="h-16 w-16 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-3xl flex items-center justify-center shadow-sm animate-pulse">
+              <Lock className="h-7 w-7 text-[var(--accent)]" />
             </div>
             <div>
-              <h1 className="text-lg font-black tracking-tight text-slate-900 mt-2">Aplikasi Terkunci</h1>
-              <p className="text-xs text-slate-500 mt-1">Masukkan PIN untuk mengakses Senrei</p>
+              <h1 className="text-lg font-black tracking-tight text-[var(--text-primary)] mt-2">Aplikasi Terkunci</h1>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">Masukkan PIN untuk mengakses Senrei</p>
             </div>
           </div>
 
@@ -609,7 +610,7 @@ export default function App() {
               inputMode="numeric"
               autoFocus
               placeholder="Masukkan PIN"
-              className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-white border border-slate-200 p-4 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
+              className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
               onChange={async (e) => {
                 const val = e.target.value.replace(/[^0-9]/g, "");
                 if (val.length === 4 || val.length === 6) {
@@ -624,7 +625,7 @@ export default function App() {
               }}
             />
           </div>
-          <p className="text-[10px] text-slate-500 leading-normal">
+          <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
             Data Anda disimpan secara privat di penyimpanan lokal browser Anda.
           </p>
         </div>
@@ -783,23 +784,24 @@ export default function App() {
   };
 
   return (
+    <ThemeProvider>
     <ToastProvider>
       <ConfirmDialog />
-    <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col justify-between text-slate-800 font-sans shadow-2xl relative border-x border-slate-200 overflow-hidden">
+    <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col justify-between text-[var(--text-primary)] font-sans shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
       
       {/* BACKGROUND GLOW ACCENTS */}
-      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-emerald-500/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-[var(--accent-light)]0/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
       <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-amber-500/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
       {/* STICKY HEADER */}
-      <header className="sticky top-0 z-40 bg-[#FAF8F5]/85 backdrop-blur-md border-b border-slate-200 p-4 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[var(--bg)]/85 backdrop-blur-md border-b border-[var(--border)] p-4 flex items-center justify-between">
         <div>
           {activeTab === "profil" ? (
             <div className="flex items-center gap-2.5">
               <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">PENGATURAN</span>
-                <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
+                <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono leading-none">PENGATURAN</span>
+                <h2 className="font-display text-sm font-black text-[var(--text-primary)] tracking-tight mt-0.5">
                   Profil & Pengaturan
                 </h2>
               </div>
@@ -808,8 +810,8 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">ANALISIS</span>
-                <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
+                <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono leading-none">ANALISIS</span>
+                <h2 className="font-display text-sm font-black text-[var(--text-primary)] tracking-tight mt-0.5">
                   Analisis Arus Kas
                 </h2>
               </div>
@@ -818,8 +820,8 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[9px] uppercase font-bold tracking-widest text-slate-500 font-mono leading-none">TARGET FINANSIAL</span>
-                <h2 className="font-display text-sm font-black text-slate-900 tracking-tight mt-0.5">
+                <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono leading-none">TARGET FINANSIAL</span>
+                <h2 className="font-display text-sm font-black text-[var(--text-primary)] tracking-tight mt-0.5">
                   Tangga Sustainment
                 </h2>
               </div>
@@ -828,7 +830,7 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
-                <span className="text-xs font-bold text-slate-800 leading-none">
+                <span className="text-xs font-bold text-[var(--text-primary)] leading-none">
                   {(() => {
                     const hour = new Date().getHours();
                     let timeGreet = "Halo";
@@ -856,7 +858,7 @@ export default function App() {
           {showInstallBtn && (
             <button
               onClick={handleInstallClick}
-              className="flex items-center gap-1.5 text-[10px] font-mono font-bold bg-emerald-800 text-white px-2.5 py-1 rounded-full border border-emerald-700 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 text-[10px] font-mono font-bold bg-[var(--accent)] text-white px-2.5 py-1 rounded-full border border-emerald-700 active:scale-95 transition-all cursor-pointer"
             >
               <Download className="h-3 w-3" /> PWA
             </button>
@@ -874,7 +876,7 @@ export default function App() {
                 className={`h-9 w-9 rounded-full object-cover border-2 aspect-square shrink-0 transition-all duration-300 ${
                   showUserMenu || activeTab === "profil"
                     ? "border-emerald-700 shadow-sm"
-                    : "border-slate-200 hover:border-emerald-700/50"
+                    : "border-[var(--border)] hover:border-emerald-700/50"
                 }`}
                 referrerPolicy="no-referrer"
               />
@@ -892,12 +894,12 @@ export default function App() {
 
           {/* DROPDOWN MENU */}
           {showUserMenu && (
-            <div className="absolute right-0 top-11 w-48 rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
+            <div className="absolute right-0 top-11 w-48 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
               {/* User Meta header */}
-              <div className="px-4 py-3 border-b border-slate-100 bg-[#FAF8F5]/60">
+              <div className="px-4 py-3 border-b border-[var(--border-light)] bg-[var(--bg)]/60">
                 <p className="text-[10px] text-slate-550 font-bold uppercase tracking-wider">Pengguna</p>
-                <p className="text-xs font-bold text-slate-800 truncate mt-0.5">{profile.name}</p>
-                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-100 mt-1">
+                <p className="text-xs font-bold text-[var(--text-primary)] truncate mt-0.5">{profile.name}</p>
+                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 mt-1">
                   💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
                 </span>
               </div>
@@ -912,11 +914,11 @@ export default function App() {
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                     activeTab === "profil" && profileSubSection === "profil"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <User className="h-3.5 w-3.5 text-emerald-700" />
+                  <User className="h-3.5 w-3.5 text-[var(--accent)]" />
                   <span>Profil</span>
                 </button>
 
@@ -928,11 +930,11 @@ export default function App() {
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                     activeTab === "profil" && profileSubSection === "preferences"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Settings className="h-3.5 w-3.5 text-emerald-700" />
+                  <Settings className="h-3.5 w-3.5 text-[var(--accent)]" />
                   <span>Setting</span>
                 </button>
 
@@ -944,22 +946,22 @@ export default function App() {
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                     activeTab === "profil" && profileSubSection === "custom_ai"
-                      ? "bg-emerald-50 text-emerald-800"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                   <span>AI Endpoint</span>
                 </button>
 
-                <div className="h-px bg-slate-100 my-1" />
+                <div className="h-px bg-[var(--tab-bar)] my-1" />
 
                 <button
                   onClick={() => {
                     setShowUserMenu(false);
                     handleResetApp();
                   }}
-                  className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--danger-text)] hover:bg-[var(--danger-bg)] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Keluar</span>
@@ -1009,10 +1011,10 @@ export default function App() {
               const pctOfDaily = dailyMax > 0 ? Math.min(Math.round((paceToday / dailyMax) * 100), 100) : 0;
 
               return (
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm relative overflow-hidden animate-fadeIn space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm relative overflow-hidden animate-fadeIn space-y-4">
                   {/* Header */}
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 font-mono">⚡ Sekilas Hari Ini</span>
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono">⚡ Sekilas Hari Ini</span>
                   </div>
 
                   {/* Warning badge if partial cycle skipped */}
@@ -1024,11 +1026,11 @@ export default function App() {
                   )}
 
                   {isFirstCyclePartial && onboardingRemainingCash !== null && (
-                    <div className="p-2.5 bg-emerald-50 border border-emerald-150 text-emerald-800 text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
-                      <Info className="h-3.5 w-3.5 shrink-0 text-emerald-700 mt-0.5" />
+                    <div className="p-2.5 bg-[var(--accent-light)] border border-emerald-150 text-[var(--accent)] text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
+                      <Info className="h-3.5 w-3.5 shrink-0 text-[var(--accent)] mt-0.5" />
                       <div>
                         <span className="block font-bold">Siklus Pertama (Parsial) Aktif ⚡</span>
-                        <span className="font-medium text-slate-700 block mt-0.5 leading-relaxed">
+                        <span className="font-medium text-[var(--text-primary)] block mt-0.5 leading-relaxed">
                           Jatah harian dihitung dari sisa uangmu (<strong>{formatIDR(onboardingRemainingCash)}</strong>) dikurangi jatah tabungan, lalu dibagi rata untuk sisa <strong>{trackedLength} hari</strong> hingga tanggal gajian berikutnya.
                         </span>
                       </div>
@@ -1038,8 +1040,8 @@ export default function App() {
                   {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
                   <div className="flex items-end justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 font-mono block">TOTAL PENGELUARAN HARI INI</span>
-                      <h3 className="font-display text-3xl font-black tracking-tight text-slate-900">
+                      <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-muted)] font-mono block">TOTAL PENGELUARAN HARI INI</span>
+                      <h3 className="font-display text-3xl font-black tracking-tight text-[var(--text-primary)]">
                         {formatIDR(spentToday)}
                       </h3>
                     </div>
@@ -1050,14 +1052,14 @@ export default function App() {
 
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
-                    <div className="flex justify-between text-[11px] font-medium text-slate-500">
+                    <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
                       <span>Pacing Belanja: <strong className="text-slate-850 font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
                       <span className="font-mono text-slate-550">{pctOfDaily}% terpakai</span>
                     </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                    <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
                       <div 
                         className={`h-full rounded-full transition-all duration-550 ${
-                          paceToday > dailyMax ? "bg-rose-600" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-emerald-800"
+                          paceToday > dailyMax ? "bg-rose-600" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-[var(--accent)]"
                         }`}
                         style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
                       />
@@ -1065,37 +1067,37 @@ export default function App() {
                   </div>
 
                   {/* 2-col mini breakdown */}
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-[10px]">
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[var(--border-light)] text-[10px]">
                     {/* Pokok */}
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
-                        <Wallet className="h-3.5 w-3.5 text-emerald-800 shrink-0" />
+                      <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
+                        <Wallet className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
                         <span>Pokok</span>
                       </div>
-                      <p className="font-mono text-sm font-black text-slate-800">
+                      <p className="font-mono text-sm font-black text-[var(--text-primary)]">
                         {formatIDR(spentKebutuhanToday)}
                       </p>
                     </div>
 
                     {/* Jajan */}
-                    <div className="p-2.5 rounded-xl bg-[#FAF8F5]/80 border border-slate-200 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider text-[8px] font-mono">
+                    <div className="p-2.5 rounded-xl bg-[var(--bg)]/80 border border-[var(--border)] flex flex-col gap-1.5">
+                      <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
                         <ShoppingBag className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                         <span>Jajan</span>
                       </div>
-                      <p className="font-mono text-sm font-black text-slate-800">
+                      <p className="font-mono text-sm font-black text-[var(--text-primary)]">
                         {formatIDR(spentKeinginanToday)}
                       </p>
                     </div>
 
                     {/* Tetap (Row 3, spans 2 columns) */}
                     {spentTetapToday > 0 && (
-                      <div className="col-span-2 p-2.5 rounded-xl bg-slate-50/50 border border-slate-200/50 flex items-center justify-between text-slate-500">
-                        <div className="flex items-center gap-1.5 text-slate-400 font-bold uppercase tracking-wider text-[8px] font-mono">
-                          <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <div className="col-span-2 p-2.5 rounded-xl bg-slate-50/50 border border-[var(--border)]/50 flex items-center justify-between text-[var(--text-secondary)]">
+                        <div className="flex items-center gap-1.5 text-[var(--text-muted)] font-bold uppercase tracking-wider text-[8px] font-mono">
+                          <FileText className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                           <span>Pengeluaran Tetap</span>
                         </div>
-                        <p className="font-mono text-xs font-bold text-slate-500">
+                        <p className="font-mono text-xs font-bold text-[var(--text-secondary)]">
                           {formatIDR(spentTetapToday)}
                         </p>
                       </div>
@@ -1107,37 +1109,37 @@ export default function App() {
 
             {/* 2. ACTIVE PRIORITY STAGE */}
             {activeStage && (
-              <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "50ms" }}>
+              <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "50ms" }}>
                 <div className="flex items-start justify-between">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-800 font-mono">Tahap Prioritas Aktif (Level {activeStage.order})</span>
-                    <h3 className="font-display text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
-                      <PiggyBank className="h-4.5 w-4.5 text-emerald-700" />
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent)] font-mono">Tahap Prioritas Aktif (Level {activeStage.order})</span>
+                    <h3 className="font-display text-lg font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+                      <PiggyBank className="h-4.5 w-4.5 text-[var(--accent)]" />
                       {activeStage.name.split(" (")[0]}
                     </h3>
                   </div>
-                  <div className="h-9 w-9 rounded-full bg-emerald-50 text-emerald-850 border border-emerald-100 flex items-center justify-center text-xs font-mono font-bold">
+                  <div className="h-9 w-9 rounded-full bg-[var(--accent-light)] text-emerald-850 border border-[var(--accent)]/20 flex items-center justify-center text-xs font-mono font-bold">
                     {Math.min(Math.round((activeStage.currentAmount / activeStage.targetAmount) * 100), 100)}%
                   </div>
                 </div>
 
                 {/* Funding bar progress */}
                 <div className="space-y-1.5">
-                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-[var(--tab-bar)] rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-emerald-800 rounded-full transition-all duration-700"
+                      className="h-full bg-[var(--accent)] rounded-full transition-all duration-700"
                       style={{ width: `${Math.min((activeStage.currentAmount / activeStage.targetAmount) * 100, 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <div className="flex justify-between text-[10px] text-[var(--text-secondary)] font-mono">
                     <span>{formatIDR(activeStage.currentAmount)}</span>
-                    <span className="text-slate-400">Target: {formatIDR(activeStage.targetAmount)}</span>
+                    <span className="text-[var(--text-muted)]">Target: {formatIDR(activeStage.targetAmount)}</span>
                   </div>
                 </div>
 
                 {/* Detailed explanation rules */}
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[10px] text-slate-600 space-y-1.5 leading-relaxed">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-800">
+                <div className="p-3 rounded-2xl bg-slate-50 border border-[var(--border-light)] text-[10px] text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                  <div className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
                     <Info className="h-3.5 w-3.5 shrink-0" />
                     <span>Aturan Pemuatan Tangga</span>
                   </div>
@@ -1198,11 +1200,11 @@ export default function App() {
               if (debtRatio > 0.3) {
                 const percentage = Math.round(debtRatio * 100);
                 return (
-                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-250 flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
-                    <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="p-4 rounded-2xl bg-[var(--danger-bg)] border border-rose-250 flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
+                    <AlertTriangle className="h-5 w-5 text-[var(--danger-text)] shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <span className="text-xs font-bold text-rose-800 uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
-                      <p className="text-xs text-slate-700 leading-relaxed">
+                      <span className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                      <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                         Total kewajiban utang & cicilan aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap batasi penggunaan BNPL dan stop utang baru!
                       </p>
                     </div>
@@ -1307,11 +1309,11 @@ export default function App() {
               }).filter(c => c.outstanding > 0);
 
               return (
-                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
-                  <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
-                    <CreditCard className="h-4.5 w-4.5 text-slate-700" />
+                <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
+                  <div className="flex items-center gap-1.5 border-b border-[var(--border-light)] pb-2">
+                    <CreditCard className="h-4.5 w-4.5 text-[var(--text-primary)]" />
                     <div>
-                      <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider leading-none">Kewajiban CC & PayLater</h4>
+                      <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider leading-none">Kewajiban CC & PayLater</h4>
                       <p className="text-[9px] text-slate-450 mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
                     </div>
                   </div>
@@ -1322,11 +1324,11 @@ export default function App() {
                     if (debtRatio > 0.3) {
                       const percentage = Math.round(debtRatio * 100);
                       return (
-                        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 animate-fadeIn">
-                          <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                        <div className="p-3 bg-[var(--danger-bg)] border border-rose-200 rounded-xl flex items-start gap-2.5 animate-fadeIn">
+                          <AlertTriangle className="h-4 w-4 text-[var(--danger-text)] shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-bold text-rose-700 uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
-                            <p className="text-[10px] text-slate-700 leading-normal">
+                            <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                            <p className="text-[10px] text-[var(--text-primary)] leading-normal">
                               Total utang aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap segera rem belanja non-esensial!
                             </p>
                           </div>
@@ -1337,20 +1339,20 @@ export default function App() {
                   })()}
 
                   {cardDebts.length === 0 ? (
-                    <div className="py-2 text-center text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center gap-1.5">
+                    <div className="py-2 text-center text-xs font-medium text-[var(--accent)] bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl flex items-center justify-center gap-1.5">
                       <span>🎉 Semua tagihan CC & PayLater lunas!</span>
                     </div>
                   ) : (
                     <div className="space-y-2">
                       {cardDebts.map(card => {
-                        let badgeClass = "text-emerald-800 bg-emerald-50 border-emerald-100";
+                        let badgeClass = "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20";
                         let progressText = "";
 
                         if (card.diffDays < 0) {
-                          badgeClass = "text-rose-600 bg-rose-50 border-rose-100 font-bold";
+                          badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold";
                           progressText = `Terlambat ${Math.abs(card.diffDays)} hari!`;
                         } else if (card.diffDays === 0) {
-                          badgeClass = "text-rose-600 bg-rose-50 border-rose-100 font-bold animate-pulse";
+                          badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold animate-pulse";
                           progressText = "Jatuh tempo HARI INI!";
                         } else if (card.diffDays <= 5) {
                           badgeClass = "text-amber-700 bg-amber-50 border-amber-100 font-bold";
@@ -1381,14 +1383,14 @@ export default function App() {
                         }, 0);
 
                         return (
-                          <div key={card.id} className="rounded-xl border border-slate-200 overflow-hidden">
+                          <div key={card.id} className="rounded-xl border border-[var(--border)] overflow-hidden">
                             <button
                               onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
-                              className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-slate-100 transition-colors"
+                              className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-[var(--tab-bar)] transition-colors"
                             >
                               <div className="space-y-0.5 text-left">
-                                <span className="text-[10px] font-bold text-slate-700 block">{card.label}</span>
-                                <p className="text-xs font-mono font-black text-slate-800 leading-none">
+                                <span className="text-[10px] font-bold text-[var(--text-primary)] block">{card.label}</span>
+                                <p className="text-xs font-mono font-black text-[var(--text-primary)] leading-none">
                                   {formatIDR(card.outstanding)}
                                 </p>
                               </div>
@@ -1398,13 +1400,13 @@ export default function App() {
                                 </span>
                                 <div className="flex items-center gap-1 text-[8px] text-slate-450 font-mono">
                                   <span>Due: {formattedDueDate}</span>
-                                  <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                                  <ChevronDown className={`h-3 w-3 text-[var(--text-muted)] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
                                 </div>
                               </div>
                             </button>
 
                             {isExpanded && (
-                              <div className="border-t border-slate-150 bg-white p-3 space-y-3 animate-scaleIn">
+                              <div className="border-t border-slate-150 bg-[var(--card)] p-3 space-y-3 animate-scaleIn">
 
                                 {installmentTxs.length > 0 && (
                                   <div className="space-y-1.5">
@@ -1417,22 +1419,22 @@ export default function App() {
                                       const total = tx.tenor || 1;
                                       const remaining = total - idx + 1;
                                       const progressPct = Math.round((idx / total) * 100);
-                                      const badgeColor = remaining <= 1 ? "text-emerald-700 bg-emerald-50 border-emerald-100"
+                                      const badgeColor = remaining <= 1 ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20"
                                         : remaining <= 4 ? "text-amber-700 bg-amber-50 border-amber-100"
-                                        : "text-rose-600 bg-rose-50 border-rose-100";
+                                        : "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
                                       return (
                                         <div key={tx.id} className="p-2.5 bg-amber-50/50 border border-amber-100 rounded-xl space-y-1.5">
                                           <div className="flex items-start justify-between gap-2">
-                                            <span className="text-[10px] font-semibold text-slate-700 leading-snug">{tx.description}</span>
+                                            <span className="text-[10px] font-semibold text-[var(--text-primary)] leading-snug">{tx.description}</span>
                                             <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
                                               Sisa {remaining} bln
                                             </span>
                                           </div>
-                                          <div className="flex items-center justify-between text-[9px] text-slate-500">
+                                          <div className="flex items-center justify-between text-[9px] text-[var(--text-secondary)]">
                                             <span className="font-mono font-bold text-amber-800">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
                                             <span>Bulan {idx}/{total}</span>
                                           </div>
-                                          <div className="w-full bg-slate-200 rounded-full h-1">
+                                          <div className="w-full bg-[var(--border)] rounded-full h-1">
                                             <div className="bg-amber-500 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
                                           </div>
                                         </div>
@@ -1443,43 +1445,43 @@ export default function App() {
 
                                 {regularTxs.length > 0 && (
                                   <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1">
+                                    <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1">
                                       <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran
                                     </span>
                                     {regularTxs.slice(0, 8).map(tx => (
-                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
                                         <div className="min-w-0">
-                                          <span className="text-[10px] font-medium text-slate-700 block truncate">{tx.description}</span>
+                                          <span className="text-[10px] font-medium text-[var(--text-primary)] block truncate">{tx.description}</span>
                                           <div className="flex items-center gap-1 mt-0.5">
                                             {tx.aiDetails?.merchantChannel && (
                                               <span className="text-[8px] text-fuchsia-600 font-medium">
                                                 {tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐" : "🏪"}
                                               </span>
                                             )}
-                                            <span className="text-[8px] text-slate-400 font-mono">
+                                            <span className="text-[8px] text-[var(--text-muted)] font-mono">
                                               {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
                                             </span>
                                           </div>
                                         </div>
-                                        <span className="text-[10px] font-mono font-bold text-slate-700 shrink-0">{formatIDR(tx.amount)}</span>
+                                        <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] shrink-0">{formatIDR(tx.amount)}</span>
                                       </div>
                                     ))}
                                     {regularTxs.length > 8 && (
-                                      <p className="text-[9px] text-slate-400 text-center">+{regularTxs.length - 8} transaksi lainnya</p>
+                                      <p className="text-[9px] text-[var(--text-muted)] text-center">+{regularTxs.length - 8} transaksi lainnya</p>
                                     )}
                                   </div>
                                 )}
 
                                 {paymentTxs.length > 0 && (
                                   <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+                                    <span className="text-[9px] font-black text-[var(--accent)] uppercase tracking-wider flex items-center gap-1">
                                       <ArrowDownCircle className="h-3 w-3" /> Riwayat Pelunasan
                                     </span>
                                     {paymentTxs.map(tx => (
-                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
                                         <div>
-                                          <span className="text-[10px] font-medium text-emerald-700 block">{tx.description}</span>
-                                          <span className="text-[8px] text-slate-400 font-mono">
+                                          <span className="text-[10px] font-medium text-[var(--accent)] block">{tx.description}</span>
+                                          <span className="text-[8px] text-[var(--text-muted)] font-mono">
                                             {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
                                           </span>
                                         </div>
@@ -1492,16 +1494,16 @@ export default function App() {
                                 <div className="pt-2 border-t border-slate-150 space-y-1">
                                   {monthlyInstallmentTotal > 0 && (
                                     <div className="flex justify-between text-[9px]">
-                                      <span className="text-slate-500">Cicilan bulan ini</span>
+                                      <span className="text-[var(--text-secondary)]">Cicilan bulan ini</span>
                                       <span className="font-mono font-bold text-amber-700">{formatIDR(monthlyInstallmentTotal)}</span>
                                     </div>
                                   )}
                                   <div className="flex justify-between text-[9px]">
-                                    <span className="text-slate-500">Total belum lunas</span>
-                                    <span className="font-mono font-bold text-slate-800">{formatIDR(card.outstanding)}</span>
+                                    <span className="text-[var(--text-secondary)]">Total belum lunas</span>
+                                    <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(card.outstanding)}</span>
                                   </div>
                                   {installmentTxs.length === 0 && regularTxs.length === 0 && paymentTxs.length === 0 && (
-                                    <p className="text-[9px] text-slate-400 text-center py-1">Belum ada rincian transaksi tercatat via AI parser</p>
+                                    <p className="text-[9px] text-[var(--text-muted)] text-center py-1">Belum ada rincian transaksi tercatat via AI parser</p>
                                   )}
                                 </div>
                               </div>
@@ -1548,13 +1550,13 @@ export default function App() {
             className="space-y-4"
           >
             {/* Sliding Sub-tab for Goals/Edukasi */}
-            <div className="flex p-1 bg-slate-100 border border-slate-200 rounded-2xl relative">
+            <div className="flex p-1 bg-[var(--tab-bar)] border border-[var(--border)] rounded-2xl relative">
               <button
                 onClick={() => setGoalsSubTab("target")}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all z-10 cursor-pointer ${
                   goalsSubTab === "target"
-                    ? "bg-emerald-800 text-white shadow-sm font-extrabold"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-[var(--accent)] text-white shadow-sm font-extrabold"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 🎯 Target Finansial
@@ -1563,8 +1565,8 @@ export default function App() {
                 onClick={() => setGoalsSubTab("edukasi")}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all z-10 cursor-pointer ${
                   goalsSubTab === "edukasi"
-                    ? "bg-emerald-800 text-white shadow-sm font-extrabold"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-[var(--accent)] text-white shadow-sm font-extrabold"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 📚 Edukasi Keuangan
@@ -1615,7 +1617,7 @@ export default function App() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[var(--text-primary)]/60 backdrop-blur-sm"
         >
           <motion.div
             key="eval-card"
@@ -1623,19 +1625,19 @@ export default function App() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-xl relative text-center"
+            className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 space-y-5 shadow-xl relative text-center"
           >
             {evalData.success ? (
               <>
                 {/* CASE A: SUCCESS CELEBRATION */}
-                <div className="mx-auto w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-800 animate-bounce">
-                  <Sparkles className="h-8 w-8 fill-emerald-800 text-emerald-800" />
+                <div className="mx-auto w-16 h-16 rounded-full bg-[var(--accent-light)] border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] animate-bounce">
+                  <Sparkles className="h-8 w-8 fill-emerald-800 text-[var(--accent)]" />
                 </div>
                 <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-emerald-800 font-mono">🏆 SELEBRASI TABUNGAN</span>
-                  <h3 className="font-display text-lg font-black text-slate-900 leading-tight">Luar Biasa! Target Tercapai</h3>
-                  <p className="text-xs text-slate-600 px-2 leading-relaxed">
-                    Bulan lalu Anda berhasil menabung sebesar <strong className="text-emerald-800 font-mono font-bold">{formatIDR(evalData.saved)}</strong> ({evalData.percent}% dari target bulanan).
+                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-[var(--accent)] font-mono">🏆 SELEBRASI TABUNGAN</span>
+                  <h3 className="font-display text-lg font-black text-[var(--text-primary)] leading-tight">Luar Biasa! Target Tercapai</h3>
+                  <p className="text-xs text-[var(--text-secondary)] px-2 leading-relaxed">
+                    Bulan lalu Anda berhasil menabung sebesar <strong className="text-[var(--accent)] font-mono font-bold">{formatIDR(evalData.saved)}</strong> ({evalData.percent}% dari target bulanan).
                   </p>
                 </div>
 
@@ -1661,7 +1663,7 @@ export default function App() {
                   </div>
                   <button
                     onClick={() => handleCloseEval()}
-                    className="w-full h-9 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-650 text-xs font-bold transition-all cursor-pointer"
+                    className="w-full h-9 rounded-xl border border-[var(--border)] hover:bg-[var(--tab-bar)] text-[var(--text-secondary)] text-xs font-bold transition-all cursor-pointer"
                   >
                     Tetap Target Lama
                   </button>
@@ -1670,14 +1672,14 @@ export default function App() {
             ) : (
               <>
                 {/* CASE B: FAIL EVALUATION */}
-                <div className="mx-auto w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600">
-                  <PiggyBank className="h-8 w-8 text-rose-600" />
+                <div className="mx-auto w-16 h-16 rounded-full bg-[var(--danger-bg)] border border-[var(--danger-border)] flex items-center justify-center text-[var(--danger-text)]">
+                  <PiggyBank className="h-8 w-8 text-[var(--danger-text)]" />
                 </div>
                 <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-rose-600 font-mono">⚠️ EVALUASI TABUNGAN</span>
-                  <h3 className="font-display text-lg font-black text-slate-900 leading-tight">Tabungan Belum Maksimal</h3>
-                  <p className="text-xs text-slate-600 px-2 leading-relaxed">
-                    Bulan lalu Anda baru menabung sebesar <strong className="text-rose-600 font-mono font-bold">{formatIDR(evalData.saved)}</strong> dari target <strong className="font-mono font-bold">{formatIDR(evalData.target)}</strong> ({evalData.percent}%).
+                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-[var(--danger-text)] font-mono">⚠️ EVALUASI TABUNGAN</span>
+                  <h3 className="font-display text-lg font-black text-[var(--text-primary)] leading-tight">Tabungan Belum Maksimal</h3>
+                  <p className="text-xs text-[var(--text-secondary)] px-2 leading-relaxed">
+                    Bulan lalu Anda baru menabung sebesar <strong className="text-[var(--danger-text)] font-mono font-bold">{formatIDR(evalData.saved)}</strong> dari target <strong className="font-mono font-bold">{formatIDR(evalData.target)}</strong> ({evalData.percent}%).
                   </p>
                 </div>
 
@@ -1689,7 +1691,7 @@ export default function App() {
                 <div className="pt-2">
                   <button
                     onClick={() => handleCloseEval()}
-                    className="w-full h-11 rounded-2xl bg-slate-900 text-white font-black text-xs uppercase tracking-wider hover:bg-slate-800 transition-all cursor-pointer shadow-md"
+                    className="w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-black text-xs uppercase tracking-wider hover:bg-[var(--accent-hover)] transition-all cursor-pointer shadow-md"
                   >
                     Mengerti & Lanjutkan
                   </button>
@@ -1710,7 +1712,7 @@ export default function App() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[var(--text-primary)]/60 backdrop-blur-sm"
         >
           <motion.div
             key="fab-card"
@@ -1718,30 +1720,30 @@ export default function App() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xl relative"
+            className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative"
           >
             {/* Header / Tabs */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
               <div className="flex gap-2">
                 <button
                   onClick={() => setModalInputTab("ai")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                     modalInputTab === "ai"
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-100"
-                      : "text-slate-500 hover:text-slate-800"
+                      ? "bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" /> AI Parser
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> AI Parser
                 </button>
                 <button
                   onClick={() => setModalInputTab("manual")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                     modalInputTab === "manual"
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-100"
-                      : "text-slate-500 hover:text-slate-800"
+                      ? "bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Plus className="h-3.5 w-3.5 text-emerald-700" /> Manual
+                  <Plus className="h-3.5 w-3.5 text-[var(--accent)]" /> Manual
                 </button>
               </div>
 
@@ -1751,7 +1753,7 @@ export default function App() {
                   setEditingTransaction(null);
                   setSelectedTimestampForAdd(null);
                 }}
-                className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 border border-slate-200 transition-colors cursor-pointer text-[10px] font-bold"
+                className="px-2 py-1 rounded-lg bg-[var(--tab-bar)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)] text-[var(--text-secondary)] border border-[var(--border)] transition-colors cursor-pointer text-[10px] font-bold"
               >
                 Tutup
               </button>
@@ -1814,7 +1816,7 @@ export default function App() {
       })()}
 
       {/* BRAND-NEW PREMIUM BOTTOM FLOATING NAVIGATION BAR */}
-      <div className="absolute bottom-5 left-4 right-4 z-40 bg-white/90 backdrop-blur-xl border border-slate-200 px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
+      <div className="absolute bottom-5 left-4 right-4 z-40 bg-[var(--card)]/90 backdrop-blur-xl border border-[var(--border)] px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
         
         {/* Left Slot 1: Dashboard */}
         <button
@@ -1824,9 +1826,9 @@ export default function App() {
           id="nav-dashboard"
         >
           {activeTab === "dashboard" && (
-            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
+            <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <LayoutGrid className={`h-5 w-5 transition-transform ${activeTab === "dashboard" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
+          <LayoutGrid className={`h-5 w-5 transition-transform ${activeTab === "dashboard" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Left Slot 2: Analisis */}
@@ -1837,9 +1839,9 @@ export default function App() {
           id="nav-analisis"
         >
           {activeTab === "analisis" && (
-            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
+            <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <Wallet className={`h-5 w-5 transition-transform ${activeTab === "analisis" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
+          <Wallet className={`h-5 w-5 transition-transform ${activeTab === "analisis" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Center: Prominent Circular Floating Lime-Green 'Catat' Button */}
@@ -1849,7 +1851,7 @@ export default function App() {
               setModalInputTab("ai");
               setShowAddModal(true);
             }}
-            className="h-12 w-12 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold flex items-center justify-center shadow-[0_5px_15px_rgba(6,95,70,0.3)] active:scale-90 hover:scale-105 transition-all cursor-pointer"
+            className="h-12 w-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold flex items-center justify-center shadow-[0_5px_15px_rgba(6,95,70,0.3)] active:scale-90 hover:scale-105 transition-all cursor-pointer"
             title="Catat Transaksi Baru (AI)"
             id="nav-catat"
           >
@@ -1865,9 +1867,9 @@ export default function App() {
           id="nav-report"
         >
           {activeTab === "report" && (
-            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
+            <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
+          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Right Slot 1: Target Saya & Edukasi */}
@@ -1878,9 +1880,9 @@ export default function App() {
           id="nav-goals"
         >
           {activeTab === "goals" && (
-            <div className="absolute inset-0 bg-emerald-50 rounded-2xl scale-125 animate-pulse-subtle" />
+            <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-slate-400 group-hover:text-slate-600"}`} />
+          <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
 
@@ -1888,5 +1890,6 @@ export default function App() {
       </div>
       </div>
     </ToastProvider>
+    </ThemeProvider>
   );
 }
