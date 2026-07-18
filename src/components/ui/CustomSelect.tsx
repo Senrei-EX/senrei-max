@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 
 interface CustomSelectProps {
@@ -8,7 +9,6 @@ interface CustomSelectProps {
   className?: string;
   buttonClassName?: string;
   placeholder?: string;
-  fullWidth?: boolean;
 }
 
 interface OptionItem {
@@ -16,23 +16,20 @@ interface OptionItem {
   label: string;
 }
 
-export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder, fullWidth = false }: CustomSelectProps) {
+interface DropdownPos {
+  top: number;
+  left: number;
+  width: number;
+}
+
+export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedIdx, setFocusedIdx] = useState(-1);
-  const [dropdownTop, setDropdownTop] = useState(0);
+  const [pos, setPos] = useState<DropdownPos>({ top: 0, left: 0, width: 0 });
 
-  const handleToggle = useCallback(() => {
-    if (!open && fullWidth && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownTop(rect.bottom + 4);
-    }
-    setOpen((prev) => !prev);
-  }, [open, fullWidth]);
-
-  // Extract options and optgroups from children
   const flatOptions: OptionItem[] = [];
   const groups: { label?: string; options: OptionItem[] }[] = [];
 
@@ -63,18 +60,46 @@ export default function CustomSelect({ value, onChange, children, className = ""
     setFocusedIdx(-1);
   }, []);
 
+  const updatePos = useCallback(() => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    }
+  }, []);
+
+  const handleToggle = useCallback(() => {
+    if (!open) updatePos();
+    setOpen((prev) => !prev);
+  }, [open, updatePos]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handle = () => updatePos();
+    window.addEventListener("scroll", handle, true);
+    window.addEventListener("resize", handle);
+    return () => {
+      window.removeEventListener("scroll", handle, true);
+      window.removeEventListener("resize", handle);
+    };
+  }, [open, updatePos]);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
+      if (!open) return;
+      if (ref.current && !ref.current.contains(e.target as Node) &&
+          listRef.current && !listRef.current.contains(e.target as Node)) {
+        close();
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [close]);
+  }, [open, close]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!open) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
+        updatePos();
         setOpen(true);
         setFocusedIdx(0);
       }
@@ -113,69 +138,74 @@ export default function CustomSelect({ value, onChange, children, className = ""
     }
   }, [focusedIdx, open]);
 
+  const minW = Math.max(260, pos.width);
+  const maxW = window.innerWidth - 32;
+
   return (
     <>
       <style>{`@keyframes cdIn{from{opacity:0;transform:translateY(-4px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}`}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
-      <div
-        ref={buttonRef}
-        onClick={handleToggle}
-        className={`flex items-center justify-between cursor-pointer select-none w-full ${
-          buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
-        }`}
-      >
-        <span className={selected ? "text-slate-800" : "text-slate-400"}>{displayLabel}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <div
+          ref={buttonRef}
+          onClick={handleToggle}
+          className={`flex items-center justify-between cursor-pointer select-none w-full ${
+            buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
+          }`}
+        >
+          <span className={selected ? "text-slate-800" : "text-slate-400"}>{displayLabel}</span>
+          <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        </div>
       </div>
 
-      {open && (
+      {open && createPortal(
         <>
-          {fullWidth && (
-            <div className="fixed inset-0 z-40 bg-black/10" onClick={close} />
-          )}
+          <div className="fixed inset-0 z-40" onClick={close} />
           <div
             ref={listRef}
-            className={
-              fullWidth
-                ? "fixed z-50 left-1/2 -translate-x-1/2 w-[90vw] max-w-md bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
-                : "absolute z-50 mt-1 min-w-[max(260px,100%)] max-w-[calc(100vw-32px)] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
-            }
-            style={{ animation: "cdIn 0.15s ease-out", top: fullWidth ? dropdownTop : undefined }}
+            className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+            style={{
+              top: pos.top,
+              left: pos.left,
+              minWidth: minW,
+              maxWidth: maxW,
+              width: "auto",
+              animation: "cdIn 0.15s ease-out",
+            }}
           >
-          {groups.map((group, gi) => (
-            <React.Fragment key={gi}>
-              {group.label && (
-                <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-                  {group.label}
-                </div>
-              )}
-              {group.options.map((opt) => {
-                const fi = flatOptions.indexOf(opt);
-                return (
-                  <div
-                    key={opt.value}
-                    data-opt-item
-                    onClick={() => {
-                      onChange(opt.value);
-                      close();
-                    }}
-                    onMouseEnter={() => setFocusedIdx(fi)}
-                    className={`px-3 py-2.5 text-xs cursor-pointer transition-colors hover:bg-emerald-50 ${
-                      fi === focusedIdx ? "bg-emerald-50" : ""
-                    } ${
-                      opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
-                    }`}
-                  >
-                    {opt.label}
+            {groups.map((group, gi) => (
+              <React.Fragment key={gi}>
+                {group.label && (
+                  <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                    {group.label}
                   </div>
-                );
-              })}
-            </React.Fragment>
-          ))}
-        </div>
-        </>
+                )}
+                {group.options.map((opt) => {
+                  const fi = flatOptions.indexOf(opt);
+                  return (
+                    <div
+                      key={opt.value}
+                      data-opt-item
+                      onClick={() => {
+                        onChange(opt.value);
+                        close();
+                      }}
+                      onMouseEnter={() => setFocusedIdx(fi)}
+                      className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
+                        fi === focusedIdx ? "bg-emerald-50" : ""
+                      } ${
+                        opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
+                      }`}
+                    >
+                      {opt.label}
+                    </div>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
+        </>,
+        document.body
       )}
-    </div>
     </>
   );
 }

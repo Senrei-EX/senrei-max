@@ -924,7 +924,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Cara Bayar</span>
                       <CustomSelect
                         value={subPaymentMethod}
-                        fullWidth
                         onChange={(v) => {
                           const pm = v as PaymentMethod;
                           setSubPaymentMethod(pm);
@@ -947,7 +946,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Sumber Dana</span>
                       <CustomSelect
                         value={subFundingSource}
-                        fullWidth
                         onChange={(v) => setSubFundingSource(v)}
                         buttonClassName="text-[10px] rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
