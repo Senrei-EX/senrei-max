@@ -16,18 +16,11 @@ interface OptionItem {
   label: string;
 }
 
-interface DropdownPos {
-  top: number;
-}
-
 export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedIdx, setFocusedIdx] = useState(-1);
-  const [dropdownTop, setDropdownTop] = useState(0);
-  const [flipUp, setFlipUp] = useState(false);
 
   const flatOptions: OptionItem[] = [];
   const groups: { label?: string; options: OptionItem[] }[] = [];
@@ -59,37 +52,6 @@ export default function CustomSelect({ value, onChange, children, className = ""
     setFocusedIdx(-1);
   }, []);
 
-  const updatePos = useCallback(() => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      if (spaceBelow < 260 && spaceAbove > spaceBelow) {
-        setFlipUp(true);
-        setDropdownTop(rect.top - 4);
-      } else {
-        setFlipUp(false);
-        setDropdownTop(rect.bottom + 4);
-      }
-    }
-  }, []);
-
-  const handleToggle = useCallback(() => {
-    if (!open) updatePos();
-    setOpen((prev) => !prev);
-  }, [open, updatePos]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handle = () => updatePos();
-    window.addEventListener("scroll", handle, true);
-    window.addEventListener("resize", handle);
-    return () => {
-      window.removeEventListener("scroll", handle, true);
-      window.removeEventListener("resize", handle);
-    };
-  }, [open, updatePos]);
-
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (!open) return;
@@ -106,7 +68,6 @@ export default function CustomSelect({ value, onChange, children, className = ""
     if (!open) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
-        updatePos();
         setOpen(true);
         setFocusedIdx(0);
       }
@@ -150,8 +111,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
       <style>{`@keyframes cdIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}`}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
         <div
-          ref={buttonRef}
-          onClick={handleToggle}
+          onClick={() => setOpen(true)}
           className={`flex items-center justify-between cursor-pointer select-none w-full ${
             buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
           }`}
@@ -163,13 +123,13 @@ export default function CustomSelect({ value, onChange, children, className = ""
 
       {open && createPortal(
         <>
-          <div className="fixed inset-0 z-40 backdrop-blur-sm bg-black/10" onClick={close} />
+          <div className="fixed inset-0 z-40 bg-black/30" onClick={close} />
           <div
             style={{
               position: "fixed",
-              top: dropdownTop,
+              top: "50%",
               left: "50%",
-              transform: flipUp ? "translate(-50%, -100%)" : "translateX(-50%)",
+              transform: "translate(-50%, -50%)",
               zIndex: 50,
             }}
           >
