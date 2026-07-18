@@ -858,7 +858,7 @@ export default function App() {
           {showInstallBtn && (
             <button
               onClick={handleInstallClick}
-              className="flex items-center gap-1.5 text-[10px] font-mono font-bold bg-[var(--accent)] text-white px-2.5 py-1 rounded-full border border-emerald-700 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 text-[10px] font-mono font-bold bg-[var(--accent)] text-white px-2.5 py-1 rounded-full border border-[var(--accent)] active:scale-95 transition-all cursor-pointer"
             >
               <Download className="h-3 w-3" /> PWA
             </button>
@@ -875,8 +875,8 @@ export default function App() {
                 alt="User Avatar" 
                 className={`h-9 w-9 rounded-full object-cover border-2 aspect-square shrink-0 transition-all duration-300 ${
                   showUserMenu || activeTab === "profil"
-                    ? "border-emerald-700 shadow-sm"
-                    : "border-[var(--border)] hover:border-emerald-700/50"
+                    ? "border-[var(--accent)] shadow-sm"
+                    : "border-[var(--border)] hover:border-[var(--accent)]/50"
                 }`}
                 referrerPolicy="no-referrer"
               />
@@ -1053,7 +1053,7 @@ export default function App() {
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
-                      <span>Pacing Belanja: <strong className="text-slate-850 font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
+                      <span>Pacing Belanja: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
                       <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}% terpakai</span>
                     </div>
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">

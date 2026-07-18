@@ -549,7 +549,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block mb-1">Status Anggaran</span>
             <div className="flex items-center gap-1.5 text-xs text-[var(--text-primary)]">
               <span className="h-2 w-2 rounded-full bg-emerald-705 animate-pulse" />
-              <strong className="text-emerald-705 font-bold text-sm">Aman</strong>
+              <strong className="text-[var(--accent)] font-bold text-sm">Aman</strong>
               <span className="text-[var(--text-secondary)]">•</span>
               <span className="text-[var(--text-secondary)]">{kepatuhanStats.complianceRate}% hari sesuai batas</span>
             </div>
@@ -661,7 +661,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             }
             return (
               <div className="p-3 bg-[var(--accent)]/15 border border-emerald-500/20 rounded-2xl">
-                <span className="text-[9px] text-emerald-705 font-bold uppercase tracking-wider block mb-0.5">Insight</span>
+                <span className="text-[9px] text-[var(--accent)] font-bold uppercase tracking-wider block mb-0.5">Insight</span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed">
                   Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
                 </p>
@@ -769,8 +769,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             <h3 className="font-serif text-sm font-bold text-[var(--text-primary)]">Kepatuhan Anggaran</h3>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
               <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
-                <span className="text-[8px] text-emerald-705 font-bold block uppercase mb-0.5">AMAN</span>
-                <span className="text-xs font-mono font-bold text-emerald-705">{kepatuhanStats.daysUnder} Hari</span>
+                <span className="text-[8px] text-[var(--accent)] font-bold block uppercase mb-0.5">AMAN</span>
+                <span className="text-xs font-mono font-bold text-[var(--accent)]">{kepatuhanStats.daysUnder} Hari</span>
               </div>
               <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
                 <span className="text-[8px] text-[var(--warning-text)] font-bold block uppercase mb-0.5">WASPADA</span>
@@ -857,7 +857,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-secondary)]">Siklus Lalu:</span>
-                  <strong className={mingguanStats.diffPct > 0 ? "text-[var(--danger-text)]" : "text-emerald-705"}>
+                  <strong className={mingguanStats.diffPct > 0 ? "text-[var(--danger-text)]" : "text-[var(--accent)]"}>
                     {mingguanStats.diffPct > 0 ? `+${mingguanStats.diffPct}%` : `${mingguanStats.diffPct}%`}
                   </strong>
                 </div>
@@ -920,7 +920,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
               <div className={`p-3.5 rounded-xl border ${
                 siklusStats.isProjectedOverBudget 
-                  ? "bg-rose-950/15 border-rose-500/20 text-[var(--danger-text)]" 
+                  ? "bg-[var(--danger-bg)]/50 border-[var(--danger-border)] text-[var(--danger-text)]" 
                   : "bg-[var(--accent)]/15 border-emerald-500/20 text-[#065f46]"
               } text-xs space-y-1`}>
                 <strong className="uppercase tracking-wider">Peluang Defisit: {siklusStats.isProjectedOverBudget ? "Tinggi 🚨" : "Rendah 🌲"}</strong>

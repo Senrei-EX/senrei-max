@@ -297,7 +297,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         {/* Amount aligned to right */}
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className={`text-xs font-mono font-bold ${
-                            isTabungan ? "text-emerald-750" : "text-[var(--danger-text)]"
+                            isTabungan ? "text-[var(--accent)]" : "text-[var(--danger-text)]"
                           }`}>
                             {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
                           </span>
@@ -317,24 +317,24 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-[var(--text-secondary)] bg-[var(--card)]/70 p-3 rounded-xl border border-[var(--border-light)]">
                             <div>
                               <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
-                              <span className="text-slate-850 font-bold">{tx.aiDetails?.activity || "-"}</span>
+                              <span className="text-[var(--text-primary)] font-bold">{tx.aiDetails?.activity || "-"}</span>
                             </div>
                             {tx.aiDetails?.item && (
                               <div>
                                 <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Barang / Item</span>
-                                <span className="text-slate-850 font-semibold">{tx.aiDetails.item}</span>
+                                <span className="text-[var(--text-primary)] font-semibold">{tx.aiDetails.item}</span>
                               </div>
                             )}
                             {tx.aiDetails?.merchant && tx.category !== TransactionCategory.Tabungan && (
                               <div>
                                 <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Merchant</span>
-                                <span className="text-slate-850 font-semibold">{tx.aiDetails.merchant}</span>
+                                <span className="text-[var(--text-primary)] font-semibold">{tx.aiDetails.merchant}</span>
                               </div>
                             )}
                             {tx.aiDetails?.merchantChannel && tx.category !== TransactionCategory.Tabungan && (
                             <div>
                               <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Channel</span>
-                              <span className="text-slate-850 font-semibold">
+                              <span className="text-[var(--text-primary)] font-semibold">
                                 {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
                               </span>
                             </div>
@@ -342,7 +342,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                             {tx.aiDetails?.location && (
                               <div className="col-span-2">
                                 <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
-                                <span className="text-slate-850 font-semibold">📍 {tx.aiDetails.location}</span>
+                                <span className="text-[var(--text-primary)] font-semibold">📍 {tx.aiDetails.location}</span>
                               </div>
                             )}
                             {tx.aiDetails?.explanation && (

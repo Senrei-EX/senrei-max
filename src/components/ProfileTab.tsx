@@ -1819,7 +1819,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                    pinLockEnabled ? "border-[var(--accent)]" : "border-slate-350"
+                    pinLockEnabled ? "border-[var(--accent)]" : "border-[var(--border)]"
                   }`}>
                     {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />}
                   </div>
