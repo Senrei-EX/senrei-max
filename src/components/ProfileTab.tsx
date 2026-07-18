@@ -540,7 +540,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           <p className="absolute bottom-8 text-[10px] text-white/40 font-sans">
             <span className="font-mono font-medium">v0.2.1b</span>
             <span className="mx-1.5 opacity-50">·</span>
-            dibuat dengan leap of faith oleh Robbi
+            Dibuat dengan <span className="italic">Leap of Faith</span> oleh Robbi
           </p>
         </motion.div>
       )}
