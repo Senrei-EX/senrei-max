@@ -453,7 +453,7 @@ aiDetails > fundingSource (pilih salah satu dari daftar DI BAWAH — ini satu-sa
 ${buildFundingSourcePromptList(Array.isArray(personalInstances) ? personalInstances : [])}
 
 aiDetails > merchantChannel (pilih dari): ${MERCHANT_CHANNELS.map((c) => `"${c.id}"`).join(" | ")} | null
-aiDetails > merchantCategory (pilih dari): ${MERCHANT_CATEGORIES.map((c) => `"${c.id}"`).join(" | ")}
+aiDetails > merchantCategory (pilih SATU, aturan: "Makanan Pokok" = makanan berat/utama spt ayam, nasi, daging, soto, bakso, warteg, padang, sayur, lauk pauk, sembako, restoran Indonesia; "Kopi & Cemilan" = kopi, boba, donat, cake, cemilan, cafe; "Belanja Harian" = supermarket, alfamart, sabun, detergent; "Tagihan Bulanan" = listrik, air, wifi, langganan; "Transportasi" = bensin, ojek, tol, parkir; "Pakaian & Fashion" = baju, sepatu, tas; "Investasi" = saham, emas, reksadana; "Gaya Hidup" = bioskop, netflix, game, konser; "Kesehatan" = apotek, dokter, obat; "Pendidikan" = sekolah, buku, kursus; "Layanan Digital" = langganan app/software; "Umum" = lainnya): ${MERCHANT_CATEGORIES.map((c) => `"${c.id}"`).join(" | ")}
 
 Format description: proper case (Huruf Kapital di Awal). Jangan sertakan kata metode bayar (qris, transfer, cash) atau nama bank di description atau item. Pisahkan nama tempat/merk ke field merchant. activity: kata kerja singkat ("Beli", "Makan", "Jajan", "Bayar", "Nabung").
 

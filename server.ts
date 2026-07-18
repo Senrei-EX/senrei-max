@@ -509,7 +509,7 @@ PayLater/Kartu Kredit: "SPayLater" | "GoPay Later" | "Kredivo" | "Akulaku" | "In
 Tunai: "Cash Wallet" | "Petty Cash"
 
 aiDetails > merchantChannel: "Offline Store" | "Online Store" | "Marketplace" | "Subscription" | null
-aiDetails > merchantCategory: "Makanan Pokok" | "Kopi & Cemilan" | "Tagihan Bulanan" | "Investasi" | "Pakaian & Fashion" | "Belanja Harian" | "Transportasi" | "Gaya Hidup" | "Umum"
+aiDetails > merchantCategory (pilih SATU, pakai aturan: "Makanan Pokok" = makanan berat/utama seperti ayam, nasi, daging, soto, bakso, warteg, padang, sayur, lauk pauk, sembako, restoran makanan Indonesia; "Kopi & Cemilan" = kopi, boba, donat, cake, cemilan, cafe; "Belanja Harian" = supermarket, alkalmart, sabun, detergent; "Tagihan Bulanan" = listrik, air, wifi, langganan; "Transportasi" = bensin, ojek, tol, parkir; "Pakaian & Fashion" = baju, sepatu, tas; "Investasi" = saham, emas, reksadana; "Gaya Hidup" = bioskop, netflix, game, konser; "Kesehatan" = apotek, dokter, obat; "Pendidikan" = sekolah, buku, kursus; "Layanan Digital" = langganan app/software; "Umum" = lainnya): "Makanan Pokok" | "Kopi & Cemilan" | "Belanja Harian" | "Tagihan Bulanan" | "Transportasi" | "Pakaian & Fashion" | "Investasi" | "Gaya Hidup" | "Kesehatan" | "Pendidikan" | "Layanan Digital" | "Umum"
 
 Format description: proper case (Huruf Kapital di Awal), tanpa kata-kata metode bayar (qris, transfer, cash) atau bank.
 Pisahkan nama tempat/merk (contoh: "bloom", "starbucks", "alfamart") dari item ke field merchant. Jika ada kata "di" sebelum nama tempat, ambil sebagai merchant.
