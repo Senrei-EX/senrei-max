@@ -1607,9 +1607,24 @@ export default function App() {
       />
 
       {/* MONTHLY SAVINGS CYCLE EVALUATION MODAL */}
+      <AnimatePresence>
       {evalData && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-xl relative animate-scaleIn text-center">
+        <motion.div
+          key="eval-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+        >
+          <motion.div
+            key="eval-card"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-xl relative text-center"
+          >
             {evalData.success ? (
               <>
                 {/* CASE A: SUCCESS CELEBRATION */}
@@ -1681,14 +1696,30 @@ export default function App() {
                 </div>
               </>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* FLOATING ACTION OVERLAY MODAL */}
+      <AnimatePresence>
       {showAddModal && (
-        <div className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
+        <motion.div
+          key="fab-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+        >
+          <motion.div
+            key="fab-card"
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.2 }}
+            className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xl relative"
+          >
             {/* Header / Tabs */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex gap-2">
@@ -1763,9 +1794,10 @@ export default function App() {
                 )}
               </AnimatePresence>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {quickDepositStageId && (() => {
         const stage = stages?.find(s => s.id === quickDepositStageId);
