@@ -968,26 +968,16 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Spend ledger: accrual vs cash-flow */}
+                  {/* Spend ledger: Direct vs CC/PayLater */}
                   <div className="space-y-1.5 pt-1 text-[11px] font-mono">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Today's Spend</span>
-                      <span className="text-[var(--text-primary)] font-bold">{formatIDR(summary.spentToday)}</span>
-                    </div>
-                    <div className="flex items-center justify-between pl-2">
+                    <div className="flex items-center justify-between pl-1">
                       <span className="text-[var(--text-secondary)]">Direct (cash/qris)</span>
                       <span className="text-emerald-600 font-bold">{formatIDR(summary.directToday)}</span>
                     </div>
-                    <div className="flex items-center justify-between pl-2">
+                    <div className="flex items-center justify-between pl-1">
                       <span className="text-[var(--text-secondary)]">CC / PayLater</span>
                       <span className="text-blue-600 font-bold">{formatIDR(summary.ccPaylaterToday)}</span>
                     </div>
-                    {summary.ccPaylaterUnpaid > 0 && (
-                      <div className="flex items-center justify-between pl-5">
-                        <span className="text-[var(--text-muted)] text-[9px] uppercase tracking-wider">└ unpaid (bill)</span>
-                        <span className="text-amber-600 font-bold">{formatIDR(summary.ccPaylaterUnpaid)}</span>
-                      </div>
-                    )}
                     {activePlans.length > 0 && (() => {
                       let commit = 0;
                       for (const p of activePlans) commit += (p.monthlyAmount || 0);
