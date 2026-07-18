@@ -511,7 +511,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="fixed inset-0 z-[60] bg-[#0B1511] flex flex-col items-center justify-center"
+          className="fixed inset-0 z-[60] bg-[#0B1511] flex flex-col items-center px-6 py-16"
         >
           {/* Back button */}
           <button
@@ -522,18 +522,74 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <ChevronLeft className="h-5 w-5" />
           </button>
 
-          {/* SENREI label — di atas sigil */}
-          <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-5">
-            SENREI
-          </p>
-
-          {/* Sigil dengan gold glow — pakai logo Senrei asli */}
-          <div className="w-[72px] h-[72px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)] mb-12">
-            <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-7 w-auto brightness-0 invert" />
+          {/* TOP: Wordmark + Sigil (shrink-0) */}
+          <div className="flex flex-col items-center shrink-0">
+            <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-5">
+              SENREI
+            </p>
+            <div className="w-[72px] h-[72px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)]">
+              <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-7 w-auto brightness-0 invert" />
+            </div>
           </div>
 
-          {/* Versi & credit — tepat di bawah sigil */}
-          <p className="text-xs text-white/70 font-sans text-center">
+          {/* Spacer besutan */}
+          <div className="flex-1 min-h-[48px]" />
+
+          {/* BLOK 1: Tiga Pasal */}
+          <div className="shrink-0 space-y-3 max-w-[280px]">
+            <p className="text-xs text-white/50 leading-relaxed text-left">
+              <span className="font-mono text-white/30">I.</span><span className="text-white/50">   Dana darurat dulu, baru yang lain.</span>
+            </p>
+            <p className="text-xs text-white/50 leading-relaxed text-left">
+              <span className="font-mono text-white/30">II.</span><span className="text-white/50">  Tidak ada tangga yang dilompati.</span>
+            </p>
+            <p className="text-xs text-white/50 leading-relaxed text-left">
+              <span className="font-mono text-white/30">III.</span><span className="text-white/50"> Setiap rupiah punya tempatnya sendiri.</span>
+            </p>
+          </div>
+
+          {/* Divider pendek */}
+          <div className="mx-auto w-10 h-px bg-white/10 my-8 shrink-0" />
+
+          {/* BLOK 2: Kartu Kelas (dinamis) */}
+          <div className="shrink-0 text-center">
+            <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
+              KELAS TERDETEKSI
+            </p>
+            {(() => {
+              const CLASS_MAP: Record<string, { name: string; flavor: string }> = {
+                [MoneyPersonality.Avoider]: { name: "SANG PENGELAK", flavor: "Berlari dari angka, bukan dari kenyataan." },
+                [MoneyPersonality.Vigilance]: { name: "SANG VIGILANT", flavor: "Menjaga tiap rupiah seolah itu benteng terakhir." },
+                [MoneyPersonality.Status]: { name: "SANG PENGEJAR CITRA", flavor: "Berjalan gemerlap, meski jalan belum tentu kokoh." },
+                [MoneyPersonality.Focus]: { name: "SANG PENJAGA JALAN", flavor: "Melangkah pasti, tanpa tergesa, tanpa ragu." },
+              };
+              const entry = profile.moneyPersonality ? CLASS_MAP[profile.moneyPersonality] : null;
+              if (entry) {
+                return (
+                  <>
+                    <p className="font-display text-xl font-semibold text-[#C4983E] leading-tight">{entry.name}</p>
+                    <p className="font-display text-sm italic text-white/80 leading-relaxed mt-2 max-w-xs px-4">
+                      &ldquo;{entry.flavor}&rdquo;
+                    </p>
+                  </>
+                );
+              }
+              return (
+                <div>
+                  <p className="text-xs text-white/40">Kelas belum terdeteksi</p>
+                  <button onClick={() => setActiveSection("profil")} className="mt-3 text-[10px] tracking-wide uppercase text-[#C4983E]/70 hover:text-[#C4983E] transition-colors cursor-pointer">
+                    Ambil Kuis
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Push credit ke bawah */}
+          <div className="flex-1" />
+
+          {/* BOTTOM: Credit */}
+          <p className="shrink-0 text-xs text-white/70 font-sans text-center">
             <span className="font-mono font-medium">v0.2.1b</span>
             <span className="mx-1.5 opacity-50">·</span>
             Dibuat dengan <span className="italic">Leap of Faith</span> oleh Robbi
