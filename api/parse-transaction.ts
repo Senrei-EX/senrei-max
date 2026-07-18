@@ -1,16 +1,33 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { distance } from "fastest-levenshtein";
 import {
   buildPaymentMethodPromptList,
   buildFundingSourcePromptList,
   MERCHANT_CHANNELS,
   MERCHANT_CATEGORIES,
-} from "./_prompts";
+} from "./_prompts.js";
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const prev = new Array(n + 1);
+  const curr = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= n; j++) prev[j] = curr[j];
+  }
+  return prev[n];
+}
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false;
   const maxDist = Math.max(1, Math.floor(keyword.length / 4));
-  return distance(word, keyword) <= maxDist;
+  return levenshtein(word, keyword) <= maxDist;
 }
 
 function countKeywordMatches(input: string, keywords: string[]): number {
