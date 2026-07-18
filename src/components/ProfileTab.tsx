@@ -553,13 +553,13 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-5">
               SENREI
             </p>
-            <div className="w-[72px] h-[72px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)]">
-              <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-7 w-auto brightness-0 invert" />
+            <div className="w-[88px] h-[88px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)]">
+              <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-9 w-auto brightness-0 invert" />
             </div>
           </div>
 
-          {/* Spacer besutan */}
-          <div className="flex-1 min-h-[48px]" />
+          {/* Gap ke MEMORY */}
+          <div className="mt-10" />
 
           {/* BLOK 1: MEMORY */}
           <div className="shrink-0 text-center">
@@ -589,10 +589,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             </p>
             {(() => {
               const CLASS_MAP: Record<string, { name: string; flavor: string }> = {
-                [MoneyPersonality.Avoider]: { name: "THE AVOIDER", flavor: "Running from the numbers, not from reality." },
-                [MoneyPersonality.Vigilance]: { name: "THE VIGILANT", flavor: "Guarding every rupiah as if it were the last stronghold." },
-                [MoneyPersonality.Status]: { name: "THE STATUS SEEKER", flavor: "Walking in splendor, though the path may not hold." },
-                [MoneyPersonality.Focus]: { name: "THE PATH KEEPER", flavor: "Stepping steady, never rushed, never in doubt." },
+                [MoneyPersonality.Avoider]: { name: "THE AVOIDER", flavor: "Berlari dari angka, bukan dari kenyataan." },
+                [MoneyPersonality.Vigilance]: { name: "THE VIGILANT", flavor: "Menjaga tiap rupiah seolah itu benteng terakhir." },
+                [MoneyPersonality.Status]: { name: "THE STATUS SEEKER", flavor: "Berjalan gemerlap, meski jalan belum tentu kokoh." },
+                [MoneyPersonality.Focus]: { name: "THE PATH KEEPER", flavor: "Melangkah pasti, tanpa tergesa, tanpa ragu." },
               };
               const entry = profile.moneyPersonality ? CLASS_MAP[profile.moneyPersonality] : null;
               if (entry) {
@@ -619,12 +619,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           {/* Push credit ke bawah */}
           <div className="flex-1" />
 
-          {/* BOTTOM: Credit */}
-          <p className="shrink-0 text-xs text-white/70 font-sans text-center">
-            <span className="font-mono font-medium">v0.2.1b</span>
-            <span className="mx-1.5 opacity-50">·</span>
-            Dibuat dengan <span className="italic">Leap of Faith</span> oleh Robbi
-          </p>
+          {/* BOTTOM: Versi + Credit */}
+          <div className="shrink-0 text-center text-xs text-white/70 font-sans space-y-1">
+            <p className="font-mono font-medium">v0.2.1b</p>
+            <p className="text-[10px] text-white/50 italic">Forged Through a Leap of Faith — Robbi</p>
+          </div>
         </motion.div>,
         document.body
       )}
