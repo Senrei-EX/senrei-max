@@ -11,6 +11,7 @@ import StageUnlockModal from "./components/StageUnlockModal";
 import Onboarding from "./components/Onboarding";
 import TransactionForm, { ALL_FUNDING_SOURCES } from "./components/TransactionForm";
 import TransactionList from "./components/TransactionList";
+import QuickDepositModal from "./components/QuickDepositModal";
 import GoalsTab from "./components/GoalsTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import ProfileTab from "./components/ProfileTab";
@@ -73,7 +74,7 @@ export default function App() {
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [defaultAllocationLink, setDefaultAllocationLink] = useState<string | null>(null);
+  const [quickDepositStageId, setQuickDepositStageId] = useState<string | null>(null);
   
   // Install PWA Prompt State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -475,7 +476,6 @@ export default function App() {
     setShowAddModal(false);
     setEditingTransaction(null);
     setSelectedTimestampForAdd(null);
-    setDefaultAllocationLink(null);
   };
 
   const handleAiParsedResult = (parsedTx: any) => {
@@ -502,11 +502,12 @@ export default function App() {
   };
 
   const handleTriggerQuickDeposit = (stageId: string) => {
-    setDefaultAllocationLink(`stage:${stageId}`);
-    setEditingTransaction(null);
-    setSelectedTimestampForAdd(null);
-    setShowAddModal(true);
-    setModalInputTab("manual");
+    setQuickDepositStageId(stageId);
+  };
+
+  const handleQuickDepositComplete = async () => {
+    await syncStagesProgress();
+    setQuickDepositStageId(null);
   };
 
   const handleDeleteTransaction = async (id: number) => {
@@ -1699,7 +1700,6 @@ export default function App() {
                   activeStageId={activeStage?.id || "dana_darurat"} 
                   initialData={editingTransaction}
                   initialTimestamp={selectedTimestampForAdd}
-                  defaultAllocationLink={defaultAllocationLink}
                   onSubmit={handleAddTransaction} 
                 />
               )}
@@ -1707,6 +1707,20 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {quickDepositStageId && (() => {
+        const stage = stages?.find(s => s.id === quickDepositStageId);
+        if (!stage) return null;
+        return (
+          <QuickDepositModal
+            stageId={quickDepositStageId}
+            stageName={stage.name.split(" (")[0]}
+            profile={profile}
+            onClose={() => setQuickDepositStageId(null)}
+            onDepositComplete={handleQuickDepositComplete}
+          />
+        );
+      })()}
 
       {/* BRAND-NEW PREMIUM BOTTOM FLOATING NAVIGATION BAR */}
       <div className="absolute bottom-5 left-4 right-4 z-40 bg-white/90 backdrop-blur-xl border border-slate-200 px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
