@@ -265,7 +265,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       aiMode: "local",
     };
 
-    onComplete(finalProfile);
+    try {
+      await onComplete(finalProfile);
+    } catch (err) {
+      console.error("Onboarding finish failed:", err);
+      alert("Gagal menyelesaikan onboarding. Coba lagi. Detail: " + (err as Error)?.message);
+    }
   };
 
 
@@ -279,7 +284,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center justify-center py-10 px-4">
+      <div className="min-h-screen bg-[var(--bg)] flex flex-col items-center justify-center py-10 px-4 overflow-y-auto">
       {/* Title Logo Accent with Branding Guidelines */}
       <div className="mb-6 text-center flex flex-col items-center">
         <img src="/icons/icon-192.png" alt="Senrei" className="h-16 w-16 rounded-3xl shadow-sm mb-2 shrink-0" />
@@ -1378,13 +1383,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   {/* Calculated Budget Display Box */}
                   <div className="p-6 rounded-3xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-hover)] text-[var(--accent-text)] text-center space-y-2 shadow-sm border border-[var(--border)] relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--card)]/5 rounded-full translate-x-4 -translate-y-4 blur-xl" />
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent)] block">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent-text)] block">
                       Jatah Belanja Hari Ini
                     </span>
-                    <h3 className="text-2xl font-mono font-black tracking-tight block py-1.5">
+                    <h3 className="text-2xl font-mono font-black tracking-tight block py-1.5 text-[var(--accent-text)]">
                       {formatIDR(dailyMax)}
                     </h3>
-                    <p className="text-[9px] text-[var(--accent)]/80 leading-normal max-w-[240px] mx-auto">
+                    <p className="text-[9px] text-[var(--accent-text)]/80 leading-normal max-w-[240px] mx-auto">
                       Estimasi awal, makin akurat setelah beberapa minggu pemakaian.
                     </p>
                   </div>
