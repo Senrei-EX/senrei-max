@@ -909,6 +909,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Siklus Tagihan</span>
                       <CustomSelect
                         value={String(subBillingIntervalMonths)}
+                        modal
                         onChange={(v) => setSubBillingIntervalMonths(Number(v))}
                         buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
@@ -924,6 +925,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Cara Bayar</span>
                       <CustomSelect
                         value={subPaymentMethod}
+                        modal
                         onChange={(v) => {
                           const pm = v as PaymentMethod;
                           setSubPaymentMethod(pm);
@@ -946,6 +948,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Sumber Dana</span>
                       <CustomSelect
                         value={subFundingSource}
+                        modal
                         onChange={(v) => setSubFundingSource(v)}
                         buttonClassName="text-[10px] rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
@@ -972,6 +975,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <span className="text-[9px] text-slate-500 font-bold block">Klasifikasi Anggaran</span>
                       <CustomSelect
                         value={subCategory}
+                        modal
                         onChange={(v) => setSubCategory(v as any)}
                         buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >

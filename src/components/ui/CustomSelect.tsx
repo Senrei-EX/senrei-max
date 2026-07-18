@@ -9,6 +9,7 @@ interface CustomSelectProps {
   className?: string;
   buttonClassName?: string;
   placeholder?: string;
+  modal?: boolean;
 }
 
 interface OptionItem {
@@ -16,7 +17,7 @@ interface OptionItem {
   label: string;
 }
 
-export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
+export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder, modal = false }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -106,9 +107,52 @@ export default function CustomSelect({ value, onChange, children, className = ""
     }
   }, [focusedIdx, open]);
 
+  const dropdownEl = (
+    <div
+      ref={listRef}
+      className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+      style={{
+        animation: `${modal ? "cdIn" : "cdFadeIn"} 0.15s ease-out`,
+        width: modal ? "min(calc(100vw - 32px), 400px)" : undefined,
+        minWidth: modal ? undefined : 160,
+      }}
+    >
+      {groups.map((group, gi) => (
+        <React.Fragment key={gi}>
+          {group.label && (
+            <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+              {group.label}
+            </div>
+          )}
+          {group.options.map((opt) => {
+            const fi = flatOptions.indexOf(opt);
+            return (
+              <div
+                key={opt.value}
+                data-opt-item
+                onClick={() => { onChange(opt.value); close(); }}
+                onMouseEnter={() => setFocusedIdx(fi)}
+                className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
+                  fi === focusedIdx ? "bg-emerald-50" : ""
+                } ${
+                  opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
+                }`}
+              >
+                {opt.label}
+              </div>
+            );
+          })}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+
   return (
     <>
-      <style>{`@keyframes cdIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}`}</style>
+      <style>{`
+        @keyframes cdIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}
+        @keyframes cdFadeIn{from{opacity:0}to{opacity:1}}
+      `}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
         <div
           onClick={() => setOpen(true)}
@@ -119,9 +163,15 @@ export default function CustomSelect({ value, onChange, children, className = ""
           <span className={selected ? "text-slate-800" : "text-slate-400"}>{displayLabel}</span>
           <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
+
+        {open && !modal && (
+          <div className="absolute z-50 mt-1 left-0">
+            {dropdownEl}
+          </div>
+        )}
       </div>
 
-      {open && createPortal(
+      {open && modal && createPortal(
         <>
           <div className="fixed inset-0 z-40 bg-black/30" onClick={close} />
           <div
@@ -133,42 +183,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
               zIndex: 50,
             }}
           >
-            <div
-              ref={listRef}
-              className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
-              style={{ animation: "cdIn 0.2s ease-out", width: "min(calc(100vw - 32px), 400px)" }}
-            >
-              {groups.map((group, gi) => (
-                <React.Fragment key={gi}>
-                  {group.label && (
-                    <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-                      {group.label}
-                    </div>
-                  )}
-                  {group.options.map((opt) => {
-                    const fi = flatOptions.indexOf(opt);
-                    return (
-                      <div
-                        key={opt.value}
-                        data-opt-item
-                        onClick={() => {
-                          onChange(opt.value);
-                          close();
-                        }}
-                        onMouseEnter={() => setFocusedIdx(fi)}
-                        className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
-                          fi === focusedIdx ? "bg-emerald-50" : ""
-                        } ${
-                          opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
-                        }`}
-                      >
-                        {opt.label}
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-            </div>
+            {dropdownEl}
           </div>
         </>,
         document.body
