@@ -58,6 +58,7 @@ import {
   Receipt,
   ArrowDownCircle
 } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { ReportTab } from "./components/ReportTab";
 import { ToastProvider, ConfirmDialog, confirmAsync } from "./components/ui/Toast";
 
@@ -971,9 +972,15 @@ export default function App() {
 
       {/* PRIMARY CONTENTS CONTAINER */}
       <main className="flex-1 p-4 space-y-5 overflow-y-auto pb-32">
-        
-        {activeTab === "dashboard" ? (
-          <>
+        <AnimatePresence mode="wait">
+        {activeTab === "dashboard" && (
+          <motion.div
+            key="dashboard"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+          >
             {/* 1. SPENDING TODAY (TOP SECTION) - REDESIGNED */}
             {(() => {
               const summary = computeDailySpendingSummary(
@@ -1507,17 +1514,39 @@ export default function App() {
                 </div>
               );
             })()}
-          </>
-        ) : activeTab === "analisis" ? (
-          <div className="animate-fadeIn">
+          </motion.div>
+        )}
+        {activeTab === "analisis" && (
+          <motion.div
+            key="analisis"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+          >
             <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} profile={profile} />
-          </div>
-        ) : activeTab === "report" ? (
-          <div className="animate-fadeIn">
+          </motion.div>
+        )}
+        {activeTab === "report" && (
+          <motion.div
+            key="report"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+          >
             <ReportTab />
-          </div>
-        ) : activeTab === "goals" ? (
-          <div className="space-y-4 animate-fadeIn">
+          </motion.div>
+        )}
+        {activeTab === "goals" && (
+          <motion.div
+            key="goals"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+            className="space-y-4"
+          >
             {/* Sliding Sub-tab for Goals/Edukasi */}
             <div className="flex p-1 bg-slate-100 border border-slate-200 rounded-2xl relative">
               <button
@@ -1552,12 +1581,20 @@ export default function App() {
                 moneyPersonality={profile?.moneyPersonality || "Focus"} 
               />
             )}
-          </div>
-        ) : (
-          <div className="animate-fadeIn">
-            <ProfileTab profile={profile} onResetApp={handleResetApp} initialSection={profileSubSection} />
-          </div>
+          </motion.div>
         )}
+        {activeTab === "profil" && (
+          <motion.div
+            key="profil"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+          >
+            <ProfileTab profile={profile} onResetApp={handleResetApp} initialSection={profileSubSection} />
+          </motion.div>
+        )}
+        </AnimatePresence>
       </main>
 
       {/* REACTIONAL MILESTONE CELEBRATION MODAL */}
@@ -1691,21 +1728,40 @@ export default function App() {
 
             {/* Modal Body */}
             <div className="max-h-[60vh] overflow-y-auto pr-1">
-              {modalInputTab === "ai" ? (
-                <AITransactionInput 
-                  onParsedResult={handleAiParsedResult} 
-                  activeStageId={activeStage?.id || "dana_darurat"}
-                />
-              ) : (
-                <TransactionForm 
-                  stages={stages} 
-                  goals={goals}
-                  activeStageId={activeStage?.id || "dana_darurat"} 
-                  initialData={editingTransaction}
-                  initialTimestamp={selectedTimestampForAdd}
-                  onSubmit={handleAddTransaction} 
-                />
-              )}
+              <AnimatePresence mode="wait">
+                {modalInputTab === "ai" && (
+                  <motion.div
+                    key="ai"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    <AITransactionInput 
+                      onParsedResult={handleAiParsedResult} 
+                      activeStageId={activeStage?.id || "dana_darurat"}
+                    />
+                  </motion.div>
+                )}
+                {modalInputTab === "manual" && (
+                  <motion.div
+                    key="manual"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    <TransactionForm 
+                      stages={stages} 
+                      goals={goals}
+                      activeStageId={activeStage?.id || "dana_darurat"} 
+                      initialData={editingTransaction}
+                      initialTimestamp={selectedTimestampForAdd}
+                      onSubmit={handleAddTransaction} 
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

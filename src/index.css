@@ -77,3 +77,19 @@ select:focus {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.7; }
 }
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out both;
+}
+.animate-scaleIn {
+  animation: scaleIn 0.2s ease-out both;
+}
+.animate-scaleUp {
+  animation: scaleUp 0.25s ease-out both;
+}
+.animate-slideDown {
+  animation: slideDown 0.25s ease-out both;
+}
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
