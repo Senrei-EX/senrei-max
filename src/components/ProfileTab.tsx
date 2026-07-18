@@ -113,6 +113,43 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [numChildren, setNumChildren] = useState<number>(profile.numChildren || 0);
   const [moneyPersonality, setMoneyPersonality] = useState<MoneyPersonality>(profile.moneyPersonality);
   
+  // Stage data untuk overlay Tentang
+  const allStages = useLiveQuery(() => db.stages.orderBy("order").toArray()) || [];
+  const visibleStages = allStages.filter((s) => s.status !== "skipped").map((s, idx) => ({ ...s, order: idx + 1 }));
+  const completedStages = visibleStages.filter((s) => s.status === "completed");
+  const activeStages = visibleStages.filter((s) => s.status === "active");
+  const completedCount = completedStages.length;
+  const hasCompletedSome = completedCount > 0;
+  const allDone = activeStages.length === 0 && completedCount > 0;
+  const activeStage = activeStages[0] || null;
+  const lastCompleted = completedStages[completedStages.length - 1] || null;
+  const activePos = activeStage ? visibleStages.findIndex((s) => s.id === activeStage.id) + 1 : -1;
+  const activeProgress = activeStage ? (activeStage.currentAmount / activeStage.targetAmount) * 100 : 0;
+  const cycleN = completedCount;
+  const memorySentence = !hasCompletedSome && activeProgress < 50
+    ? "Sumpah pertama belum genap. Perjalanan baru dimulai, tapi hari ini kita tetap melangkah dalam diam."
+    : !hasCompletedSome && activeProgress >= 50
+    ? "Sumpah pertama hampir tertunai. Belum selesai, tapi langkah hari ini tetap berarti."
+    : hasCompletedSome && !allDone && activeStage
+    ? `${lastCompleted!.name} telah tertunai. Kini giliran ${activeStage.name} dijaga.`
+    : allDone
+    ? "Semua sumpah telah tertunai. Jalan berikutnya, kaulah yang menulis."
+    : "";
+  const rankTitle = allDone
+    ? "GRAND MENTOR"
+    : activePos === 1 ? "NOVICE"
+    : activePos === 2 ? "ASSASSIN"
+    : activePos === 3 ? "MASTER ASSASSIN"
+    : activePos === 4 ? "MENTOR"
+    : "";
+  const rankFlavor = allDone
+    ? "Setiap sumpah telah kau tunaikan. Sekarang, jagalah yang telah dibangun — dan bimbing yang akan datang."
+    : activePos === 1
+    ? `Kamu baru mengucap sumpah pertama: menjaga ${activeStage?.name || "perjalananmu"}.`
+    : activePos >= 2 && lastCompleted
+    ? `Kamu telah menuntaskan ${lastCompleted.name}, kini menjaga ${activeStage?.name || "perjalananmu"}.`
+    : "";
+  
   // AI Endpoint
   const [customAiEndpoint, setCustomAiEndpoint] = useState(profile.customAiEndpoint || "");
   const [customAiKey, setCustomAiKey] = useState(profile.customAiKey || "");
@@ -535,16 +572,24 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           {/* Spacer besutan */}
           <div className="flex-1 min-h-[48px]" />
 
-          {/* BLOK 1: Tiga Pasal */}
-          <div className="shrink-0 space-y-3 max-w-[280px]">
-            <p className="text-xs text-white/50 leading-relaxed text-left">
-              <span className="font-mono text-white/30">I.</span><span className="text-white/50">   Dana darurat dulu, baru yang lain.</span>
+          {/* BLOK 1: MEMORY */}
+          <div className="shrink-0 text-center">
+            <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
+              MEMORY — CYCLE <span className="font-mono">{cycleN}</span> — THE PATH
             </p>
-            <p className="text-xs text-white/50 leading-relaxed text-left">
-              <span className="font-mono text-white/30">II.</span><span className="text-white/50">  Tidak ada tangga yang dilompati.</span>
+            <p className="font-display text-sm italic text-white/80 leading-relaxed max-w-xs px-4">
+              &ldquo;{memorySentence}&rdquo;
             </p>
-            <p className="text-xs text-white/50 leading-relaxed text-left">
-              <span className="font-mono text-white/30">III.</span><span className="text-white/50"> Setiap rupiah punya tempatnya sendiri.</span>
+          </div>
+
+          {/* BLOK 2: RANK */}
+          <div className="shrink-0 text-center mt-8">
+            <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
+              CURRENT RANK
+            </p>
+            <p className="font-display text-xl font-semibold text-[#C4983E] leading-tight">{rankTitle}</p>
+            <p className="font-display text-sm italic text-white/80 leading-relaxed mt-2 max-w-xs px-4">
+              &ldquo;{rankFlavor}&rdquo;
             </p>
           </div>
 
