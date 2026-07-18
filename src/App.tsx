@@ -113,9 +113,36 @@ export default function App() {
   const [loadingError, setLoadingError] = useState<string | null>(null);
 
   useEffect(() => {
-    db.open().catch((err) => {
-      setLoadingError(err?.message || String(err));
-    });
+    let cancelled = false;
+    const timeout = setTimeout(() => {
+      if (!cancelled) setLoadingStuck(true);
+    }, 10000);
+
+    // If db.open() hangs (typical on installed PWA where an old service
+    // worker / tab holds the previous DB version and blocks the upgrade),
+    // force a reload so the new version can open cleanly.
+    const hangGuard = setTimeout(() => {
+      if (cancelled) return;
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) =>
+          regs.forEach((r) => r.unregister().catch(() => {}))
+        ).catch(() => {});
+      }
+      window.location.reload();
+    }, 12000);
+
+    db.open()
+      .then(() => {
+        clearTimeout(timeout);
+        clearTimeout(hangGuard);
+        hasLoadedOnce.current = true;
+      })
+      .catch((err) => {
+        clearTimeout(timeout);
+        clearTimeout(hangGuard);
+        if (!cancelled) setLoadingError(err?.message || String(err));
+      });
+    return () => { cancelled = true; clearTimeout(timeout); clearTimeout(hangGuard); };
   }, []);
 
   useEffect(() => {

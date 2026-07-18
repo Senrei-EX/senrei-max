@@ -132,6 +132,18 @@ export async function hashPin(pin: string): Promise<string> {
 
 export const db = new SenreiDatabase();
 
+// PWA safety: if another tab / service worker holds an older DB version,
+// the schema upgrade gets BLOCKED and db.open() hangs forever (manifest as
+// "Gagal memuat database" on mobile PWA after a deploy). Close & reload
+// so the new version can upgrade cleanly.
+db.on("versionchange", () => {
+  db.close();
+  if (typeof location !== "undefined") location.reload();
+});
+db.on("blocked", () => {
+  if (typeof location !== "undefined") location.reload();
+});
+
 // Default Cities data for Macro Context in Indonesia
 export const MACRO_CONTEXTS: Record<string, { umr: number; costOfLiving: number }> = {
   Jakarta: { umr: 5067381, costOfLiving: 4500000 },
