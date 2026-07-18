@@ -337,36 +337,48 @@ export default function App() {
   };
 
   const handleOnboardingComplete = async (newProfile: UserProfile) => {
-    await db.userProfile.put({ ...newProfile, id: "current" });
-    
-    // Seed and calculate default targets for stages
-    const targets = calculateStageTargets(newProfile);
-    const stageUpdates: Stage[] = INITIAL_STAGES.map((stg) => {
-      const target = targets[stg.id] || 0;
-      let status: "locked" | "active" | "completed" | "skipped" = "locked";
-      
-      if (stg.id === "dana_darurat") {
-        status = "active"; // Start at level 1
-      }
-      return {
-        id: stg.id,
-        order: stg.order,
-        name: stg.name as any,
-        targetAmount: target,
-        currentAmount: 0,
-        status,
-        unlockRule: stg.unlockRule,
-        fundingSources: {
-          cashContribution: 0,
-          investmentContribution: 0,
-          investmentLinked: false,
-        },
-        isEstimasiAwal: stg.id === "dana_darurat" ? newProfile.isEmergencyEstimasiAwal : undefined,
-      };
-    });
+    try {
+      await db.open();
+      await db.userProfile.put({ ...newProfile, id: "current" });
 
-    await db.stages.bulkPut(stageUpdates);
-    await syncStagesProgress();
+      // Seed and calculate default targets for stages
+      const targets = calculateStageTargets(newProfile);
+      const stageUpdates: Stage[] = INITIAL_STAGES.map((stg) => {
+        const target = targets[stg.id] || 0;
+        let status: "locked" | "active" | "completed" | "skipped" = "locked";
+
+        if (stg.id === "dana_darurat") {
+          status = "active"; // Start at level 1
+        }
+        return {
+          id: stg.id,
+          order: stg.order,
+          name: stg.name as any,
+          targetAmount: target,
+          currentAmount: 0,
+          status,
+          unlockRule: stg.unlockRule,
+          fundingSources: {
+            cashContribution: 0,
+            investmentContribution: 0,
+            investmentLinked: false,
+          },
+          isEstimasiAwal: stg.id === "dana_darurat" ? newProfile.isEmergencyEstimasiAwal : undefined,
+        };
+      });
+
+      await db.stages.bulkPut(stageUpdates);
+      await syncStagesProgress();
+    } catch (err) {
+      console.error("handleOnboardingComplete failed:", err);
+      // Still persist the profile so the app can proceed to the dashboard.
+      try {
+        await db.userProfile.put({ ...newProfile, id: "current" });
+      } catch (e2) {
+        console.error("Fallback profile save also failed:", e2);
+      }
+      throw err;
+    }
   };
 
   const handleAddTransaction = async (txData: {
