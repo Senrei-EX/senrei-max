@@ -189,6 +189,7 @@ export default function App() {
   const goals = useLiveQuery(() => db.goals.toArray()) || [];
   const monthlyCommitment = useLiveQuery(() => getMonthlyInstallmentCommitment(), []) || 0;
   const activePlans = useLiveQuery(() => getActiveInstallmentPlans(), []) || [];
+  const livingCostCache = useLiveQuery(() => db.livingCostEstimateCache.get("current")) || null;
 
   // Track whether IndexedDB has loaded at least once.
   // IMPORTANT: Only check `stages !== undefined` — useLiveQuery for an array query
@@ -668,10 +669,10 @@ export default function App() {
   let spentKeinginan = 0;
   let savedTabungan = 0;
 
-  const fixedExpenses = (profile?.fixedRentAmount || 0) + 
-                        (profile?.fixedElectricityAmount || 0) + 
-                        (profile?.fixedLaundryAmount || 0) + 
-                        (profile?.fixedOthersAmount || 0);
+  // Fixed costs (sewa/listrik/langganan) NO LONGER reduce daily budget per
+  // decision Y: they are reported passively (LivingCostEstimate) not forced
+  // into the daily pacing formula. Kept for passing to summary/report only.
+  const fixedExpenses = 0;
 
   const CC_PAYLATER_IDS = [
     "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
@@ -715,7 +716,7 @@ export default function App() {
 
   const allocatedKebutuhan = isFirstCyclePartial && onboardingRemainingCash !== null
     ? Math.round(partialSpendingCash * 0.625)
-    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.625) - fixedExpenses);
+    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.625));
 
   const allocatedKeinginan = isFirstCyclePartial && onboardingRemainingCash !== null
     ? Math.round(partialSpendingCash * 0.375)
@@ -985,6 +986,24 @@ export default function App() {
                         <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-light)]">
                           <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Monthly Commitment</span>
                           <span className="text-[var(--text-secondary)] font-bold">{formatIDR(commit)} ({activePlans.length})</span>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Passive reminder: sisihkan untuk Tetap (from LivingCostEstimate, NO formula change */}
+                    {(() => {
+                      const clusters = livingCostCache?.result?.clusters;
+                      if (!Array.isArray(clusters) || clusters.length === 0) return null;
+                      let top = clusters[0];
+                      for (const c of clusters) {
+                        if ((c.avg || c.averageAmount || 0) > (top.avg || top.averageAmount || 0)) top = c;
+                      }
+                      const avg = top.avg || top.averageAmount || 0;
+                      if (avg <= 0) return null;
+                      return (
+                        <div className="flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-light)] text-[9px] text-[var(--text-muted)]">
+                          <Info className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                          <span>Sisihkan ~{formatIDR(avg)}/bln untuk <strong className="font-semibold">{top.name}</strong></span>
                         </div>
                       );
                     })()}
