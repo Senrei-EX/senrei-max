@@ -54,15 +54,15 @@ export default function CustomSelect({ value, onChange, children, className = ""
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (!open) return;
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node) &&
           listRef.current && !listRef.current.contains(e.target as Node)) {
         close();
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
   }, [open, close]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -154,7 +154,8 @@ export default function CustomSelect({ value, onChange, children, className = ""
       `}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
         <div
-          onClick={() => setOpen(true)}
+          onMouseDown={(e) => { if (open) e.stopPropagation(); }}
+          onClick={() => setOpen((prev) => !prev)}
           className={`flex items-center justify-between cursor-pointer select-none w-full ${
             buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
           }`}
