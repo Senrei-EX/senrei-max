@@ -67,7 +67,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       setDebugInfo({ ...localData });
 
-      onParsedResult({
+      try { onParsedResult({
         amount: localData.amount || 0,
         category: finalCategory,
         subCategory: (localData.subCategory as any) || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
@@ -89,7 +89,9 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           merchant: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchant || null),
           merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchantCategory || "Umum"),
         },
-      });
+      }); } catch (e) {
+        console.error("onParsedResult error (local):", e);
+      }
     };
 
     // Check for stored AI override learning
@@ -140,8 +142,8 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     } catch (_) { /* ignore override lookup errors */ }
 
     try {
-      // If local mode, use parser directly (instant, no network)
-      if (profile && profile.aiMode === "local") {
+      // If local mode (or profile not loaded yet), use parser directly (instant, no network)
+      if (!profile || profile.aiMode === "local") {
         useLocalResult(fallbackLocalParser(trimmed));
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 1500);
@@ -174,7 +176,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
         setDebugInfo(data);
 
-        onParsedResult({
+        try { onParsedResult({
           amount: data.amount || 0,
           category: finalCategory,
           subCategory: data.subCategory || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
@@ -200,7 +202,9 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             merchant: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchant || null),
             merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchantCategory || "Umum"),
           },
-        });
+        }); } catch (e) {
+          console.error("onParsedResult error (network):", e);
+        }
 
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 1500);

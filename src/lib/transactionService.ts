@@ -36,7 +36,7 @@ interface SaveTxInput {
 /** Expense biasa (cash/debit/qris/CC/paylater non-cicilan) — 1 row. */
 export async function addExpense(txData: SaveTxInput): Promise<void> {
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, async () => {
+  await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals], async () => {
     const newTx: Transaction = {
       ...txData,
       timestamp: finalTimestamp,
@@ -78,7 +78,7 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
 export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
   const tenor = txData.tenor || 1;
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", db.transactions, db.installmentPlans, db.userProfile, async () => {
+  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     if (tenor > 1) {
       const monthlyAmount = Math.round(txData.amount / tenor);
       const baseDate = new Date(finalTimestamp);
@@ -125,7 +125,7 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
 /** Pelunasan tagihan CC/PayLater (isCcPayment=true, non-installment). */
 export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", db.transactions, db.userProfile, async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     await db.transactions.add({
       ...txData,
       timestamp: finalTimestamp,
@@ -138,7 +138,7 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
 
 /** Update transaksi existing (edit). */
 export async function updateTransaction(updatedTx: Transaction): Promise<void> {
-  await db.transaction("rw", db.transactions, db.userProfile, async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     if (updatedTx.id !== undefined) {
       await db.transactions.put(updatedTx);
       await syncStagesProgress();
@@ -148,7 +148,7 @@ export async function updateTransaction(updatedTx: Transaction): Promise<void> {
 
 /** Hapus transaksi + rollback efek (stages). Atomic. */
 export async function deleteTransaction(id: number): Promise<void> {
-  await db.transaction("rw", db.transactions, db.userProfile, async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     await db.transactions.delete(id);
     await syncStagesProgress();
   });

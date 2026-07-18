@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
 import { PAYMENT_METHOD_CATEGORIES, getFundingSources } from "../lib/paymentRegistry";
-import { confirmAsync } from "./ui/Toast";
+import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
 import { Overlay } from "./ui/Overlay";
@@ -52,6 +52,7 @@ const ALL_FUNDING_SOURCES = getFundingSources([], false);
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
   const { mode, setMode } = useTheme();
+  const { showToast } = useToast();
   const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
@@ -249,7 +250,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [showToast, setShowToast] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -338,6 +338,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       alert("PIN harus berupa 4 atau 6 digit angka!");
       return;
     }
+    try {
 
     const finalProfile: UserProfile = {
       ...profile,
@@ -377,14 +378,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     await db.userProfile.put(finalProfile);
 
     // Dynamic targets update
-    const targets = calculateStageTargets(finalProfile);
-    const existingStages = await db.stages.orderBy("order").toArray();
-    
-    // Update stage targets directly
-    const updatedStages = existingStages.map((stg) => {
-      const target = targets[stg.id] || 0;
-      let status = stg.status;
-      // If we skipped the child fund stage due to marital status change
+    try {
+      const targets = calculateStageTargets(finalProfile);
+      const existingStages = await db.stages.orderBy("order").toArray();
+      
+      // Update stage targets directly
+      const updatedStages = existingStages.map((stg) => {
+        const target = targets[stg.id] || 0;
+        let status = stg.status;
+        // If we skipped the child fund stage due to marital status change
       if (stg.id === "dana_anak") {
         if (maritalStatus !== "married_with_kids") {
           status = "skipped";
@@ -399,15 +401,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       };
     });
 
-    await db.stages.bulkPut(updatedStages);
-    try { await syncStagesProgress(); } catch (_) {}
+      await db.stages.bulkPut(updatedStages);
+      try { await syncStagesProgress(); } catch (_) {}
+    } catch (err) {
+      console.error("Gagal menyimpan target tahapan:", err);
+    }
 
     setSaveSuccess(true);
-    setShowToast(true);
-    setTimeout(() => {
-      setSaveSuccess(false);
-      setShowToast(false);
-    }, 3000);
+    showToast("Perubahan berhasil disimpan!", "success");
+    setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error("Gagal menyimpan profil:", err);
+      showToast("Gagal menyimpan perubahan. Coba lagi.", "error");
+    }
   };
 
   const handleAddSubscription = async (e: React.FormEvent) => {
@@ -474,8 +480,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   return (
     <div className="space-y-4 animate-fadeIn pb-8 relative">
       {/* Toast Notification */}
-      {showToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent)] text-white p-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-emerald-700/50 animate-slideDown">
+      {saveSuccess && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent)] text-white p-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-[var(--border)] animate-slideDown">
           <ShieldCheck className="h-5 w-5 text-[var(--text-secondary)] shrink-0" />
           <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan!</span>
         </div>

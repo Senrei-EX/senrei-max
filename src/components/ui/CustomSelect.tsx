@@ -45,7 +45,8 @@ export default function CustomSelect({ value, onChange, children, className = ""
     }
   });
 
-  const selected = flatOptions.find((o) => o.value === value);
+  const strValue = String(value);
+  const selected = flatOptions.find((o) => String(o.value) === strValue);
   const displayLabel = selected?.label || placeholder || "Pilih...";
 
   const close = useCallback(() => {
@@ -114,6 +115,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
       style={{
         animation: `${modal ? "cdIn" : "cdFadeIn"} 0.15s ease-out`,
         width: modal ? "min(calc(100vw - 32px), 400px)" : "100%",
+        maxWidth: "90vw",
       }}
     >
       {groups.map((group, gi) => (
@@ -125,16 +127,17 @@ export default function CustomSelect({ value, onChange, children, className = ""
           )}
           {group.options.map((opt) => {
             const fi = flatOptions.indexOf(opt);
+            const isSelected = String(opt.value) === strValue;
             return (
               <div
                 key={opt.value}
                 data-opt-item
-                onClick={() => { onChange(opt.value); close(); }}
+                onClick={() => { onChange(String(opt.value)); close(); }}
                 onMouseEnter={() => setFocusedIdx(fi)}
                 className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-[var(--accent-light)] ${
                   fi === focusedIdx ? "bg-[var(--accent-light)]" : ""
                 } ${
-                  opt.value === value ? "text-[var(--accent)] font-bold bg-[var(--accent-light)]/50" : "text-[var(--text-primary)]"
+                  isSelected ? "text-[var(--accent)] font-bold bg-[var(--accent-light)]/50" : "text-[var(--text-primary)]"
                 }`}
               >
                 {opt.label}
@@ -165,7 +168,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
         </div>
 
         {open && !modal && (
-          <div className="absolute z-50 mt-1 left-0">
+          <div className="absolute z-50 mt-1 left-0 right-0">
             {dropdownEl}
           </div>
         )}

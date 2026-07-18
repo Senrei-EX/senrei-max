@@ -1215,7 +1215,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   Kartu Kredit / PayLater Anda
                 </span>
                 <p className="text-[8.5px] text-[var(--text-secondary)] leading-normal">
-                  Wajib isi minimal 1 kartu agar AI bisa memetakan sumber dana dengan benar.
+                  Isi kartu konkret agar AI bisa memetakan sumber dana dengan benar. Sudah tercentang kartu dari daftar (mis. BCA Visa, Mandiri Mastercard) juga dihitung — tombol Lanjut otomatis aktif.
                 </p>
 
                 {onboardingCards.length > 0 && (
@@ -1313,18 +1313,29 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             >
               Kembali
             </button>
-            <button
-              onClick={handleNextStep}
-              disabled={
-                preferredPaymentMethods.length === 0 ||
-                preferredFundingSources.length === 0 ||
-                ((preferredPaymentMethods.includes("Credit Card") || preferredPaymentMethods.includes("PayLater")) &&
-                  onboardingCards.length === 0)
-              }
-              className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-            >
-              Lanjut <ArrowRight className="h-4 w-4" />
-            </button>
+            {(() => {
+              const ccPlCategories = new Set(["Kartu Kredit", "PayLater / Limit Kredit"]);
+              const registrySources = getFundingSources([], false);
+              const hasCcPlSource =
+                onboardingCards.length > 0 ||
+                preferredFundingSources.some((id) =>
+                  ccPlCategories.has(registrySources.find((s) => s.id === id)?.category || "")
+                );
+              const needsCcPl = preferredPaymentMethods.includes("Credit Card") || preferredPaymentMethods.includes("PayLater");
+              return (
+                <button
+                  onClick={handleNextStep}
+                  disabled={
+                    preferredPaymentMethods.length === 0 ||
+                    preferredFundingSources.length === 0 ||
+                    (needsCcPl && !hasCcPlSource)
+                  }
+                  className="flex-[2] h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  Lanjut <ArrowRight className="h-4 w-4" />
+                </button>
+              );
+            })()}
           </div>
         </div>
       )}
