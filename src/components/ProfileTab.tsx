@@ -1559,6 +1559,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     placeholder="Masukkan Gemini API Key"
                     className="w-full rounded-xl bg-white border border-slate-200 p-2.5 text-xs text-slate-800 placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
                   />
+                  <p className="text-[9px] text-slate-500">
+                    Dapatkan API Key gratis di{" "}
+                    <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline font-bold">Google AI Studio</a>.
+                  </p>
                 </div>
               )}
 
