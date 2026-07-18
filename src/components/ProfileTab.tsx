@@ -1561,7 +1561,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   />
                   <p className="text-[9px] text-slate-500">
                     Dapatkan API Key gratis di{" "}
-                    <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline font-bold">Google AI Studio</a>.
+                    <a href="https://aistudio.google.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline font-bold">Google AI Studio</a>.
                   </p>
                 </div>
               )}
