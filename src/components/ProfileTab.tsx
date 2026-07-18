@@ -618,13 +618,13 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             })()}
           </div>
 
-          {/* Gap ke credit */}
-          <div className="mt-14" />
+          {/* Push credit ke bawah */}
+          <div className="flex-1" />
 
           {/* BOTTOM: Versi + Credit */}
           <div className="shrink-0 text-center text-xs text-white/70 font-sans space-y-1">
             <p className="font-mono font-medium">v0.2.1b</p>
-            <p className="text-[10px] text-white/50 italic">Forged Through a Leap of Faith — Robbi</p>
+            <p className="text-[10px] text-white/60 italic">Forged Through a Leap of Faith — Robbi</p>
           </div>
         </motion.div>,
         document.body
