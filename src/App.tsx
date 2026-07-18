@@ -1920,8 +1920,10 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
       exit={{ opacity: 0, y: position.openUp ? 4 : -4 }}
       transition={{ duration: 0.18, ease: "easeOut" }}
       style={{ top: position.top, right: position.right }}
-      className="fixed z-50 w-[296px] p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-visible"
+      className="fixed z-50 w-[264px] p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-visible"
     >
+      {/* Accent top strip */}
+      <div className="absolute -top-px left-4 right-4 h-0.5 rounded-full bg-[var(--accent)]" />
       {/* Account Card — klikable ke Profil */}
       <button
         role="menuitem"
