@@ -449,7 +449,7 @@ export default function TransactionForm({
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Toggle Pembayaran CC / PayLater */}
-        <div className="flex items-center gap-2 p-3 bg-slate-50 border border-[var(--border)] rounded-xl">
+        <div className="flex items-center gap-2 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl">
           <input
             type="checkbox"
             id="isCcPayment"
@@ -481,7 +481,7 @@ export default function TransactionForm({
               required
               value={transactionDate}
               onChange={(e) => setTransactionDate(e.target.value)}
-              className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
+              className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
             />
           </div>
 
@@ -522,7 +522,7 @@ export default function TransactionForm({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Misal: Makan sate di RM Sederhana"
-                className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
+                className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
           )}
@@ -539,7 +539,7 @@ export default function TransactionForm({
                 onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)))}
                 onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                 placeholder="0"
-                className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
+                className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
           </div>
@@ -574,7 +574,7 @@ export default function TransactionForm({
         </div>
 
         {/* Deep Semantics - Integrated Advanced Section */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-150 space-y-3">
+        <div className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
             <span className="text-[10px] text-[var(--accent)] font-bold uppercase tracking-wider flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" />
@@ -583,7 +583,7 @@ export default function TransactionForm({
             <button
               type="button"
               onClick={() => setIsPersonalizing(!isPersonalizing)}
-              className="text-[10px] flex items-center gap-1 text-emerald-805 hover:text-emerald-850 font-bold underline cursor-pointer"
+              className="text-[10px] flex items-center gap-1 text-emerald-805 hover:text-[var(--accent)] font-bold underline cursor-pointer"
             >
               <Settings className="h-3 w-3" />
               {isPersonalizing ? "Selesai Edit" : "⚙️ Atur Pilihan"}
@@ -612,11 +612,11 @@ export default function TransactionForm({
                         className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                           isChecked 
                             ? "bg-[var(--accent-light)] border-emerald-300 text-[var(--accent)] font-bold" 
-                            : "bg-slate-50 border-slate-150 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <span className="truncate">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-850 border-emerald-700 text-white" : "border-slate-300"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -645,11 +645,11 @@ export default function TransactionForm({
                         className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
                           isChecked 
                             ? "bg-[var(--accent-light)] border-emerald-300 text-[var(--accent)] font-bold" 
-                            : "bg-slate-50 border-slate-150 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <span className="truncate mr-1">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-emerald-850 border-emerald-700 text-white" : "border-slate-300"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -822,7 +822,7 @@ export default function TransactionForm({
         {category === TransactionCategory.Tabungan && (
           <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[var(--accent-light)]/40 border border-[var(--accent)]/20/60 text-xs">
             <div className="space-y-1">
-              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-bold">Target Alokasi</label>
+              <label className="text-[10px] text-[var(--accent)] uppercase tracking-wider font-bold">Target Alokasi</label>
               <CustomSelect
                 value={allocationLink}
                 onChange={(v) => {
@@ -854,7 +854,7 @@ export default function TransactionForm({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
+              <label className="text-[10px] text-[var(--accent)] uppercase tracking-wider font-semibold">Tipe Tabungan</label>
               {isDanaDaruratSelected ? (
                 <div className="w-full text-xs rounded-xl bg-[var(--tab-bar)] border border-[var(--border)] p-2.5 text-[var(--text-secondary)] font-medium select-none">
                   Cash Likuid 🏦
@@ -913,7 +913,7 @@ export default function TransactionForm({
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 font-bold" />
             <div>
               <strong className="block font-semibold text-amber-900">Nudge Finansial: Amankan Fondasi Terlebih Dahulu!</strong>
-              Senrei menyarankan untuk menyelesaikan <strong className="text-emerald-850">Dana Darurat (Tangga 1)</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom. Ini penting demi ketahanan keuangan Anda dari risiko darurat.
+              Senrei menyarankan untuk menyelesaikan <strong className="text-[var(--accent)]">Dana Darurat (Tangga 1)</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom. Ini penting demi ketahanan keuangan Anda dari risiko darurat.
             </div>
           </div>
         )}

@@ -53,7 +53,7 @@ export default function StageUnlockModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-slate-900/40 backdrop-blur-md"
+          className="absolute inset-0 bg-[var(--accent)]/40 backdrop-blur-md"
         />
 
         {/* Modal Card */}
@@ -69,7 +69,7 @@ export default function StageUnlockModal({
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 p-1 rounded-full bg-slate-50 text-[var(--text-secondary)] hover:text-slate-655 border border-[var(--border)]"
+            className="absolute right-4 top-4 p-1 rounded-full bg-[var(--card)] text-[var(--text-secondary)] hover:text-slate-655 border border-[var(--border)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -93,7 +93,7 @@ export default function StageUnlockModal({
             </p>
           </div>
 
-          <div className="my-5 bg-slate-50 p-4 rounded-2xl border border-slate-150 text-center">
+          <div className="my-5 bg-[var(--card)] p-4 rounded-2xl border border-[var(--border)] text-center">
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed italic">
               "{getCongratulationText()}"
             </p>
@@ -108,7 +108,7 @@ export default function StageUnlockModal({
               <span className="text-[10px] uppercase font-bold tracking-wider text-slate-450">
                 Tahap Selanjutnya:
               </span>
-              <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-150">
+              <div className="flex items-center gap-3 bg-[var(--card)] p-3 rounded-2xl border border-[var(--border)]">
                 <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-[var(--accent)] flex items-center justify-center font-bold">
                   {nextStage.order}
                 </div>

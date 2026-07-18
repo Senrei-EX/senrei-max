@@ -45,7 +45,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
               <p className="text-xs text-[var(--text-secondary)] mt-1">Terjadi kesalahan saat memuat komponen utama.</p>
             </div>
             
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-150 text-left">
+            <div className="p-3 bg-[var(--card)] rounded-xl border border-[var(--border)] text-left">
               <span className="text-[9px] font-mono font-bold text-[var(--text-muted)] block uppercase">Error Message</span>
               <p className="text-xs font-mono text-[var(--danger-text)] font-semibold break-all mt-0.5">
                 {this.state.error?.name}: {this.state.error?.message}
@@ -61,7 +61,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
               </button>
               <button
                 onClick={this.handleReset}
-                className="flex-1 h-10 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] text-white font-bold text-xs hover:bg-rose-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Aplikasi
               </button>

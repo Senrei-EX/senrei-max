@@ -518,7 +518,7 @@ export function ReportTab() {
         </div>
 
         {insightError && (
-          <div className="p-3 bg-[var(--danger-bg)] border border-rose-200 rounded-xl text-xs text-[var(--danger-text)] font-bold flex items-center gap-2">
+          <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl text-xs text-[var(--danger-text)] font-bold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" /> {insightError}
           </div>
         )}
@@ -588,7 +588,7 @@ export function ReportTab() {
                     )}
                     {tetapPct > 0 && (
                       <div 
-                        className="h-full bg-slate-500 transition-all duration-300 relative group"
+                        className="h-full bg-[var(--card)]0 transition-all duration-300 relative group"
                         style={{ width: `${tetapPct}%` }}
                         title={`Tetap: ${formatIDR(cb.tetap)} (${Math.round(tetapPct)}%)`}
                       />
@@ -606,7 +606,7 @@ export function ReportTab() {
                       <span>Jajan: {formatIDR(cb.jajan)} ({Math.round(jajanPct)}%)</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded bg-slate-500 block" />
+                      <span className="w-2 h-2 rounded bg-[var(--card)]0 block" />
                       <span>Tetap: {formatIDR(cb.tetap)} ({Math.round(tetapPct)}%)</span>
                     </div>
                   </div>

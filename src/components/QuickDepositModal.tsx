@@ -67,7 +67,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+    <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[var(--accent)]/60 backdrop-blur-sm animate-fadeIn">
       <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-5 space-y-4 shadow-xl relative animate-scaleIn text-left">
         <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2">
           <span className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1">
@@ -83,7 +83,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
 
         <div className="space-y-1">
           <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Target Tangga</span>
-          <div className="w-full p-2.5 rounded-xl bg-slate-50 border border-[var(--border)] text-[var(--text-primary)] font-bold text-xs">
+          <div className="w-full p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text-primary)] font-bold text-xs">
             {stageName}
           </div>
         </div>
@@ -131,7 +131,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
           <button
             onClick={handleSubmit}
             disabled={cleanAmount <= 0 || saving}
-            className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-850 hover:bg-[var(--accent)] text-white font-bold text-xs uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
+            className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent)] text-white font-bold text-xs uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
           >
             {saving ? "Menyimpan..." : "Setor Sekarang"}
           </button>

@@ -57,8 +57,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               toast.type === "success"
                 ? "bg-[var(--accent)] text-white"
                 : toast.type === "error"
-                ? "bg-rose-600 text-white"
-                : "bg-slate-800 text-white"
+                ? "bg-[var(--danger-text)] text-white"
+                : "bg-[var(--accent-hover)] text-white"
             }`}
           >
             {toast.type === "success" ? (
@@ -115,7 +115,7 @@ export function ConfirmDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--accent)]/60 backdrop-blur-sm animate-fadeIn">
       <div className="w-full max-w-xs bg-[var(--card)] rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
         <div className="flex justify-center">
           <div className="p-3 rounded-full bg-[var(--danger-bg)]">
@@ -135,7 +135,7 @@ export function ConfirmDialog() {
           </button>
           <button
             onClick={handleConfirm}
-            className="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-all cursor-pointer"
+            className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] hover:bg-rose-700 text-white font-bold text-xs transition-all cursor-pointer"
           >
             Ya, Hapus
           </button>

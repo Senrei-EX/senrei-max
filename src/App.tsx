@@ -565,7 +565,7 @@ export default function App() {
           {loadingStuck ? (
             <div className="flex flex-col items-center gap-2 mt-4">
               <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-[var(--accent)] text-white text-xs font-bold cursor-pointer">Refresh Halaman</button>
-              <button onClick={handleHardReset} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Reset Database & Cache</button>
+              <button onClick={handleHardReset} className="px-4 py-2 rounded-xl bg-[var(--danger-text)] text-white text-xs font-bold cursor-pointer">Reset Database & Cache</button>
             </div>
           ) : (
             <div className="flex gap-1.5 mt-2">
@@ -1026,7 +1026,7 @@ export default function App() {
                   )}
 
                   {isFirstCyclePartial && onboardingRemainingCash !== null && (
-                    <div className="p-2.5 bg-[var(--accent-light)] border border-emerald-150 text-[var(--accent)] text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
+                    <div className="p-2.5 bg-[var(--accent-light)] border border-[var(--accent)]/20 text-[var(--accent)] text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
                       <Info className="h-3.5 w-3.5 shrink-0 text-[var(--accent)] mt-0.5" />
                       <div>
                         <span className="block font-bold">Siklus Pertama (Parsial) Aktif ⚡</span>
@@ -1059,7 +1059,7 @@ export default function App() {
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
                       <div 
                         className={`h-full rounded-full transition-all duration-550 ${
-                          paceToday > dailyMax ? "bg-rose-600" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-[var(--accent)]"
+                          paceToday > dailyMax ? "bg-[var(--danger-text)]" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-[var(--accent)]"
                         }`}
                         style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
                       />
@@ -1069,7 +1069,7 @@ export default function App() {
                   {/* 2-col mini breakdown */}
                   <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[var(--border-light)] text-[10px]">
                     {/* Pokok */}
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex flex-col gap-1.5">
+                    <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
                         <Wallet className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
                         <span>Pokok</span>
@@ -1092,7 +1092,7 @@ export default function App() {
 
                     {/* Tetap (Row 3, spans 2 columns) */}
                     {spentTetapToday > 0 && (
-                      <div className="col-span-2 p-2.5 rounded-xl bg-slate-50/50 border border-[var(--border)]/50 flex items-center justify-between text-[var(--text-secondary)]">
+                      <div className="col-span-2 p-2.5 rounded-xl bg-[var(--card)]/50 border border-[var(--border)]/50 flex items-center justify-between text-[var(--text-secondary)]">
                         <div className="flex items-center gap-1.5 text-[var(--text-muted)] font-bold uppercase tracking-wider text-[8px] font-mono">
                           <FileText className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                           <span>Pengeluaran Tetap</span>
@@ -1118,7 +1118,7 @@ export default function App() {
                       {activeStage.name.split(" (")[0]}
                     </h3>
                   </div>
-                  <div className="h-9 w-9 rounded-full bg-[var(--accent-light)] text-emerald-850 border border-[var(--accent)]/20 flex items-center justify-center text-xs font-mono font-bold">
+                  <div className="h-9 w-9 rounded-full bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 flex items-center justify-center text-xs font-mono font-bold">
                     {Math.min(Math.round((activeStage.currentAmount / activeStage.targetAmount) * 100), 100)}%
                   </div>
                 </div>
@@ -1138,7 +1138,7 @@ export default function App() {
                 </div>
 
                 {/* Detailed explanation rules */}
-                <div className="p-3 rounded-2xl bg-slate-50 border border-[var(--border-light)] text-[10px] text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
+                <div className="p-3 rounded-2xl bg-[var(--card)] border border-[var(--border-light)] text-[10px] text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
                   <div className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
                     <Info className="h-3.5 w-3.5 shrink-0" />
                     <span>Aturan Pemuatan Tangga</span>
@@ -1200,7 +1200,7 @@ export default function App() {
               if (debtRatio > 0.3) {
                 const percentage = Math.round(debtRatio * 100);
                 return (
-                  <div className="p-4 rounded-2xl bg-[var(--danger-bg)] border border-rose-250 flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
+                  <div className="p-4 rounded-2xl bg-[var(--danger-bg)] border border-[var(--danger-border)] flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
                     <AlertTriangle className="h-5 w-5 text-[var(--danger-text)] shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <span className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
@@ -1324,7 +1324,7 @@ export default function App() {
                     if (debtRatio > 0.3) {
                       const percentage = Math.round(debtRatio * 100);
                       return (
-                        <div className="p-3 bg-[var(--danger-bg)] border border-rose-200 rounded-xl flex items-start gap-2.5 animate-fadeIn">
+                        <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl flex items-start gap-2.5 animate-fadeIn">
                           <AlertTriangle className="h-4 w-4 text-[var(--danger-text)] shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
                             <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
@@ -1358,7 +1358,7 @@ export default function App() {
                           badgeClass = "text-amber-700 bg-amber-50 border-amber-100 font-bold";
                           progressText = `${card.diffDays} hari lagi`;
                         } else {
-                          badgeClass = "text-slate-655 bg-slate-50 border-slate-150";
+                          badgeClass = "text-slate-655 bg-[var(--card)] border-[var(--border)]";
                           progressText = `${card.diffDays} hari lagi`;
                         }
 
@@ -1386,7 +1386,7 @@ export default function App() {
                           <div key={card.id} className="rounded-xl border border-[var(--border)] overflow-hidden">
                             <button
                               onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
-                              className="w-full p-3 bg-slate-50 flex items-center justify-between gap-3 hover:bg-[var(--tab-bar)] transition-colors"
+                              className="w-full p-3 bg-[var(--card)] flex items-center justify-between gap-3 hover:bg-[var(--tab-bar)] transition-colors"
                             >
                               <div className="space-y-0.5 text-left">
                                 <span className="text-[10px] font-bold text-[var(--text-primary)] block">{card.label}</span>
@@ -1406,7 +1406,7 @@ export default function App() {
                             </button>
 
                             {isExpanded && (
-                              <div className="border-t border-slate-150 bg-[var(--card)] p-3 space-y-3 animate-scaleIn">
+                              <div className="border-t border-[var(--border)] bg-[var(--card)] p-3 space-y-3 animate-scaleIn">
 
                                 {installmentTxs.length > 0 && (
                                   <div className="space-y-1.5">
@@ -1491,7 +1491,7 @@ export default function App() {
                                   </div>
                                 )}
 
-                                <div className="pt-2 border-t border-slate-150 space-y-1">
+                                <div className="pt-2 border-t border-[var(--border)] space-y-1">
                                   {monthlyInstallmentTotal > 0 && (
                                     <div className="flex justify-between text-[9px]">
                                       <span className="text-[var(--text-secondary)]">Cicilan bulan ini</span>
@@ -1828,7 +1828,7 @@ export default function App() {
           {activeTab === "dashboard" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <LayoutGrid className={`h-5 w-5 transition-transform ${activeTab === "dashboard" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <LayoutGrid className={`h-5 w-5 transition-transform ${activeTab === "dashboard" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Left Slot 2: Analisis */}
@@ -1841,7 +1841,7 @@ export default function App() {
           {activeTab === "analisis" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <Wallet className={`h-5 w-5 transition-transform ${activeTab === "analisis" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <Wallet className={`h-5 w-5 transition-transform ${activeTab === "analisis" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Center: Prominent Circular Floating Lime-Green 'Catat' Button */}
@@ -1869,7 +1869,7 @@ export default function App() {
           {activeTab === "report" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
         {/* Right Slot 1: Target Saya & Edukasi */}
@@ -1882,7 +1882,7 @@ export default function App() {
           {activeTab === "goals" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-emerald-850 scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
         </button>
 
 

@@ -59,7 +59,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               Senrei menempatkan <strong>Dana Pensiun</strong> di Tangga ke-4 (sebelum impian konsumtif lainnya) agar Anda terdorong untuk mandiri di hari tua. Ketika Anda pensiun dengan dana yang cukup, Anda telah resmi memutus rantai tersebut: anak-anak Anda kelak tidak perlu memikul beban finansial Anda.
             </p>
           </div>
-          <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl italic text-[10px] text-[var(--text-secondary)]">
+          <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl italic text-[10px] text-[var(--text-secondary)]">
             “Hadiah terbaik yang bisa diberikan orang tua kepada anaknya bukanlah warisan harta berlimpah, melainkan kemandirian finansial mereka sendiri di masa tua.”
           </div>
         </div>
@@ -162,17 +162,17 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
             Metode budgeting tradisional (seperti 50/30/20) seringkali sulit diterapkan secara riil di lapangan. Senrei mengadopsi modifikasi cerdas yang ramah arus kas:
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <div className="p-2.5 bg-slate-50 border border-[var(--border)] rounded-xl text-center space-y-1">
+            <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">🏠</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">50% Pokok</span>
               <p className="text-[8px] text-slate-450 leading-tight">Pengeluaran wajib harian, transportasi, & cicilan terhutang.</p>
             </div>
-            <div className="p-2.5 bg-slate-50 border border-[var(--border)] rounded-xl text-center space-y-1">
+            <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">☕</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">30% Jajan</span>
               <p className="text-[8px] text-slate-450 leading-tight">Gaya hidup, ngopi, nonton, & self reward non-esensial.</p>
             </div>
-            <div className="p-2.5 bg-slate-50 border border-[var(--border)] rounded-xl text-center space-y-1">
+            <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">🛡️</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">20% Tabungan</span>
               <p className="text-[8px] text-slate-450 leading-tight">Alokasi berurutan langsung ke Tangga Prioritas Anda.</p>
@@ -249,9 +249,9 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
           <div className="space-y-4 animate-fadeIn">
             <div className="bg-[var(--card)] rounded-3xl border border-[var(--border)] shadow-sm overflow-hidden flex flex-col">
               {/* Card Header */}
-              <div className="p-5 border-b border-[var(--border-light)] bg-slate-50/50 flex justify-between items-center gap-3">
+              <div className="p-5 border-b border-[var(--border-light)] bg-[var(--card)]/50 flex justify-between items-center gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl bg-[var(--card)] p-2 rounded-2xl shadow-sm border border-slate-150 inline-block">
+                  <span className="text-2xl bg-[var(--card)] p-2 rounded-2xl shadow-sm border border-[var(--border)] inline-block">
                     {lessons[activeLessonIdx].icon}
                   </span>
                   <div>
@@ -271,7 +271,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               </div>
 
               {/* Card Footer Navigation */}
-              <div className="p-4 bg-slate-50 border-t border-[var(--border-light)] flex justify-between items-center gap-3">
+              <div className="p-4 bg-[var(--card)] border-t border-[var(--border-light)] flex justify-between items-center gap-3">
                 <button
                   disabled={activeLessonIdx === 0}
                   onClick={() => setActiveLessonIdx(activeLessonIdx - 1)}
@@ -307,7 +307,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
             </div>
 
             {/* Interactive SVG Triangle */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-150 flex flex-col items-center justify-center relative overflow-hidden">
+            <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col items-center justify-center relative overflow-hidden">
               <svg viewBox="0 0 200 180" className="w-48 h-40 filter drop-shadow-sm">
                 {/* Connection lines */}
                 <polygon 
@@ -412,7 +412,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
             {/* Staircase Steps list */}
             <div className="space-y-3">
               {/* Step 1 */}
-              <div className="p-3.5 bg-slate-50 border border-slate-150 rounded-2xl flex gap-3">
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl flex gap-3">
                 <div className="w-7 h-7 rounded-xl bg-[var(--accent)] text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                   1
                 </div>
@@ -425,7 +425,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               </div>
 
               {/* Step 2 */}
-              <div className="p-3.5 bg-slate-50 border border-slate-150 rounded-2xl flex gap-3">
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl flex gap-3">
                 <div className="w-7 h-7 rounded-xl bg-[var(--accent-hover)]/80 text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                   2
                 </div>
@@ -438,7 +438,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               </div>
 
               {/* Step 3 */}
-              <div className="p-3.5 bg-slate-50 border border-slate-150 rounded-2xl flex gap-3">
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl flex gap-3">
                 <div className="w-7 h-7 rounded-xl bg-emerald-600/75 text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                   3
                 </div>
@@ -451,7 +451,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               </div>
 
               {/* Step 4 */}
-              <div className="p-3.5 bg-slate-50 border border-slate-150 rounded-2xl flex gap-3">
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl flex gap-3">
                 <div className="w-7 h-7 rounded-xl bg-[var(--accent-light)]0/70 text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                   4
                 </div>

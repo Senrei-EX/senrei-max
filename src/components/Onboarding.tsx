@@ -309,7 +309,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
           <div className="space-y-4">
             {/* AVATAR SELECTOR & UPLOADER */}
-            <div className="flex items-center gap-4 p-3.5 bg-slate-50 border border-[var(--border)] rounded-2xl">
+            <div className="flex items-center gap-4 p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl">
               <div className="w-14 h-14 rounded-full border-2 border-emerald-800 overflow-hidden flex items-center justify-center bg-[var(--card)] shadow-xs aspect-square shrink-0">
                 <img
                   src={avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
@@ -360,7 +360,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               const baseHeight = imageSize.height * scaleBase;
 
               return (
-                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-50 bg-[var(--accent)]/60 backdrop-blur-sm flex items-center justify-center p-4">
                   <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-5 w-full max-w-sm shadow-xl space-y-4 animate-scaleIn">
                     <div className="text-center">
                       <h3 className="text-xs font-bold text-[var(--text-primary)]">Sesuaikan Foto Profil</h3>
@@ -403,7 +403,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     </div>
 
                     {/* Zoom Slider Control */}
-                    <div className="flex items-center gap-3 px-2 bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                    <div className="flex items-center gap-3 px-2 bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
                       <ZoomOut className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                       <input
                         type="range"
@@ -871,7 +871,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       value={formatNumberWithDots(customEmergency)}
                       onChange={(e) => setCustomEmergency(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
+                      className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
                     />
                   </div>
                 )}
@@ -927,7 +927,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       value={formatNumberWithDots(customHousing)}
                       onChange={(e) => setCustomHousing(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
+                      className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
                     />
                   </div>
                 )}
@@ -984,7 +984,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       value={formatNumberWithDots(customChild)}
                       onChange={(e) => setCustomChild(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                      className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
+                      className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
                     />
                   </div>
                 )}
@@ -1041,7 +1041,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     value={formatNumberWithDots(customRetirement)}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs font-mono rounded-xl bg-slate-50 border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
+                    className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2 pl-8 text-[var(--text-primary)]"
                   />
                   </div>
                 )}
@@ -1297,7 +1297,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   </div>
 
                   {/* Summary Checklist */}
-                  <div className="space-y-2 bg-slate-50 border border-slate-150 p-4 rounded-2xl text-xs text-slate-750">
+                  <div className="space-y-2 bg-[var(--card)] border border-[var(--border)] p-4 rounded-2xl text-xs text-slate-750">
                     <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Ikhtisar Pengaturan:</span>
                     <div className="flex justify-between">
                       <span className="text-[var(--text-secondary)]">Penghasilan Bulanan:</span>

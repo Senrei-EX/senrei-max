@@ -253,7 +253,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
           onSubmit={handleAddGoalSubmit}
           className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-scaleIn"
         >
-          <h4 className="text-xs font-black uppercase tracking-wider text-emerald-850 flex items-center gap-1.5">
+          <h4 className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Form Target Tabungan Baru
           </h4>
 
@@ -310,7 +310,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
       {/* GOALS LIST */}
       <div className="space-y-4">
         {goals.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-slate-50 border border-slate-150 text-center space-y-3 shadow-sm">
+          <div className="p-8 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-center space-y-3 shadow-sm">
             <div className="h-12 w-12 rounded-full bg-[var(--tab-bar)] flex items-center justify-center text-[var(--text-muted)] mx-auto">
               <Target className="h-6 w-6 stroke-[1.5]" />
             </div>
@@ -332,7 +332,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                 key={g.id}
                 className={`p-5 rounded-2xl bg-[var(--card)] border shadow-sm space-y-4 relative overflow-hidden transition-all duration-300 ${
                   isCompleted 
-                    ? "border-emerald-200 bg-[var(--accent-light)]/10" 
+                    ? "border-[var(--accent)]/20 bg-[var(--accent-light)]/10" 
                     : "border-[var(--border)]"
                 }`}
               >
@@ -353,7 +353,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                           value={editGoalName}
                           onChange={(e) => setEditGoalName(e.target.value)}
                           placeholder="Nama Target (misal: Beli Laptop)"
-                          className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
                         />
                       </div>
 
@@ -368,7 +368,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                               setEditGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                             }}
                             placeholder="Nominal Target"
-                            className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                         <div>
@@ -377,7 +377,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                             type="date"
                             value={editGoalDate}
                             onChange={(e) => setEditGoalDate(e.target.value)}
-                            className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
                           />
                         </div>
                       </div>
@@ -428,14 +428,14 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                         </div>
                         <button
                           onClick={() => handleStartEdit(g)}
-                          className="p-2 rounded-lg bg-slate-50 border border-[var(--border)] hover:bg-emerald-55 hover:text-[var(--accent)] text-[var(--text-secondary)] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-emerald-55 hover:text-[var(--accent)] text-[var(--text-secondary)] transition-colors cursor-pointer"
                           title="Edit Target"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteGoal(g.id)}
-                          className="p-2 rounded-lg bg-slate-50 border border-[var(--border)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)] text-[var(--text-secondary)] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)] text-[var(--text-secondary)] transition-colors cursor-pointer"
                           title="Hapus Target"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -447,7 +447,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                     <div className="space-y-1">
                       <div className="h-2 w-full bg-[var(--tab-bar)] rounded-full overflow-hidden">
                         <div 
-                          className="h-full rounded-full bg-emerald-850 transition-all duration-700"
+                          className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -476,10 +476,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                   isCompleted 
                     ? "bg-[var(--accent-light)]/50 border-[var(--accent)]/20 text-emerald-805" 
                     : strategy.isOverBudget 
-                      ? "bg-[var(--danger-bg)] border-rose-200 text-[var(--danger-text)]" 
-                      : "bg-slate-50 border-[var(--border)] text-slate-650"
+                      ? "bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]" 
+                      : "bg-[var(--card)] border-[var(--border)] text-slate-650"
                 }`}>
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-850">
+                  <div className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
                     <TrendingUp className="h-3.5 w-3.5 shrink-0" />
                     <span>Analisis Strategi Menabung</span>
                   </div>
@@ -491,7 +491,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                   <p className="font-bold text-[var(--accent)]">{strategy.recommendation}</p>
 
                   {strategy.isOverBudget && (
-                    <div className="mt-2 p-2 rounded-xl bg-[var(--danger-bg)] border border-rose-200 text-[var(--danger-text)] font-medium">
+                    <div className="mt-2 p-2 rounded-xl bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] font-medium">
                       Peringatan: Nominal bulanan ini menyerap &gt;30% gaji bulanan Anda. Sebaiknya geser target tanggal lebih jauh ke depan agar cashflow Anda tetap aman!
                     </div>
                   )}
@@ -501,7 +501,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                 {!isCompleted && (
                   <div className="border-t border-[var(--border-light)] pt-3">
                     {activeDepositGoalId === g.id ? (
-                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-[var(--border)] space-y-3 animate-fadeIn">
+                      <div className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3 animate-fadeIn">
                         <div className="flex justify-between items-center">
                           <span className="text-[10px] uppercase font-bold text-[var(--accent)]">Catat Tabungan ke Target Ini</span>
                           <button 
@@ -599,7 +599,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                           setActiveDepositGoalId(g.id || null);
                           setDepositAmount("");
                         }}
-                        className="w-full py-2.5 rounded-2xl bg-[var(--accent-light)] hover:bg-emerald-100 text-emerald-850 border border-[var(--accent)]/20 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full py-2.5 rounded-2xl bg-[var(--accent-light)] hover:bg-emerald-100 text-[var(--accent)] border border-[var(--accent)]/20 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <PiggyBank className="h-4 w-4 text-[var(--accent)]" />
                         Nabung Sekarang

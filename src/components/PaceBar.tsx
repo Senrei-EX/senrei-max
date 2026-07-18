@@ -52,7 +52,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       statusText = "Kelebihan";
       statusDesc = "Anggaran terlampaui! Kurangi belanja kategori ini.";
       icon = <AlertOctagon className="h-4 w-4 text-[var(--danger-text)]" />;
-      colorClass = "bg-rose-600";
+      colorClass = "bg-[var(--danger-text)]";
       textClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]";
     } else if (spent > expectedPace) {
       status = "warn";
@@ -69,7 +69,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       statusDesc = jajanMicro.statusDesc;
       if (status === "over") {
         icon = <AlertOctagon className="h-4 w-4 text-[var(--danger-text)]" />;
-        colorClass = "bg-rose-600";
+        colorClass = "bg-[var(--danger-text)]";
         textClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]";
       } else if (status === "warn") {
         icon = <AlertTriangle className="h-4 w-4 text-amber-700" />;
@@ -117,7 +117,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       {/* 2. Progress Bars */}
       <div className="flex flex-col gap-4">
         {/* Kategori 1: Pokok */}
-        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
+        <div className="bg-[var(--card)] p-3.5 rounded-2xl border border-[var(--border)]">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
@@ -160,7 +160,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
         </div>
 
         {/* Kategori 2: Jajan */}
-        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
+        <div className="bg-[var(--card)] p-3.5 rounded-2xl border border-[var(--border)]">
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
@@ -203,7 +203,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
               onQuickDeposit(activeStageId);
             }
           }}
-          className={`bg-[var(--accent-light)]/50 p-3.5 rounded-2xl border border-emerald-150 ${activeStageId && onQuickDeposit ? "cursor-pointer hover:bg-emerald-100/50 transition-all active:scale-[0.98]" : ""}`}
+          className={`bg-[var(--accent-light)]/50 p-3.5 rounded-2xl border border-[var(--accent)]/20 ${activeStageId && onQuickDeposit ? "cursor-pointer hover:bg-emerald-100/50 transition-all active:scale-[0.98]" : ""}`}
         >
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>

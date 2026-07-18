@@ -59,7 +59,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             const nextMode = displayMode === "locked_visible" ? "locked_collapsed" : "locked_visible";
             onToggleDisplayMode(nextMode);
           }}
-          className="flex items-center gap-1.5 text-[10px] bg-slate-50 hover:bg-slate-900 text-[var(--text-secondary)] font-mono font-bold px-2.5 py-1.5 rounded-xl border border-[var(--border)] active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 text-[10px] bg-[var(--card)] hover:bg-slate-900 text-[var(--text-secondary)] font-mono font-bold px-2.5 py-1.5 rounded-xl border border-[var(--border)] active:scale-95 transition-all cursor-pointer"
           title="Ubah mode tampilan tangga"
         >
           {displayMode === "locked_collapsed" ? (
@@ -230,11 +230,11 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                           </p>
                         </div>
                       ) : stage.id === "dana_darurat" ? (
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
                           🛡️ <strong>Aturan Ketat Likuiditas (3c)</strong>: Dana Darurat wajib disimpan 100% dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi berisiko.
                         </div>
                       ) : (
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
+                        <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
                           👶 <strong>Dana Pendidikan Anak</strong>: Sangat disarankan disimpan dalam instrumen yang aman dan berisiko rendah agar siap ditarik saat pembayaran uang pangkal sekolah.
                         </div>
                       )}
@@ -246,7 +246,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                             e.stopPropagation();
                             onQuickDeposit(stage.id);
                           }}
-                          className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-850 text-white font-bold text-xs hover:bg-[var(--accent)] transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
+                          className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] text-white font-bold text-xs hover:bg-[var(--accent)] transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
                         >
                           <PiggyBank className="h-3.5 w-3.5" />
                           Setor Tabungan Cepat
@@ -257,7 +257,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
 
                   {/* Unlock rule */}
                   {!isExpanded && (
-                    <p className="mt-2 text-[9px] text-[var(--text-secondary)] bg-slate-50/40 p-2 rounded-lg border border-[var(--border)]/40 italic">
+                    <p className="mt-2 text-[9px] text-[var(--text-secondary)] bg-[var(--card)]/40 p-2 rounded-lg border border-[var(--border)]/40 italic">
                       Aturan buka: {stage.unlockRule}
                     </p>
                   )}
@@ -315,11 +315,11 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
         {displayMode === "locked_collapsed" && lockedStages.length > 0 && (
           <motion.div
             style={{ marginLeft: `${(Math.max(...lockedStages.map(s => s.order)) - 1) * 8}px` }}
-            className="relative z-10 p-4 rounded-2xl border border-dashed border-[var(--border)] bg-slate-50/20 text-slate-550 flex items-center gap-3 select-none"
+            className="relative z-10 p-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/20 text-slate-550 flex items-center gap-3 select-none"
             id="collapsed-locked-stages"
             whileHover={{ x: 2 }}
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-50 border border-[var(--border)]/80 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)]/80 flex items-center justify-center shrink-0">
               <Lock className="h-4 w-4 text-[var(--text-secondary)]" />
             </div>
             <div className="min-w-0">

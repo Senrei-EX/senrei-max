@@ -337,7 +337,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       {/* Debug Info (collapsible) */}
       {debugInfo && (
-        <div className="p-3 rounded-xl bg-slate-50 border border-[var(--border)] text-[10px] text-[var(--text-secondary)] font-mono space-y-1">
+        <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--text-secondary)] font-mono space-y-1">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
             className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider cursor-pointer"

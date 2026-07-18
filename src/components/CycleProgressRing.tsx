@@ -51,12 +51,12 @@ export default function CycleProgressRing({
   const y2 = cy + outerR * Math.sin(markerAngleRad);
 
   return (
-    <div className="flex flex-col items-center gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-150 shadow-sm w-full">
+    <div className="flex flex-col items-center gap-2 bg-[var(--card)] p-4 rounded-2xl border border-[var(--border)] shadow-sm w-full">
       <div className="relative w-20 h-20">
         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 80 80">
           {/* Background ring */}
           <circle
-            className="text-slate-200"
+            className="text-[var(--text-muted)]"
             strokeWidth={strokeWidth}
             stroke="currentColor"
             fill="transparent"

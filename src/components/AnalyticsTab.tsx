@@ -482,7 +482,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
         {/* Info Icon Tooltip */}
         <div className="relative group">
-          <button className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 rounded-xl bg-slate-50 border border-slate-150 transition-colors cursor-pointer">
+          <button className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 rounded-xl bg-[var(--card)] border border-[var(--border)] transition-colors cursor-pointer">
             <Info className="h-4.5 w-4.5" />
           </button>
           <div className="absolute right-0 top-9 w-60 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl text-[10.5px] text-[var(--text-secondary)] leading-relaxed hidden group-hover:block z-50 animate-fadeIn">
@@ -560,7 +560,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             <div className="flex justify-between items-center">
               <h3 className="font-serif text-sm font-bold text-[var(--text-primary)]">Tren Pengeluaran</h3>
               {/* Filter Kecil */}
-              <div className="flex bg-slate-50 p-0.5 rounded-md border border-[var(--border)] text-[8px] font-bold">
+              <div className="flex bg-[var(--card)] p-0.5 rounded-md border border-[var(--border)] text-[8px] font-bold">
                 {(["harian", "mingguan", "siklus"] as const).map((p) => (
                   <button
                     key={p}
@@ -576,8 +576,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             </div>
 
             {/* Sparkline chart cumulative */}
-            <div className="p-3 bg-slate-50 border border-slate-150 rounded-2xl">
-              <div className="h-24 w-full bg-[var(--card)] rounded-xl border border-slate-150 flex items-end p-2 relative overflow-hidden">
+            <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-2xl">
+              <div className="h-24 w-full bg-[var(--card)] rounded-xl border border-[var(--border)] flex items-end p-2 relative overflow-hidden">
                 <svg className="absolute inset-0 w-full h-full p-2" viewBox="0 0 100 100" preserveAspectRatio="none">
                   {trenFilter === "harian" && (() => {
                     const maxVal = Math.max(...currentMonthTransactions.map(t => t.amount), 50000);
@@ -651,7 +651,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             if (debtRatio > 0.3) {
               const percentage = Math.round(debtRatio * 100);
               return (
-                <div className="p-3 bg-[var(--danger-bg)] border border-rose-200 rounded-2xl animate-fadeIn">
+                <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-2xl animate-fadeIn">
                   <span className="text-[9px] text-[var(--danger-text)] font-bold uppercase tracking-wider block mb-0.5">⚠️ Alert Insight (Trigger #4)</span>
                   <p className="text-xs text-[var(--danger-text)] font-medium leading-relaxed">
                     Total kewajiban utang/cicilan aktif Anda (<strong>{formatIDR(totalDebt)}</strong>) telah mencapai <strong>{percentage}%</strong> dari penghasilan bulanan. Batas aman cicilan bulanan adalah maksimal 30%. Harap kurangi belanja non-esensial dan hindari penambahan cicilan baru!
@@ -671,7 +671,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
           {/* Pengeluaran berdasarkan Kategori */}
           {/* Detailed Breakdown: Pokok & Jajan */}
-          <div className="grid grid-cols-1 gap-4 pt-1 border-t border-slate-150">
+          <div className="grid grid-cols-1 gap-4 pt-1 border-t border-[var(--border)]">
             {/* Section 1: Pokok */}
             <div className="bg-[var(--accent-light)]/10 border border-[var(--accent)]/20 p-4 rounded-2xl space-y-3">
               <h3 className="font-display text-xs font-black text-[var(--accent)] flex items-center gap-1.5 uppercase tracking-wider">
@@ -736,7 +736,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
           </div>
 
           {/* Kebutuhan vs Keinginan */}
-          <div className="space-y-3 pt-3 border-t border-slate-150">
+          <div className="space-y-3 pt-3 border-t border-[var(--border)]">
             <h3 className="font-serif text-sm font-bold text-[var(--text-primary)]">Pokok vs Jajan</h3>
             {(() => {
               const needsAmt = currentMonthTransactions.filter(t => t.category === TransactionCategory.Kebutuhan).reduce((sum, t) => sum + t.amount, 0);
@@ -749,7 +749,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
               return (
                 <div className="space-y-2">
-                  <div className="h-2 w-full bg-slate-50 rounded-full overflow-hidden flex">
+                  <div className="h-2 w-full bg-[var(--card)] rounded-full overflow-hidden flex">
                     <div className="h-full bg-amber-500" style={{ width: `${needsPct}%` }} />
                     <div className="h-full bg-[var(--danger-bg)]0" style={{ width: `${wantsPct}%` }} />
                     <div className="h-full bg-teal-500 flex-1" style={{ width: `${savingsPct}%` }} />
@@ -765,18 +765,18 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
           </div>
 
           {/* Kepatuhan Anggaran */}
-          <div className="space-y-3 pt-3 border-t border-slate-150 pb-4">
+          <div className="space-y-3 pt-3 border-t border-[var(--border)] pb-4">
             <h3 className="font-serif text-sm font-bold text-[var(--text-primary)]">Kepatuhan Anggaran</h3>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+              <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
                 <span className="text-[8px] text-emerald-705 font-bold block uppercase mb-0.5">AMAN</span>
                 <span className="text-xs font-mono font-bold text-emerald-705">{kepatuhanStats.daysUnder} Hari</span>
               </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+              <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
                 <span className="text-[8px] text-amber-400 font-bold block uppercase mb-0.5">WASPADA</span>
                 <span className="text-xs font-mono font-bold text-amber-400">{kepatuhanStats.daysNear} Hari</span>
               </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+              <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
                 <span className="text-[8px] text-rose-400 font-bold block uppercase mb-0.5">MELEBIHI</span>
                 <span className="text-xs font-mono font-bold text-rose-400">{kepatuhanStats.daysOver} Hari</span>
               </div>
@@ -791,7 +791,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       {activeMainTab === "pengeluaran" && (
         <div className="space-y-5 animate-fadeIn">
           {/* Sub period filter pills */}
-          <div className="flex bg-slate-50 p-0.5 rounded-lg border border-[var(--border)] text-xs gap-1">
+          <div className="flex bg-[var(--card)] p-0.5 rounded-lg border border-[var(--border)] text-xs gap-1">
             {(["harian", "mingguan"] as const).map((period) => (
               <button
                 key={period}
@@ -818,16 +818,16 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 </div>
               </div>
 
-              <div className="h-1.5 w-full bg-slate-50 rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-[var(--card)] rounded-full overflow-hidden">
                 <div className="h-full bg-[#065f46] rounded-full" style={{ width: `${Math.min(harianStats.pctUsed, 100)}%` }} />
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 text-xs">
+                <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)] text-xs">
                   <span className="text-[9px] text-[var(--text-secondary)] block">Pokok</span>
                   <span className="font-mono text-amber-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.kebutuhanToday)}</span>
                 </div>
-                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 text-xs">
+                <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)] text-xs">
                   <span className="text-[9px] text-[var(--text-secondary)] block">Jajan</span>
                   <span className="font-mono text-rose-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.keinginanToday)}</span>
                 </div>
@@ -846,7 +846,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl text-xs space-y-1.5">
+              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl text-xs space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-secondary)]">Terboros:</span>
                   <strong className="text-[var(--text-primary)] font-bold">{mingguanStats.highestDay} ({formatIDR(mingguanStats.highestAmount)})</strong>
@@ -873,7 +873,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       {activeMainTab === "anggaran" && (
         <div className="space-y-5 animate-fadeIn">
           {/* Sub Navigation pills */}
-          <div className="flex bg-slate-50 p-0.5 rounded-lg border border-[var(--border)] text-xs gap-1">
+          <div className="flex bg-[var(--card)] p-0.5 rounded-lg border border-[var(--border)] text-xs gap-1">
             {(["pacing", "proyeksi"] as const).map((sub) => (
               <button
                 key={sub}
@@ -900,7 +900,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl text-xs space-y-1.5">
+              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl text-xs space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-secondary)]">Rekomendasi Batas Baru:</span>
                   <strong className="text-[#065f46] font-mono">{formatIDR(siklusStats.updatedSafeDailyBudget)}/hari</strong>
@@ -942,7 +942,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       {activeMainTab === "rencana" && (
         <div className="space-y-5 animate-fadeIn">
           {/* Sub Navigation pills */}
-          <div className="flex bg-slate-50 p-0.5 rounded-lg border border-[var(--border)] text-xs overflow-x-auto scrollbar-none gap-1">
+          <div className="flex bg-[var(--card)] p-0.5 rounded-lg border border-[var(--border)] text-xs overflow-x-auto scrollbar-none gap-1">
             {(["darurat", "tagihan", "target", "cashflow", "riwayat"] as PerencanaanSubTab[]).map((sub) => {
               const isSubActive = subTabRencana === sub;
               const subLabels: Record<PerencanaanSubTab, string> = {
@@ -973,7 +973,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 <span className="text-[var(--text-secondary)]">PROGRES DANA DARURAT</span>
                 <span className="text-[#065f46] font-bold">{emergencyFundStats.percentage}%</span>
               </div>
-              <div className="h-1.5 w-full bg-slate-50 rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-[var(--card)] rounded-full overflow-hidden">
                 <div className="h-full bg-[#065f46]" style={{ width: `${emergencyFundStats.percentage}%` }} />
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs pt-1">
@@ -992,7 +992,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
           {subTabRencana === "tagihan" && (
             <div className="space-y-2">
               {recurringBills.map((bill) => (
-                <div key={bill.name} className="p-2.5 rounded-xl bg-slate-50 border border-slate-150 flex justify-between items-center text-xs">
+                <div key={bill.name} className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex justify-between items-center text-xs">
                   <div>
                     <strong className="text-[var(--text-primary)] block">{bill.name}</strong>
                     <span className="text-[9px] text-[var(--text-secondary)] block mt-0.5 font-mono">{bill.due}</span>
@@ -1010,7 +1010,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
           {subTabRencana === "target" && (
             <div className="space-y-3">
-              <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl space-y-1.5 text-xs">
+              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-1.5 text-xs">
                 <div className="flex justify-between font-bold text-[var(--text-primary)]">
                   <span>Gadget Baru</span>
                   <span className="font-mono text-[#065f46]">50%</span>
@@ -1019,7 +1019,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   <div className="h-full bg-[#065f46]" style={{ width: "50%" }} />
                 </div>
               </div>
-              <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl space-y-1.5 text-xs">
+              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-1.5 text-xs">
                 <div className="flex justify-between font-bold text-[var(--text-primary)]">
                   <span>Liburan Lebaran</span>
                   <span className="font-mono text-[#065f46]">30%</span>
@@ -1033,15 +1033,15 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
           {subTabRencana === "cashflow" && (
             <div className="space-y-2 text-xs text-[var(--text-secondary)]">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-150">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
                 <span>Pemasukan:</span>
                 <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(monthlyIncome)}</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-slate-150">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
                 <span>Pengeluaran:</span>
                 <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(siklusStats.cycleSpent)}</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-slate-150 font-bold">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] font-bold">
                 <span className="text-[var(--text-primary)]">Arus Kas Bersih:</span>
                 <span className="font-mono text-[#065f46]">{formatIDR(Math.max(0, monthlyIncome - siklusStats.cycleSpent))}</span>
               </div>
@@ -1065,7 +1065,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
       {/* Month Picker Modal */}
       {showMonthPicker && (
-        <div className="fixed inset-0 bg-slate-50 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn">
+        <div className="fixed inset-0 bg-[var(--card)] backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn">
           <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl relative animate-scaleUp">
             <div className="space-y-1">
               <h3 className="font-serif text-lg font-black text-[var(--text-primary)]">Pilih Siklus Bulanan</h3>
@@ -1104,7 +1104,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                       <Check className="h-4 w-4 text-[#065f46]" />
                     )}
                     {!isSelected && isCurrent && (
-                      <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-[var(--text-secondary)]">Siklus Aktif</span>
+                      <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[var(--accent-hover)] text-[var(--text-secondary)]">Siklus Aktif</span>
                     )}
                   </button>
                 );
@@ -1114,7 +1114,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             <div className="flex gap-2.5 pt-2">
               <button
                 onClick={() => setShowMonthPicker(false)}
-                className="flex-1 bg-slate-50 border border-[var(--border)] text-[var(--text-primary)] hover:text-[var(--text-primary)] hover:bg-[var(--card)] font-bold py-2.5 rounded-xl text-xs text-center cursor-pointer transition-all"
+                className="flex-1 bg-[var(--card)] border border-[var(--border)] text-[var(--text-primary)] hover:text-[var(--text-primary)] hover:bg-[var(--card)] font-bold py-2.5 rounded-xl text-xs text-center cursor-pointer transition-all"
               >
                 Kembali
               </button>

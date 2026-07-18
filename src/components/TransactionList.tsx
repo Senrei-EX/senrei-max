@@ -238,7 +238,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       </div>
 
       {filteredTxs.length === 0 ? (
-        <div className="text-center py-8 bg-slate-50 rounded-xl border border-[var(--border)] border-dashed">
+        <div className="text-center py-8 bg-[var(--card)] rounded-xl border border-[var(--border)] border-dashed">
           <Calendar className="h-8 w-8 text-[var(--text-muted)] mx-auto mb-2.5" />
           <p className="text-xs text-slate-550">Belum ada transaksi pada tanggal ini.</p>
           <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-sans">
@@ -314,7 +314,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           onClick={(e) => e.stopPropagation()} // prevent toggle collapse when tapping inside panel
                         >
                           {/* Detailed Grid */}
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-[var(--text-secondary)] bg-slate-50/70 p-3 rounded-xl border border-[var(--border-light)]">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-[var(--text-secondary)] bg-[var(--card)]/70 p-3 rounded-xl border border-[var(--border-light)]">
                             <div>
                               <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
                               <span className="text-slate-850 font-bold">{tx.aiDetails?.activity || "-"}</span>
@@ -361,7 +361,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                                   e.stopPropagation();
                                   onQuickDeposit(tx.stageLink!);
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-emerald-200 hover:border-emerald-600 hover:text-[var(--accent)] bg-[var(--accent-light)] hover:bg-emerald-100 transition-all cursor-pointer"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-[var(--accent)]/20 hover:border-emerald-600 hover:text-[var(--accent)] bg-[var(--accent-light)] hover:bg-emerald-100 transition-all cursor-pointer"
                               >
                                 <PiggyBank className="h-3 w-3" /> Setor Lagi
                               </button>
@@ -398,15 +398,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
       {/* EDIT MODAL DIALOG */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--accent)]/40 backdrop-blur-md animate-fadeIn">
           <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn">
             <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
-              <h3 className="text-xs font-mono font-bold text-emerald-850 uppercase tracking-widest flex items-center gap-1.5">
+              <h3 className="text-xs font-mono font-bold text-[var(--accent)] uppercase tracking-widest flex items-center gap-1.5">
                 <Pencil className="h-4 w-4 text-emerald-855" /> Edit Catatan Transaksi
               </h3>
               <button
                 onClick={() => setEditingTx(null)}
-                className="p-1.5 rounded-lg bg-slate-50 hover:bg-[var(--tab-bar)] text-[var(--text-secondary)] cursor-pointer"
+                className="p-1.5 rounded-lg bg-[var(--card)] hover:bg-[var(--tab-bar)] text-[var(--text-secondary)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -420,7 +420,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   type="text"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                  className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
                 />
               </div>
 
@@ -435,7 +435,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     value={formatNumberWithDots(editAmount)}
                     onChange={(e) => setEditAmount(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] pl-8 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
+                    className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] pl-8 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
                   />
                 </div>
               </div>
@@ -456,7 +456,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Conditional Saving link if Tabungan selected */}
               {editCategory === TransactionCategory.Tabungan && (
-                <div className="p-3 bg-slate-50 rounded-2xl border border-[var(--border)] space-y-3 animate-slideDown">
+                <div className="p-3 bg-[var(--card)] rounded-2xl border border-[var(--border)] space-y-3 animate-slideDown">
                   <div className="space-y-1">
                     <label className="text-[9px] text-slate-555 font-bold uppercase tracking-wider">Hubungkan ke Tahap Tangga</label>
                     <CustomSelect
@@ -516,7 +516,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <CustomSelect
                   value={editPaymentMethod}
                   onChange={(v) => setEditPaymentMethod(v as PaymentMethod)}
-                  buttonClassName="text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+                  buttonClassName="text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
                   <option value={PaymentMethod.Cash}>Cash / Tunai</option>
                   <option value={PaymentMethod.Transfer}>Transfer Bank</option>
@@ -529,7 +529,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
               {/* Accordion: Edit Detail AI (Hanya untuk transaksi AI) */}
               {(editingTx.source === "ai_parsed" || editingTx.aiDetails) && (
-                <div className="border border-[var(--border)] rounded-xl overflow-hidden bg-slate-50 mt-1">
+                <div className="border border-[var(--border)] rounded-xl overflow-hidden bg-[var(--card)] mt-1">
                   <button
                     type="button"
                     onClick={() => setShowAiEditAccordion(!showAiEditAccordion)}
@@ -633,7 +633,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   type="datetime-local"
                   value={editDate}
                   onChange={(e) => setEditDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium cursor-pointer"
+                  className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium cursor-pointer"
                 />
               </div>
             </div>
