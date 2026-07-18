@@ -1,0 +1,146 @@
+import React, { useState, useCallback, useEffect, createContext, useContext } from "react";
+import { AlertTriangle, CheckCircle, AlertCircle, X } from "lucide-react";
+
+/* ─── Toast System ─── */
+
+type ToastType = "success" | "error" | "info";
+
+interface Toast {
+  id: number;
+  message: string;
+  type: ToastType;
+}
+
+interface ToastContextType {
+  showToast: (message: string, type?: ToastType) => void;
+}
+
+const ToastContext = createContext<ToastContextType>({ showToast: () => {} });
+
+export function useToast() {
+  return useContext(ToastContext);
+}
+
+let nextToastId = 0;
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const showToast = useCallback((message: string, type: ToastType = "info") => {
+    const id = nextToastId++;
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3000);
+  }, []);
+
+  // Override window.alert globally to use toast
+  useEffect(() => {
+    const originalAlert = window.alert;
+    (window as any).__originalAlert = originalAlert;
+    (window as any).alert = (message: string) => {
+      showToast(message, "info");
+    };
+    return () => {
+      (window as any).alert = originalAlert;
+    };
+  }, [showToast]);
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 items-center pointer-events-none">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold animate-slideUp ${
+              toast.type === "success"
+                ? "bg-emerald-800 text-white"
+                : toast.type === "error"
+                ? "bg-rose-600 text-white"
+                : "bg-slate-800 text-white"
+            }`}
+          >
+            {toast.type === "success" ? (
+              <CheckCircle className="h-4 w-4 shrink-0" />
+            ) : toast.type === "error" ? (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            ) : null}
+            {toast.message}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+/* ─── Async Confirm ─── */
+
+interface ConfirmState {
+  message: string;
+  resolve: (value: boolean) => void;
+}
+
+let confirmSetter: React.Dispatch<React.SetStateAction<ConfirmState | null>> | null = null;
+
+export async function confirmAsync(message: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (confirmSetter) {
+      confirmSetter({ message, resolve });
+    } else {
+      // fallback to native confirm
+      resolve(window.confirm(message));
+    }
+  });
+}
+
+export function ConfirmDialog() {
+  const [state, setState] = useState<ConfirmState | null>(null);
+
+  useEffect(() => {
+    confirmSetter = setState;
+    return () => { confirmSetter = null; };
+  }, []);
+
+  if (!state) return null;
+
+  const handleConfirm = () => {
+    state.resolve(true);
+    setState(null);
+  };
+
+  const handleCancel = () => {
+    state.resolve(false);
+    setState(null);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-xs bg-white rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
+        <div className="flex justify-center">
+          <div className="p-3 rounded-full bg-rose-50">
+            <AlertTriangle className="h-6 w-6 text-rose-600" />
+          </div>
+        </div>
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Konfirmasi</h3>
+          <p className="text-xs text-slate-600 mt-2 leading-relaxed">{state.message}</p>
+        </div>
+        <div className="flex gap-2 pt-1">
+          <button
+            onClick={handleCancel}
+            className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleConfirm}
+            className="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-all cursor-pointer"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
-import { 
+import { confirmAsync } from "./ui/Toast";
+import {
   User, 
   Wallet, 
   MapPin, 
@@ -468,7 +469,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   };
 
   const handleDeleteSub = async (id: number) => {
-    if (window.confirm("Apakah Anda yakin ingin menghapus langganan ini? Transaksi bulanan yang sudah ter-post tidak akan terhapus.")) {
+    if (await confirmAsync("Apakah Anda yakin ingin menghapus langganan ini? Transaksi bulanan yang sudah ter-post tidak akan terhapus.")) {
       await db.subscriptions.delete(id);
     }
   };
@@ -1409,9 +1410,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       {isCustom && (
                         <button
                           type="button"
-                          onClick={(e) => {
+                          onClick={async (e) => {
                             e.stopPropagation();
-                            if (confirm(`Hapus custom rekening/kartu "${item.id}"?`)) {
+                            if (await confirmAsync(`Hapus custom rekening/kartu "${item.id}"?`)) {
                               setCustomFundingSources(customFundingSources.filter(c => c.id !== item.id));
                               setPreferredFundingSources(preferredFundingSources.filter(x => x !== item.id));
                             }

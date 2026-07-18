@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Goal, TransactionCategory, PaymentMethod, Stage } from "../types";
 import { db, syncStagesProgress } from "../lib/db";
-import { 
+import { confirmAsync } from "./ui/Toast";
+import {
   Target, 
   CalendarDays, 
   TrendingUp, 
@@ -106,7 +107,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
 
   const handleDeleteGoal = async (id?: number) => {
     if (!id) return;
-    if (confirm("Apakah kamu yakin ingin menghapus target tabungan ini? Riwayat tabungan yang sudah masuk ke target ini akan tetap tersimpan di riwayat umum.")) {
+    if (await confirmAsync("Apakah kamu yakin ingin menghapus target tabungan ini? Riwayat tabungan yang sudah masuk ke target ini akan tetap tersimpan di riwayat umum.")) {
       await db.goals.delete(id);
       // Clean up goalLinks on transactions
       await db.transactions.where("goalLink").equals(id).modify({ goalLink: undefined });

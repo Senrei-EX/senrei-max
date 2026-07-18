@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
 import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { confirmAsync } from "./ui/Toast";
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -374,9 +375,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                               <Pencil className="h-3 w-3" /> Edit Transaksi
                             </button>
                             <button
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                if (confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
+                                if (await confirmAsync("Apakah Anda yakin ingin menghapus transaksi ini?")) {
                                   onDeleteTransaction(tx.id!);
                                 }
                               }}

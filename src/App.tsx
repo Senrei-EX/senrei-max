@@ -59,6 +59,7 @@ import {
   ArrowDownCircle
 } from "lucide-react";
 import { ReportTab } from "./components/ReportTab";
+import { ToastProvider, ConfirmDialog, confirmAsync } from "./components/ui/Toast";
 
 export default function App() {
   const [showAddManual, setShowAddManual] = useState(false);
@@ -529,7 +530,7 @@ export default function App() {
   };
 
   const handleResetApp = async () => {
-    if (confirm("Apakah kamu yakin ingin mengulang seluruh profil & data keuangan dari awal? Tindakan ini tidak bisa dibatalkan.")) {
+    if (await confirmAsync("Apakah kamu yakin ingin mengulang seluruh profil & data keuangan dari awal? Tindakan ini tidak bisa dibatalkan.")) {
       await db.transactions.clear();
       await db.stages.clear();
       await db.userProfile.clear();
@@ -538,7 +539,7 @@ export default function App() {
   };
 
   const handleHardReset = async () => {
-    if (confirm("Hapus seluruh database & cache? Ini akan mengulang aplikasi dari awal.")) {
+    if (await confirmAsync("Hapus seluruh database & cache? Ini akan mengulang aplikasi dari awal.")) {
       await db.delete();
       if ("serviceWorker" in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -781,6 +782,8 @@ export default function App() {
   };
 
   return (
+    <ToastProvider>
+      <ConfirmDialog />
     <div className="w-full max-w-md mx-auto h-screen bg-[#FAF8F5] flex flex-col justify-between text-slate-800 font-sans shadow-2xl relative border-x border-slate-200 overflow-hidden">
       
       {/* BACKGROUND GLOW ACCENTS */}
@@ -1795,6 +1798,7 @@ export default function App() {
 
 
       </div>
-    </div>
+      </div>
+    </ToastProvider>
   );
 }
