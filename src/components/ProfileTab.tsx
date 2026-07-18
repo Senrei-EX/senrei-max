@@ -1638,7 +1638,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <button
                 onClick={toggleTheme}
                 className="relative w-12 h-6 rounded-full transition-colors cursor-pointer"
-                style={{ backgroundColor: theme === "dark" ? "#C4983E" : "#CBD5E1" }}
+                style={{ backgroundColor: theme === "dark" ? "#34D399" : "#CBD5E1" }}
               >
                 <span
                   className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[var(--card)] shadow-sm transition-transform"
