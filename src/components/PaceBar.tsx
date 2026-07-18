@@ -21,9 +21,11 @@ interface PaceBarProps {
   cycleLength: number;
   moneyPersonality?: MoneyPersonality;
   fixedExpenses?: number;
+  activeStageId?: string;
+  onQuickDeposit?: (stageId: string) => void;
 }
 
-export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0 }: PaceBarProps) {
+export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit }: PaceBarProps) {
   // Helper to format currency to IDR
   const formatIDR = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -195,7 +197,14 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
         </div>
 
         {/* Kategori 3: Tabungan Aktif (Terikat ke Tangga Prioritas Aktif) */}
-        <div className="bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-150">
+        <div
+          onClick={() => {
+            if (activeStageId && onQuickDeposit) {
+              onQuickDeposit(activeStageId);
+            }
+          }}
+          className={`bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-150 ${activeStageId && onQuickDeposit ? "cursor-pointer hover:bg-emerald-100/50 transition-all active:scale-[0.98]" : ""}`}
+        >
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h4 className="text-sm font-bold text-emerald-800 flex items-center gap-1">

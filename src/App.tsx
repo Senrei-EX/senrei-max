@@ -1156,6 +1156,8 @@ export default function App() {
                 cycleLength={isFirstCyclePartial ? trackedLength : totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
+                activeStageId={activeStage?.id || "dana_darurat"}
+                onQuickDeposit={handleTriggerQuickDeposit}
               />
             </div>
 
@@ -1229,6 +1231,7 @@ export default function App() {
                 onUpdateTransaction={handleUpdateTransaction}
                 selectedDay={selectedDay ?? undefined}
                 onResetToToday={() => setSelectedDay(null)}
+                onQuickDeposit={handleTriggerQuickDeposit}
                 onAddTransaction={(ts) => {
                   setSelectedTimestampForAdd(ts);
                   setEditingTransaction(null);

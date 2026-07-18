@@ -9,9 +9,10 @@ interface TransactionListProps {
   selectedDay?: number;
   onResetToToday?: () => void;
   onAddTransaction?: (timestamp: number) => void;
+  onQuickDeposit?: (stageId: string) => void;
 }
 
-export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDay, onResetToToday, onAddTransaction }: TransactionListProps) {
+export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDay, onResetToToday, onAddTransaction, onQuickDeposit }: TransactionListProps) {
   // State for Edit Modal
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editDescription, setEditDescription] = useState("");
@@ -352,6 +353,17 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
                           {/* Action Buttons inside detail view */}
                           <div className="flex items-center justify-end gap-2 pt-1">
+                            {isTabungan && tx.stageLink && onQuickDeposit && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onQuickDeposit(tx.stageLink!);
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold border border-emerald-200 hover:border-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-all cursor-pointer"
+                              >
+                                <PiggyBank className="h-3 w-3" /> Setor Lagi
+                              </button>
+                            )}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
