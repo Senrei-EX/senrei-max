@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
@@ -505,8 +506,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         </div>
       )}
 
-      {/* ABOUT OVERLAY — fullscreen dark screen */}
-      {activeSection === "about" && (
+      {/* ABOUT OVERLAY — fullscreen dark screen, render via portal ke body biar fixed works */}
+      {activeSection === "about" && createPortal(
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -531,18 +532,14 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-7 w-auto brightness-0 invert" />
           </div>
 
-          {/* Tagline — pusat perhatian */}
-          <p className="font-display text-xl italic text-white/85 leading-[1.7] text-center max-w-xs px-6">
-            "Tidak ada langkah instan. Hanya disiplin, diulang, sampai jadi jalan."
-          </p>
-
-          {/* Versi & credit — pojok bawah */}
-          <p className="absolute bottom-8 text-[10px] text-white/40 font-sans">
+          {/* Versi & credit — tepat di bawah sigil */}
+          <p className="text-xs text-white/70 font-sans text-center">
             <span className="font-mono font-medium">v0.2.1b</span>
             <span className="mx-1.5 opacity-50">·</span>
             Dibuat dengan <span className="italic">Leap of Faith</span> oleh Robbi
           </p>
-        </motion.div>
+        </motion.div>,
+        document.body
       )}
 
       {/* HEADER */}
