@@ -18,8 +18,6 @@ interface OptionItem {
 
 interface DropdownPos {
   top: number;
-  left: number;
-  width: number;
 }
 
 export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
@@ -28,7 +26,8 @@ export default function CustomSelect({ value, onChange, children, className = ""
   const buttonRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedIdx, setFocusedIdx] = useState(-1);
-  const [pos, setPos] = useState<DropdownPos>({ top: 0, left: 0, width: 0 });
+  const [dropdownTop, setDropdownTop] = useState(0);
+  const [flipUp, setFlipUp] = useState(false);
 
   const flatOptions: OptionItem[] = [];
   const groups: { label?: string; options: OptionItem[] }[] = [];
@@ -63,7 +62,15 @@ export default function CustomSelect({ value, onChange, children, className = ""
   const updatePos = useCallback(() => {
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      setPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      if (spaceBelow < 260 && spaceAbove > spaceBelow) {
+        setFlipUp(true);
+        setDropdownTop(rect.top - 4);
+      } else {
+        setFlipUp(false);
+        setDropdownTop(rect.bottom + 4);
+      }
     }
   }, []);
 
@@ -138,9 +145,6 @@ export default function CustomSelect({ value, onChange, children, className = ""
     }
   }, [focusedIdx, open]);
 
-  const minW = Math.max(260, pos.width);
-  const maxW = window.innerWidth - 32;
-
   return (
     <>
       <style>{`@keyframes cdIn{from{opacity:0;transform:translateY(-4px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}`}</style>
@@ -164,11 +168,10 @@ export default function CustomSelect({ value, onChange, children, className = ""
             ref={listRef}
             className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
             style={{
-              top: pos.top,
-              left: pos.left,
-              minWidth: minW,
-              maxWidth: maxW,
-              width: "auto",
+              top: dropdownTop,
+              left: "50%",
+              transform: flipUp ? "translate(-50%, -100%)" : "translateX(-50%)",
+              width: "min(calc(100vw - 32px), 400px)",
               animation: "cdIn 0.15s ease-out",
             }}
           >
