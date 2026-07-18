@@ -36,7 +36,7 @@ import {
 interface ProfileTabProps {
   profile: UserProfile;
   onResetApp: () => void;
-  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security";
+  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about";
 }
 
 const ALL_PAYMENT_METHODS = [
@@ -92,7 +92,7 @@ const ALL_FUNDING_SOURCES = [
 ];
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
-  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security">(initialSection as any);
+  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
   // Sync initialSection prop only when it actually changes from the parent
@@ -523,7 +523,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           { id: "targets", label: "Target Tangga" },
           { id: "preferences", label: "Akun" },
           { id: "custom_ai", label: "AI Endpoint" },
-          { id: "security", label: "Kunci PIN" }
+          { id: "security", label: "Kunci PIN" },
+          { id: "about", label: "Tentang" }
         ].map((sec) => (
           <button
             key={sec.id}
@@ -1707,6 +1708,39 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </div>
         )}
 
+        {activeSection === "about" && (
+          <div className="space-y-4 animate-fadeIn">
+            {/* ZONA 1: Brand Moment */}
+            <div className="text-center">
+              <div className="mx-auto w-11 h-11 rounded-2xl bg-emerald-800 flex items-center justify-center shadow-sm mb-4">
+                <span className="text-white font-black font-display text-xl">S</span>
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-slate-900 leading-tight">
+                Senrei
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Manajemen keuangan berbasis tangga prioritas
+              </p>
+              <div className="mx-auto w-10 h-px bg-slate-300 my-4" />
+              <p className="font-display text-sm italic text-slate-500 leading-relaxed max-w-[280px] mx-auto">
+                "Bukan satu lompatan. Satu anak tangga, lalu anak tangga berikutnya."
+              </p>
+            </div>
+
+            {/* DIVIDER */}
+            <div className="border-t border-slate-200" />
+
+            {/* ZONA 2: Meta Info */}
+            <div className="text-center">
+              <p className="text-[10px] text-slate-400">
+                <span className="font-mono font-medium">v0.2.1b</span>
+                <span className="mx-1.5">·</span>
+                Dibuat oleh Robbi
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* SAVE BUTTON */}
         <div className="pt-2">
           <button
@@ -1741,27 +1775,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         </button>
       </div>
 
-      {/* ABOUT THE APP */}
-      <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 space-y-2">
-        <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-          <Info className="h-3 w-3" /> Tentang Aplikasi
-        </h3>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-600">Nama Aplikasi</span>
-          <span className="text-xs font-bold text-slate-800">Senrei</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-600">Versi</span>
-          <span className="text-xs font-bold text-slate-800">0.2.1b</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-600">Diciptakan Oleh</span>
-          <span className="text-xs font-bold text-slate-800">Robbi</span>
-        </div>
-        <p className="text-[10px] text-slate-400 leading-relaxed pt-1 border-t border-slate-100">
-          Senrei adalah aplikasi manajemen keuangan pribadi berbasis tangga prioritas — dirancang untuk membantu kamu menabung, melacak pengeluaran, dan mencapai tujuan finansial selangkah demi selangkah.
-        </p>
-      </div>
+      {/* VERSION FOOTER (tampil di semua halaman Settings) */}
+      <p className="text-center text-[9px] text-slate-400 font-sans">
+        Senrei <span className="font-mono font-medium">v0.2.1b</span>
+      </p>
     </div>
   );
 }
