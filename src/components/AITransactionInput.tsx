@@ -84,9 +84,9 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           explanation: localData.aiDetails?.explanation || "",
           paymentMethodDetail: localData.aiDetails?.paymentMethodDetail || "QRIS",
           fundingSource: localData.aiDetails?.fundingSource || "BCA",
-          merchantChannel: localData.aiDetails?.merchantChannel || "Offline Store",
-          merchant: localData.aiDetails?.merchant || null,
-          merchantCategory: localData.aiDetails?.merchantCategory || "Umum",
+          merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchantChannel || "Offline Store"),
+          merchant: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchant || null),
+          merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchantCategory || "Umum"),
         },
       });
     };
@@ -195,9 +195,9 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             explanation: data.aiDetails?.explanation || "",
             paymentMethodDetail: data.aiDetails?.paymentMethodDetail || "QRIS",
             fundingSource: data.aiDetails?.fundingSource || "BCA",
-            merchantChannel: data.aiDetails?.merchantChannel || "Offline Store",
-            merchant: data.aiDetails?.merchant || null,
-            merchantCategory: data.aiDetails?.merchantCategory || "Umum",
+            merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchantChannel || "Offline Store"),
+            merchant: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchant || null),
+            merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchantCategory || "Umum"),
           },
         });
 

@@ -763,6 +763,8 @@ export default function TransactionForm({
                 </select>
               </div>
 
+              {category !== TransactionCategory.Tabungan && (
+              <>
               {/* 3. merchantChannel */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Channel Merchant</label>
@@ -813,6 +815,8 @@ export default function TransactionForm({
                   className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 placeholder:text-slate-400"
                 />
               </div>
+              </>
+              )}
             </div>
           )}
         </div>
