@@ -458,7 +458,11 @@ app.post("/api/parse-transaction", async (req, res) => {
       );
       return res.json({ success: true, isFallback: false });
     } catch (error: any) {
-      return res.json({ isFallback: true, aiError: error.message || "Gemini connection failed" });
+      const msg = error?.message || "Gemini connection failed";
+      if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg)) {
+        return res.json({ isFallback: true, aiError: "API key Gemini TIDAK VALID / sudah di-revoke. Buat key baru di aistudio.google.com/apikey, lalu set GEMINI_API_KEY (Vercel: Settings → Environment Variables)." });
+      }
+      return res.json({ isFallback: true, aiError: msg });
     }
   }
 

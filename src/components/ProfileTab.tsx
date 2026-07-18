@@ -308,7 +308,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     try {
       const payload: any = { isTestConnection: true, aiMode };
       if (aiMode === "gemini") {
-        payload.customAiKey = geminiApiKey;
+        payload.customAiKey = geminiApiKey.trim();
       }
       if (aiMode === "custom") {
         payload.customAiEndpoint = customAiEndpoint;

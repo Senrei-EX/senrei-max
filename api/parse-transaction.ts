@@ -3,8 +3,9 @@ import { distance } from "fastest-levenshtein";
 import {
   buildPaymentMethodPromptList,
   buildFundingSourcePromptList,
-} from "../src/lib/paymentRegistry";
-import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES } from "../src/lib/categoryLabels";
+  MERCHANT_CHANNELS,
+  MERCHANT_CATEGORIES,
+} from "./_prompts";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false;
