@@ -320,11 +320,18 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      let data: any;
+      try {
+        data = await res.json();
+      } catch {
+        const text = await res.text().catch(() => "");
+        setTestResult({ success: false, message: `Server mengembalikan respons bukan-JSON (${res.status}): ${text.slice(0, 120)}` });
+        return;
+      }
       if (data.success) {
         setTestResult({ success: true, message: aiMode === "local" ? "Mode lokal aktif ✓" : "Koneksi berhasil ✓" });
       } else {
-        setTestResult({ success: false, message: data.aiError || "Koneksi gagal" });
+        setTestResult({ success: false, message: data.aiError || `Koneksi gagal (${res.status})` });
       }
     } catch (err: any) {
       setTestResult({ success: false, message: err.message || "Gagal menghubungi server" });
