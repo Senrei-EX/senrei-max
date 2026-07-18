@@ -971,11 +971,11 @@ export default function App() {
                   {/* Spend ledger: Direct vs CC/PayLater */}
                   <div className="space-y-1.5 pt-1 text-[11px] font-mono">
                     <div className="flex items-center justify-between pl-1">
-                      <span className="text-[var(--text-secondary)]">Direct (cash/qris)</span>
+                      <span className="text-[var(--text-secondary)]">Cash / QRIS / Transfer</span>
                       <span className="text-emerald-600 font-bold">{formatIDR(summary.directToday)}</span>
                     </div>
                     <div className="flex items-center justify-between pl-1">
-                      <span className="text-[var(--text-secondary)]">CC / PayLater</span>
+                      <span className="text-[var(--text-secondary)]">Credit Card / PayLater</span>
                       <span className="text-blue-600 font-bold">{formatIDR(summary.ccPaylaterToday)}</span>
                     </div>
                     {activePlans.length > 0 && (() => {
