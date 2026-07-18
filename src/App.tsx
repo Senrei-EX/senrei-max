@@ -955,7 +955,7 @@ export default function App() {
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
-                      <span>Pacing Belanja: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
+                      <span>Budget Pacing: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
                       <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}% terpakai</span>
                     </div>
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
@@ -966,6 +966,38 @@ export default function App() {
                         style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
                       />
                     </div>
+                  </div>
+
+                  {/* Spend ledger: accrual vs cash-flow */}
+                  <div className="space-y-1.5 pt-1 text-[11px] font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Today's Spend</span>
+                      <span className="text-[var(--text-primary)] font-bold">{formatIDR(summary.spentToday)}</span>
+                    </div>
+                    <div className="flex items-center justify-between pl-2">
+                      <span className="text-[var(--text-secondary)]">Direct (cash/qris)</span>
+                      <span className="text-emerald-600 font-bold">{formatIDR(summary.directToday)}</span>
+                    </div>
+                    <div className="flex items-center justify-between pl-2">
+                      <span className="text-[var(--text-secondary)]">CC / PayLater</span>
+                      <span className="text-blue-600 font-bold">{formatIDR(summary.ccPaylaterToday)}</span>
+                    </div>
+                    {summary.ccPaylaterUnpaid > 0 && (
+                      <div className="flex items-center justify-between pl-5">
+                        <span className="text-[var(--text-muted)] text-[9px] uppercase tracking-wider">└ unpaid (bill)</span>
+                        <span className="text-amber-600 font-bold">{formatIDR(summary.ccPaylaterUnpaid)}</span>
+                      </div>
+                    )}
+                    {activePlans.length > 0 && (() => {
+                      let commit = 0;
+                      for (const p of activePlans) commit += (p.monthlyAmount || 0);
+                      return (
+                        <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-light)]">
+                          <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Monthly Commitment</span>
+                          <span className="text-[var(--text-secondary)] font-bold">{formatIDR(commit)} ({activePlans.length})</span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* 2-col mini breakdown */}
@@ -1097,7 +1129,7 @@ export default function App() {
                 }
               });
 
-              const totalDebt = (profile.existing_debt_balance || 0) + ccOutstanding;
+              const totalDebt = ccOutstanding;
               const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
               if (debtRatio > 0.3) {
                 const percentage = Math.round(debtRatio * 100);
@@ -1181,22 +1213,31 @@ export default function App() {
               const activeCards = CC_PAYLATER_CONFIG.filter(c => profile.preferredFundingSources?.includes(c.id));
               if (activeCards.length === 0) return null;
 
-              const cardDebts = activeCards.map(card => {
-                let totalPurchases = 0;
-                let totalPayments = 0;
+              // Sumber 1: CC/PL non-cicilan -> dari transactions (Skenario 2 & 4)
+              const nonInstallmentDebt: Record<string, number> = {};
+              activeCards.forEach(c => { nonInstallmentDebt[c.id] = 0; });
+              // Sumber 2: Cicilan -> dari installment_plan (Skenario 3, konsisten dgn paidCycles)
+              const installmentDebt: Record<string, number> = {};
+              activePlans.forEach(p => {
+                if (nonInstallmentDebt[p.cardId] === undefined) return;
+                const paid = (p.paidCycles || 0) * (p.monthlyAmount || 0);
+                installmentDebt[p.cardId] = Math.max(0, (p.totalAmount || 0) - paid);
+              });
 
+              const cardDebts = activeCards.map(card => {
+                // CC/PL non-cicilan: akumulasi purchase, kurangi debt_payment
                 (transactions || []).forEach(tx => {
-                  if (tx.timestamp <= today.getTime()) {
-                    if (tx.aiDetails?.fundingSource === card.id) {
-                      totalPurchases += tx.amount;
-                    }
-                    if (tx.isCcPayment === true && tx.paidCardId === card.id) {
-                      totalPayments += tx.amount;
-                    }
+                  if (tx.timestamp > today.getTime()) return;
+                  if (tx.isInstallment) return; // cicilan di-handle dari installment_plan
+                  if (tx.aiDetails?.fundingSource !== card.id) return;
+                  if (tx.isCcPayment === true && tx.paidCardId === card.id) {
+                    nonInstallmentDebt[card.id] -= tx.amount;
+                  } else if (tx.isCcPayment !== true) {
+                    nonInstallmentDebt[card.id] += tx.amount;
                   }
                 });
 
-                const outstanding = Math.max(0, totalPurchases - totalPayments);
+                const outstanding = Math.max(0, nonInstallmentDebt[card.id] + (installmentDebt[card.id] || 0));
                 const due = getDueDate(today, card.id, profile.billingCycles || {});
                 
                 const startOfToday = new Date(today);
@@ -1227,7 +1268,7 @@ export default function App() {
                   </div>
 
                   {(() => {
-                    const totalDebt = (profile.existing_debt_balance || 0) + cardDebts.reduce((sum, c) => sum + c.outstanding, 0);
+                    const totalDebt = cardDebts.reduce((sum, c) => sum + c.outstanding, 0);
                     const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
                     if (debtRatio > 0.3) {
                       const percentage = Math.round(debtRatio * 100);

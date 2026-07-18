@@ -105,12 +105,16 @@ export function calculateDailyBudget(
 
 export interface DailyBudgetResult {
   spentToday: number; // total_today = Pokok + Jajan + Tetap
-  paceToday: number;  // pace_today = Pokok + Jajan
+  paceToday: number; // pace_today = Pokok + Jajan
   dailyMax: number;
   status: "AMAN" | "PERLU DIREM" | "KELEBIHAN";
   spentKebutuhanToday: number;
   spentKeinginanToday: number;
   spentTetapToday: number;
+  directToday: number;     // cash/debit/qris langsung
+  ccPaylaterToday: number; // CC/PayLater (cicilan + non-cicilan) full di hari ini
+  ccPaylaterUnpaid: number; // portion CC/PL non-cicilan yg belum cair (tagihan)
+  cashOutToday: number;     // uang benar-benar keluar hari ini
 }
 
 export interface CategoryBreakdown {
@@ -145,6 +149,12 @@ export function computeDailySpendingSummary(
   let spentKeinginanToday = 0;
   let spentTetapToday = 0;
 
+  // Accrual vs cash-flow split (per prompt-spend-tracker-revised-1 line 102)
+  let directToday = 0;        // cash / debit / qris (langsung)
+  let ccPaylaterToday = 0;    // CC / PayLater (cicilan + non-cicilan, full di hari jatuh tempo masing-masing)
+  let ccPaylaterUnpaid = 0;   // portion CC/PL non-cicilan yg BELUM cair (belum dibayar tagihannya)
+  let cashOutToday = 0;       // uang benar-benar keluar: direct + debt_payment + cicilan yg cair hari ini
+
   const CC_PAYLATER_IDS = [
     "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
     "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
@@ -152,26 +162,48 @@ export function computeDailySpendingSummary(
   ];
 
   transactions.forEach((tx) => {
-    // Hanya hitung transaksi hari ini yang bukan merupakan pembayaran tagihan CC/PayLater
-    if (tx.timestamp >= startOfTodayTime && tx.timestamp <= endOfTodayTime && !tx.isCcPayment) {
-      const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
-      const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
-                             tx.paymentMethod === "pinjol" || 
-                             tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
-                             tx.aiDetails?.paymentMethodDetail === "PayLater" ||
-                             isCardFunding;
+    const isToday = tx.timestamp >= startOfTodayTime && tx.timestamp <= endOfTodayTime;
+    if (!isToday) return;
 
-      // Belanja pakai CC/PayLater tidak langsung memotong disposable cash hari ini, kecuali berupa cicilan
-      const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
+    const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+    const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
+                           tx.paymentMethod === "pinjol" || 
+                           tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
+                           tx.aiDetails?.paymentMethodDetail === "PayLater" ||
+                           isCardFunding;
 
-      if (countsInCashBudget) {
-        if (tx.category === TransactionCategory.Kebutuhan) {
-          spentKebutuhanToday += tx.amount;
-        } else if (tx.category === TransactionCategory.Keinginan) {
-          spentKeinginanToday += tx.amount;
-        } else if (tx.category === TransactionCategory.Tetap) {
-          spentTetapToday += tx.amount;
-        }
+    // debt_payment (pelunasan tagihan CC/PL non-cicilan) -> masuk cash-out, TIDAK ke kategori manapun
+    if (tx.isCcPayment) {
+      cashOutToday += tx.amount;
+      return;
+    }
+
+    // Expense hari ini
+    if (isCcOrPaylater) {
+      // CC/PayLater (cicilan + non-cicilan) -> accrual penuh hari ini
+      ccPaylaterToday += tx.amount;
+      if (!tx.isInstallment) {
+        // non-cicilan: belum cair (tagihan belum dibayar) -> tidak masuk cash-out
+        ccPaylaterUnpaid += tx.amount;
+      } else {
+        // cicilan yang jatuh tempo hari ini -> sudah cair
+        cashOutToday += tx.amount;
+      }
+    } else {
+      // cash / debit / qris -> langsung cair
+      directToday += tx.amount;
+      cashOutToday += tx.amount;
+    }
+
+    // Kategori budget (cash-flow disposable, sama seperti sebelumnya)
+    const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
+    if (countsInCashBudget) {
+      if (tx.category === TransactionCategory.Kebutuhan) {
+        spentKebutuhanToday += tx.amount;
+      } else if (tx.category === TransactionCategory.Keinginan) {
+        spentKeinginanToday += tx.amount;
+      } else if (tx.category === TransactionCategory.Tetap) {
+        spentTetapToday += tx.amount;
       }
     }
   });
@@ -203,6 +235,10 @@ export function computeDailySpendingSummary(
     spentKebutuhanToday,
     spentKeinginanToday,
     spentTetapToday,
+    directToday,
+    ccPaylaterToday,
+    ccPaylaterUnpaid,
+    cashOutToday,
     breakdown: {
       kebutuhan: spentKebutuhanToday,
       keinginan: spentKeinginanToday,
