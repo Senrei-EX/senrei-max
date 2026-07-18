@@ -3,6 +3,7 @@ import { PiggyBank, X } from "lucide-react";
 import { PaymentMethod, TransactionCategory } from "../types";
 import { ALL_FUNDING_SOURCES } from "./TransactionForm";
 import { db } from "../lib/db";
+import CustomSelect from "./ui/CustomSelect";
 
 interface QuickDepositModalProps {
   stageId: string;
@@ -104,10 +105,9 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
 
         <div className="space-y-1">
           <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Sumber Dana</span>
-          <select
+          <CustomSelect
             value={source}
-            onChange={(e) => setSource(e.target.value)}
-            className="w-full text-xs rounded-2xl bg-white border border-slate-250 p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer font-medium"
+            onChange={(v) => setSource(v)}
           >
             {["Tunai / Kas Kecil", "Bank Account", "E-Wallet"].map((catName) => {
               const combinedSources = [
@@ -124,7 +124,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
                 </optgroup>
               );
             })}
-          </select>
+          </CustomSelect>
         </div>
 
         <div className="pt-2">

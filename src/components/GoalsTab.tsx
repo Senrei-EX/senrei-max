@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Goal, TransactionCategory, PaymentMethod, Stage } from "../types";
 import { db, syncStagesProgress } from "../lib/db";
 import { confirmAsync } from "./ui/Toast";
+import CustomSelect from "./ui/CustomSelect";
 import {
   Target, 
   CalendarDays, 
@@ -542,44 +543,41 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <label className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Metode</label>
-                              <select
+                              <CustomSelect
                                 value={depositPayment}
-                                onChange={(e) => setDepositPayment(e.target.value as PaymentMethod)}
-                                className="w-full text-[11px] rounded-xl bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-855 cursor-pointer"
+                                onChange={(v) => setDepositPayment(v as PaymentMethod)}
                               >
                                 <option value="cash">Cash 💵</option>
                                 <option value="transfer">Transfer Bank 🏦</option>
                                 <option value="e-wallet">E-Wallet 📱</option>
                                 <option value="QRIS">QRIS 📲</option>
-                              </select>
+                              </CustomSelect>
                             </div>
 
                             <div>
                               <label className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Tipe Tabungan</label>
-                              <select
+                              <CustomSelect
                                 value={depositSubCategory}
-                                onChange={(e) => setDepositSubCategory(e.target.value as "cash" | "investasi")}
-                                className="w-full text-[11px] rounded-xl bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-855 cursor-pointer"
+                                onChange={(v) => setDepositSubCategory(v as "cash" | "investasi")}
                               >
                                 <option value="cash">Tabungan Cash</option>
                                 <option value="investasi">Investasi / Portofolio</option>
-                              </select>
+                              </CustomSelect>
                             </div>
                           </div>
 
                           {depositSubCategory === "investasi" && (
                             <div className="space-y-1 animate-scaleIn">
                               <label className="text-[9px] text-cyan-800 uppercase tracking-wider font-bold">Instrumen Investasi</label>
-                              <select
+                              <CustomSelect
                                 value={depositInvestType}
-                                onChange={(e) => setDepositInvestType(e.target.value as any)}
-                                className="w-full text-[11px] rounded-xl bg-white border border-cyan-200 p-2 text-cyan-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 cursor-pointer"
+                                onChange={(v) => setDepositInvestType(v as any)}
                               >
                                 <option value="reksadana">Reksa Dana</option>
                                 <option value="saham">Saham</option>
                                 <option value="obligasi">Obligasi Negara / SBN</option>
                                 <option value="emas">Emas Fisik/Digital</option>
-                              </select>
+                              </CustomSelect>
                             </div>
                           )}
 

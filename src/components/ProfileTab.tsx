@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
 import { confirmAsync } from "./ui/Toast";
+import CustomSelect from "./ui/CustomSelect";
 import {
   User, 
   Wallet, 
@@ -711,15 +712,14 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             {/* City Input */}
             <div className="space-y-1">
               <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Kota Tinggal (Penyesuaian Makro)</label>
-              <select
+              <CustomSelect
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium cursor-pointer"
+                onChange={(v) => setCity(v)}
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             {/* Marital Status */}
@@ -770,16 +770,15 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             {/* Money Personality */}
             <div className="space-y-1">
               <label className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Karakter Finansial Anda</label>
-              <select
+              <CustomSelect
                 value={moneyPersonality}
-                onChange={(e) => setMoneyPersonality(e.target.value as MoneyPersonality)}
-                className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium cursor-pointer"
+                onChange={(v) => setMoneyPersonality(v as MoneyPersonality)}
               >
                 <option value={MoneyPersonality.Focus}>⚖️ Focus (Seimbang & Rasional)</option>
                 <option value={MoneyPersonality.Vigilance}>🛡️ Vigilance (Sangat Hemat / Cemas)</option>
                 <option value={MoneyPersonality.Status}>💎 Status (Konsumtif / Gengsi Sosial)</option>
                 <option value={MoneyPersonality.Avoider}>🙈 Avoider (Menghindari Urusan Uang)</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
         )}
@@ -906,47 +905,44 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     {/* Siklus Tagihan */}
                     <div className="space-y-1">
                       <span className="text-[9px] text-slate-500 font-bold block">Siklus Tagihan</span>
-                      <select
-                        value={subBillingIntervalMonths}
-                        onChange={(e) => setSubBillingIntervalMonths(Number(e.target.value))}
-                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                      <CustomSelect
+                        value={String(subBillingIntervalMonths)}
+                        onChange={(v) => setSubBillingIntervalMonths(Number(v))}
                       >
-                        <option value={1}>🔁 Setiap Bulan (1 Bln)</option>
-                        <option value={3}>🔁 Setiap 3 Bulan</option>
-                        <option value={6}>🔁 Setiap 6 Bulan</option>
-                        <option value={12}>📅 Setiap Tahun (12 Bln)</option>
-                      </select>
+                        <option value="1">🔁 Setiap Bulan (1 Bln)</option>
+                        <option value="3">🔁 Setiap 3 Bulan</option>
+                        <option value="6">🔁 Setiap 6 Bulan</option>
+                        <option value="12">📅 Setiap Tahun (12 Bln)</option>
+                      </CustomSelect>
                     </div>
 
                     {/* Cara Bayar */}
                     <div className="space-y-1">
                       <span className="text-[9px] text-slate-500 font-bold block">Cara Bayar</span>
-                      <select
+                      <CustomSelect
                         value={subPaymentMethod}
-                        onChange={(e) => {
-                          const pm = e.target.value as PaymentMethod;
+                        onChange={(v) => {
+                          const pm = v as PaymentMethod;
                           setSubPaymentMethod(pm);
                           if (pm === PaymentMethod.Cash) setSubFundingSource("Cash Wallet");
                           else if (pm === PaymentMethod.QRIS || pm === PaymentMethod.EWallet) setSubFundingSource("GoPay");
                           else if (pm === PaymentMethod.BNPL) setSubFundingSource("SPayLater");
                         }}
-                        className="w-full text-[10px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
                       >
                         <option value={PaymentMethod.QRIS}>📱 QRIS Scan</option>
                         <option value={PaymentMethod.EWallet}>📲 E-Wallet</option>
                         <option value={PaymentMethod.Cash}>💵 Cash / Tunai</option>
                         <option value={PaymentMethod.Transfer}>🏦 Bank Transfer / Debit</option>
                         <option value={PaymentMethod.BNPL}>💸 Kartu Kredit / PayLater</option>
-                      </select>
+                      </CustomSelect>
                     </div>
 
                     {/* Sumber Dana */}
                     <div className="space-y-1">
                       <span className="text-[9px] text-slate-500 font-bold block">Sumber Dana</span>
-                      <select
+                      <CustomSelect
                         value={subFundingSource}
-                        onChange={(e) => setSubFundingSource(e.target.value)}
-                        className="w-full text-[10px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                        onChange={(v) => setSubFundingSource(v)}
                       >
                         {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map((catName) => {
                           const combined = [
@@ -963,20 +959,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                             </optgroup>
                           );
                         })}
-                      </select>
+                      </CustomSelect>
                     </div>
 
                     {/* Kategori */}
                     <div className="col-span-2 space-y-1">
                       <span className="text-[9px] text-slate-500 font-bold block">Klasifikasi Anggaran</span>
-                      <select
+                      <CustomSelect
                         value={subCategory}
-                        onChange={(e) => setSubCategory(e.target.value as any)}
-                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                        onChange={(v) => setSubCategory(v as any)}
                       >
                         <option value={TransactionCategory.Kebutuhan}>Kebutuhan Pokok (50% Anggaran)</option>
                         <option value={TransactionCategory.Keinginan}>Keinginan / Jajan (30% Anggaran)</option>
-                      </select>
+                      </CustomSelect>
                     </div>
                   </div>
 

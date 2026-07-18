@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
 import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { confirmAsync } from "./ui/Toast";
+import CustomSelect from "./ui/CustomSelect";
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -442,15 +443,14 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               {/* Category */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-550 font-bold uppercase tracking-wider">Kategori</label>
-                <select
+                <CustomSelect
                   value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value as TransactionCategory)}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                  onChange={(v) => setEditCategory(v as TransactionCategory)}
                 >
                   <option value={TransactionCategory.Kebutuhan}>Pokok (50%)</option>
                   <option value={TransactionCategory.Keinginan}>Jajan (30%)</option>
                   <option value={TransactionCategory.Tabungan}>Tabungan (20%)</option>
-                </select>
+                </CustomSelect>
               </div>
 
               {/* Conditional Saving link if Tabungan selected */}
@@ -458,16 +458,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-slideDown">
                   <div className="space-y-1">
                     <label className="text-[9px] text-slate-555 font-bold uppercase tracking-wider">Hubungkan ke Tahap Tangga</label>
-                    <select
+                    <CustomSelect
                       value={editStageLink}
-                      onChange={(e) => setEditStageLink(e.target.value)}
-                      className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                      onChange={(v) => setEditStageLink(v)}
                     >
                       <option value="dana_darurat">Tahap 1: Dana Darurat</option>
                       <option value="tempat_tinggal">Tahap 2: Tempat Tinggal</option>
                       <option value="dana_anak">Tahap 3: Dana Masa Depan Anak</option>
                       <option value="dana_pensiun">Tahap 4: Dana Pensiun</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   {/* Funding Type selector (Only if not Emergency Fund) */}
@@ -479,14 +478,13 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   ) : (
                     <div className="space-y-1">
                       <label className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Instrumen Menabung</label>
-                      <select
+                      <CustomSelect
                         value={editSubCategory}
-                        onChange={(e) => setEditSubCategory(e.target.value as any)}
-                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                        onChange={(v) => setEditSubCategory(v as any)}
                       >
                         <option value="cash">Tabungan Cash / Saldo Bank</option>
                         <option value="investasi">Portofolio Investasi (Saham/Emas/Reksadana/dst)</option>
-                      </select>
+                      </CustomSelect>
                     </div>
                   )}
 
@@ -494,16 +492,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   {editStageLink !== "dana_darurat" && editSubCategory === "investasi" && (
                     <div className="space-y-1 animate-slideDown">
                       <label className="text-[9px] text-slate-550 font-bold uppercase tracking-wider">Jenis Instrumen</label>
-                      <select
+                      <CustomSelect
                         value={editInvestmentType || "reksadana"}
-                        onChange={(e) => setEditInvestmentType(e.target.value as any)}
-                        className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                        onChange={(v) => setEditInvestmentType(v as any)}
                       >
                         <option value="reksadana">📈 Reksadana / Pasar Uang</option>
                         <option value="saham">📊 Saham / Sekuritas</option>
                         <option value="obligasi">🏦 Obligasi / SBN / Sukuk</option>
                         <option value="emas">🪙 Emas / Logam Mulia</option>
-                      </select>
+                      </CustomSelect>
                     </div>
                   )}
                 </div>
@@ -512,18 +509,17 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               {/* Payment Method */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Cara Bayar</label>
-                <select
+                <CustomSelect
                   value={editPaymentMethod}
-                  onChange={(e) => setEditPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                  onChange={(v) => setEditPaymentMethod(v as PaymentMethod)}
                 >
-                  <option value={PaymentMethod.QRIS}>📱 QRIS Scan</option>
-                  <option value={PaymentMethod.EWallet}>📲 E-Wallet</option>
-                  <option value={PaymentMethod.Cash}>💵 Cash / Tunai</option>
-                  <option value={PaymentMethod.Transfer}>🏦 Bank Transfer</option>
-                  <option value={PaymentMethod.BNPL}>💸 PayLater / BNPL</option>
-                  <option value={PaymentMethod.Pinjol}>⏳ Pinjol / Cicilan</option>
-                </select>
+                  <option value={PaymentMethod.Cash}>Cash / Tunai</option>
+                  <option value={PaymentMethod.Transfer}>Transfer Bank</option>
+                  <option value={PaymentMethod.EWallet}>E-Wallet (GoPay/OVO/DANA/dst)</option>
+                  <option value={PaymentMethod.QRIS}>QRIS</option>
+                  <option value={PaymentMethod.BNPL}>PayLater / Cicilan</option>
+                  <option value={PaymentMethod.Pinjol}>Pinjol / Utang</option>
+                </CustomSelect>
               </div>
 
               {/* Accordion: Edit Detail AI (Hanya untuk transaksi AI) */}
@@ -586,16 +582,15 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         {/* Merchant Channel */}
                         <div className="space-y-1">
                           <label className="text-[9px] text-slate-500 uppercase tracking-wider font-bold block">Channel Toko</label>
-                          <select
+                          <CustomSelect
                             value={editAiMerchantChannel}
-                            onChange={(e) => setEditAiMerchantChannel(e.target.value)}
-                            className="w-full text-xs rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-800 cursor-pointer"
+                            onChange={(v) => setEditAiMerchantChannel(v)}
                           >
                             <option value="Offline Store">🏪 Offline Store</option>
                             <option value="Online Store">🌐 Online Store</option>
                             <option value="Marketplace">🛍️ Marketplace</option>
                             <option value="Subscription">🧾 Berlangganan</option>
-                          </select>
+                          </CustomSelect>
                         </div>
 
                         {/* Activity */}

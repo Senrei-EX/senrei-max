@@ -17,6 +17,7 @@ import {
   Sliders,
   Check
 } from "lucide-react";
+import CustomSelect from "./ui/CustomSelect";
 
 interface TransactionFormProps {
   stages: Stage[];
@@ -487,32 +488,29 @@ export default function TransactionForm({
           {isCcPayment ? (
             <div className="col-span-2 space-y-1">
               <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Pilih CC / PayLater Yang Dilunasi</label>
-              <select
+              <CustomSelect
                 value={paidCardId}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPaidCardId(val);
-                  setDescription(`Bayar Tagihan ${val}`);
+                onChange={(v) => {
+                  setPaidCardId(v);
+                  setDescription(`Bayar Tagihan ${v}`);
                 }}
-                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
               >
                 {[
                   { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
                   { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
                   { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
                   { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
-                  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater / Limit Kredit" },
-                  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater / Limit Kredit" },
-                  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater / Limit Kredit" },
-                  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater / Limit Kredit" },
-                  { id: "Indodana", label: "💸 Indodana", category: "PayLater / Limit Kredit" },
-                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater / Limit Kredit" },
-                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater / Limit Kredit" },
-                  ...(profile?.customFundingSources || [])
-                ].filter(s => preferredFundingSources.includes(s.id) && (s.category === "Kartu Kredit" || s.category === "PayLater / Limit Kredit")).map(s => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
+                  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater" },
+                  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater" },
+                  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater" },
+                  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater" },
+                  { id: "Indodana", label: "💸 Indodana", category: "PayLater" },
+                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater" },
+                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater" }
+                ].map((item) => (
+                  <option key={item.id} value={item.id}>{item.label}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           ) : (
             <div className="col-span-2 space-y-1">
@@ -552,10 +550,10 @@ export default function TransactionForm({
                 Pokok (Pelunasan Tagihan)
               </div>
             ) : (
-              <select
+              <CustomSelect
                 value={category}
-                onChange={(e) => {
-                  const cat = e.target.value as TransactionCategory;
+                onChange={(v) => {
+                  const cat = v as TransactionCategory;
                   setCategory(cat);
                   if (cat === TransactionCategory.Tabungan) {
                     setAllocationLink(`stage:${activeStageId}`);
@@ -564,12 +562,11 @@ export default function TransactionForm({
                     setMerchantCategory("Umum");
                   }
                 }}
-                className="w-full text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
               >
                 <option value={TransactionCategory.Kebutuhan}>Pokok</option>
                 <option value={TransactionCategory.Keinginan}>Jajan</option>
                 <option value={TransactionCategory.Tabungan}>Tabungan</option>
-              </select>
+              </CustomSelect>
             )}
           </div>
         </div>
@@ -674,22 +671,20 @@ export default function TransactionForm({
               {/* 1. paymentMethodDetail (Cara Bayar) */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Cara Bayar</label>
-                <select
+                <CustomSelect
                   value={paymentMethodDetail}
-                  onChange={(e) => setPaymentMethodDetail(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
+                  onChange={(v) => setPaymentMethodDetail(v)}
                 >
                   {ALL_PAYMENT_METHODS.filter(m => {
                     const isPreferred = preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
                     if (isCcPayment) {
-                      // You cannot pay CC/PayLater debt using a CC or PayLater card!
                       return isPreferred && m.id !== "Credit Card" && m.id !== "PayLater";
                     }
                     return isPreferred;
                   }).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
-                </select>
+                </CustomSelect>
 
                 {/* Checkbox Cicilan (Hanya jika bayar pakai CC / PayLater dan bukan pelunasan tagihan) */}
                 {!isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && (
@@ -710,16 +705,15 @@ export default function TransactionForm({
                     {isInstallment && (
                       <div className="space-y-1 mt-1.5 animate-fadeIn">
                         <span className="text-[9px] text-slate-500 font-bold block">Pilih Tenor (Bulan)</span>
-                        <select
-                          value={tenor}
-                          onChange={(e) => setTenor(parseInt(e.target.value, 10) || 12)}
-                          className="w-full text-[10px] font-mono rounded-lg bg-white border border-slate-250 p-1 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                        <CustomSelect
+                          value={String(tenor)}
+                          onChange={(v) => setTenor(parseInt(v, 10) || 12)}
                         >
-                          <option value={3}>3 Bulan</option>
-                          <option value={6}>6 Bulan</option>
-                          <option value={12}>12 Bulan</option>
-                          <option value={24}>24 Bulan</option>
-                        </select>
+                          <option value="3">3 Bulan</option>
+                          <option value="6">6 Bulan</option>
+                          <option value="12">12 Bulan</option>
+                          <option value="24">24 Bulan</option>
+                        </CustomSelect>
                       </div>
                     )}
                   </div>
@@ -731,14 +725,12 @@ export default function TransactionForm({
                 <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
                   {isCcPayment ? "Sumber Dana Pembayar" : "Sumber Dana"}
                 </label>
-                <select
+                <CustomSelect
                   value={fundingSource}
-                  onChange={(e) => setFundingSource(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
+                  onChange={(v) => setFundingSource(v)}
                 >
                   {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].filter(catName => {
                     if (isCcPayment) {
-                      // Hapus kartu kredit dan paylater dari daftar sumber dana jika untuk membayar tagihan
                       return catName !== "Kartu Kredit" && catName !== "PayLater / Limit Kredit";
                     }
                     return true;
@@ -760,7 +752,7 @@ export default function TransactionForm({
                       </optgroup>
                     );
                   })}
-                </select>
+                </CustomSelect>
               </div>
 
               {category !== TransactionCategory.Tabungan && (
@@ -768,26 +760,24 @@ export default function TransactionForm({
               {/* 3. merchantChannel */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Channel Merchant</label>
-                <select
+                <CustomSelect
                   value={merchantChannel}
-                  onChange={(e) => setMerchantChannel(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
+                  onChange={(v) => setMerchantChannel(v)}
                 >
                   <option value="Offline Store">🏪 Offline Store</option>
                   <option value="Online Store">🌐 Online Store / App</option>
                   <option value="Marketplace">🛍️ Marketplace</option>
                   <option value="Subscription">🔁 Subscription / Bulanan</option>
                   <option value="Tidak Ada">Tidak Ada</option>
-                </select>
+                </CustomSelect>
               </div>
 
               {/* 4. merchantCategory */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Kategori Merchant</label>
-                <select
+                <CustomSelect
                   value={merchantCategory}
-                  onChange={(e) => setMerchantCategory(e.target.value)}
-                  className="w-full text-[11px] rounded-lg bg-white border border-slate-200 p-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-850"
+                  onChange={(v) => setMerchantCategory(v)}
                 >
                   <option value="Umum">Umum</option>
                   <option value="Makanan Pokok">Makanan Pokok</option>
@@ -801,7 +791,7 @@ export default function TransactionForm({
                   <option value="Kesehatan">Kesehatan</option>
                   <option value="Pendidikan">Pendidikan</option>
                   <option value="Layanan Digital">Layanan Digital</option>
-                </select>
+                </CustomSelect>
               </div>
 
               {/* 5. merchant (Nama Merchant) */}
@@ -826,16 +816,15 @@ export default function TransactionForm({
           <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-emerald-50/40 border border-emerald-100/60 text-xs">
             <div className="space-y-1">
               <label className="text-[10px] text-emerald-850 uppercase tracking-wider font-bold">Target Alokasi</label>
-              <select
+              <CustomSelect
                 value={allocationLink}
-                onChange={(e) => {
-                  const nextLink = e.target.value;
+                onChange={(v) => {
+                  const nextLink = v;
                   setAllocationLink(nextLink);
                   if (nextLink === "stage:dana_darurat") {
                     setSubCategory("cash");
                   }
                 }}
-                className="w-full text-xs rounded-xl bg-white border border-emerald-250 p-2.5 text-emerald-850 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
               >
                 <optgroup label="Tangga Prioritas">
                   {validStagesForSaving.map((stg) => (
@@ -853,7 +842,7 @@ export default function TransactionForm({
                     ))}
                   </optgroup>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="space-y-1">
@@ -863,14 +852,13 @@ export default function TransactionForm({
                   Cash Likuid 🏦
                 </div>
               ) : (
-                <select
+                <CustomSelect
                   value={subCategory}
-                  onChange={(e) => setSubCategory(e.target.value as "cash" | "investasi")}
-                  className="w-full text-xs rounded-xl bg-white border border-emerald-250 p-2.5 text-emerald-850 focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
+                  onChange={(v) => setSubCategory(v as "cash" | "investasi")}
                 >
                   <option value="cash">Tabungan Cash</option>
                   <option value="investasi">Investasi / Portofolio</option>
-                </select>
+                </CustomSelect>
               )}
             </div>
 
@@ -878,16 +866,15 @@ export default function TransactionForm({
             {!isDanaDaruratSelected && subCategory === "investasi" && (
               <div className="col-span-2 space-y-1 animate-scaleIn">
                 <label className="text-[10px] text-cyan-800 uppercase tracking-wider font-bold">Instrumen Investasi</label>
-                <select
+                <CustomSelect
                   value={investmentType}
-                  onChange={(e) => setInvestmentType(e.target.value as any)}
-                  className="w-full text-xs rounded-xl bg-white border border-cyan-200 p-2.5 text-cyan-800 focus:outline-none focus:ring-1 focus:ring-cyan-550 cursor-pointer"
+                  onChange={(v) => setInvestmentType(v as any)}
                 >
                   <option value="reksadana">Reksa Dana</option>
                   <option value="saham">Saham</option>
                   <option value="obligasi">Obligasi Negara / SBN</option>
                   <option value="emas">Emas Fisik / Digital</option>
-                </select>
+                </CustomSelect>
               </div>
             )}
 

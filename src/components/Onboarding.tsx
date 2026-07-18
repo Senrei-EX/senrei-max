@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
 import { MACRO_CONTEXTS, calculateStageTargets } from "../lib/db";
 import MoneyPersonalityQuiz from "./MoneyPersonalityQuiz";
+import CustomSelect from "./ui/CustomSelect";
 import { Sparkles, ArrowRight, User, Wallet, MapPin, Users, PiggyBank, Settings, Heart, HelpCircle, Calendar, ShieldCheck, Clock, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { getCycleInfo, calculateDailyBudget } from "../lib/dailyBudget";
 
@@ -476,15 +477,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-slate-500" /> Kota Domisili
               </label>
-              <select
+              <CustomSelect
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
+                onChange={(v) => setCity(v)}
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
                 ))}
-              </select>
+              </CustomSelect>
               {city === "Lainnya" && (
                 <div className="space-y-1 mt-2 animate-fadeIn">
                   <label className="text-[10px] font-semibold text-slate-500">Nama Kota Kustom (Opsional)</label>
@@ -642,15 +642,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-650">Tanggal Gajian (1-31)</label>
-              <select
-                value={cycleStartDay}
-                onChange={(e) => setCycleStartDay(parseInt(e.target.value, 10))}
-                className="w-full text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-800/40 cursor-pointer"
+              <CustomSelect
+                value={String(cycleStartDay)}
+                onChange={(v) => setCycleStartDay(parseInt(v, 10))}
               >
                 {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                   <option key={day} value={day}>Tanggal {day}</option>
                 ))}
-              </select>
+              </CustomSelect>
               <p className="text-[10px] text-slate-500 leading-normal">
                 Siklus budget harian Anda akan diselaraskan dengan tanggal ini agar perhitungan pacing sisa hari tetap presisi.
               </p>
