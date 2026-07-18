@@ -448,7 +448,7 @@ export function fallbackLocalParser(text: string) {
       explanation: isCcPayment 
         ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
         : explanation,
-      paymentMethodDetail,
+      paymentMethodDetail: category === "tabungan" ? null : paymentMethodDetail,
       fundingSource,
       merchantChannel: category === "tabungan" ? null : (isCcPayment ? "Offline Store" : merchantChannel),
       merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (location || null)),

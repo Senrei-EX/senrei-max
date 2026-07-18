@@ -24,6 +24,7 @@ interface TransactionFormProps {
   activeStageId: string;
   initialData?: any;
   initialTimestamp?: number | null;
+  defaultAllocationLink?: string | null;
   onSubmit: (transaction: {
     id?: number;
     amount: number;
@@ -115,6 +116,7 @@ export default function TransactionForm({
   activeStageId, 
   initialData = null, 
   initialTimestamp = null, 
+  defaultAllocationLink = null, 
   onSubmit 
 }: TransactionFormProps) {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
@@ -219,12 +221,18 @@ export default function TransactionForm({
     } else {
       setDescription("");
       setAmount("");
-      setCategory(TransactionCategory.Kebutuhan);
+      setCategory(defaultAllocationLink ? TransactionCategory.Tabungan : TransactionCategory.Kebutuhan);
       setIsFixedExpense(false);
       const ts = initialTimestamp || new Date().getTime();
       setTransactionDate(formatDateForInput(ts));
+      if (defaultAllocationLink) {
+        setAllocationLink(defaultAllocationLink);
+        setSubCategory("cash");
+        setMerchantChannel("Offline Store");
+        setMerchantCategory("Investasi");
+      }
     }
-  }, [initialData, initialTimestamp, profile]);
+  }, [initialData, initialTimestamp, defaultAllocationLink, profile]);
 
   // Sync default primary paymentMethod and fundingSource depending on category
   const [showAdvanced, setShowAdvanced] = useState(true);
