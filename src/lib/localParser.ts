@@ -450,9 +450,9 @@ export function fallbackLocalParser(text: string) {
         : explanation,
       paymentMethodDetail,
       fundingSource,
-      merchantChannel: isCcPayment ? "Offline Store" : merchantChannel,
-      merchant: isCcPayment ? paidCardId : (location || null),
-      merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory,
+      merchantChannel: category === "tabungan" ? null : (isCcPayment ? "Offline Store" : merchantChannel),
+      merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (location || null)),
+      merchantCategory: category === "tabungan" ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory),
     },
     isFallback: true,
   };

@@ -529,14 +529,14 @@ export default function App() {
       source: "manual",
       aiDetails: {
         item: `Tabungan ${stage.name.split(" (")[0]}`,
-        merchant: "Setor Mandiri",
+        merchant: null,
         location: "Dompet Senrei",
-        merchantChannel: "Offline Store",
+        merchantChannel: null,
         activity: "menabung",
         explanation: "Setoran tabungan mandiri dari menu pintasan setor cepat",
         fundingSource: fundingSource,
-        paymentMethodDetail: "Bank Transfer",
-        merchantCategory: "Tabungan"
+        paymentMethodDetail: null,
+        merchantCategory: null
       }
     });
 
@@ -1264,6 +1264,12 @@ export default function App() {
                 onUpdateTransaction={handleUpdateTransaction}
                 selectedDay={selectedDay ?? undefined}
                 onResetToToday={() => setSelectedDay(null)}
+                onAddTransaction={(ts) => {
+                  setSelectedTimestampForAdd(ts);
+                  setEditingTransaction(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
               />
             </div>
 

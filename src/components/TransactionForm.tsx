@@ -389,11 +389,11 @@ export default function TransactionForm({
         explanation: isCcPayment 
           ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
           : `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
-        paymentMethodDetail,
+        paymentMethodDetail: finalCategory === TransactionCategory.Tabungan ? null : paymentMethodDetail,
         fundingSource,
-        merchantChannel: isCcPayment ? "Offline Store" : (merchantChannel === "Tidak Ada" ? null : merchantChannel),
-        merchant: isCcPayment ? paidCardId : (merchant.trim() || null),
-        merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory
+        merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? "Offline Store" : (merchantChannel === "Tidak Ada" ? null : merchantChannel)),
+        merchant: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? paidCardId : (merchant.trim() || null)),
+        merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory)
       },
       rawInput: initialData?.rawInput,
       source: initialData?.source,

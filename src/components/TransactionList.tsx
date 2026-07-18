@@ -8,9 +8,10 @@ interface TransactionListProps {
   onUpdateTransaction: (transaction: Transaction) => void;
   selectedDay?: number;
   onResetToToday?: () => void;
+  onAddTransaction?: (timestamp: number) => void;
 }
 
-export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDay, onResetToToday }: TransactionListProps) {
+export default function TransactionList({ transactions, onDeleteTransaction, onUpdateTransaction, selectedDay, onResetToToday, onAddTransaction }: TransactionListProps) {
   // State for Edit Modal
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editDescription, setEditDescription] = useState("");
@@ -39,14 +40,17 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     });
 
     const parts: string[] = [];
+    const isTabungan = tx.category === TransactionCategory.Tabungan;
 
-    // 1. Payment Method
-    const payMethod = tx.aiDetails?.paymentMethodDetail || tx.paymentMethod;
-    if (payMethod) {
-      if (payMethod === "Bank Transfer") parts.push("Transfer Bank");
-      else if (payMethod === "Credit Card") parts.push("Kartu Kredit");
-      else if (payMethod === "Debit Card") parts.push("Debit");
-      else parts.push(payMethod);
+    // 1. Payment Method (not for tabungan)
+    if (!isTabungan) {
+      const payMethod = tx.aiDetails?.paymentMethodDetail || tx.paymentMethod;
+      if (payMethod) {
+        if (payMethod === "Bank Transfer") parts.push("Transfer Bank");
+        else if (payMethod === "Credit Card") parts.push("Kartu Kredit");
+        else if (payMethod === "Debit Card") parts.push("Debit");
+        else parts.push(payMethod);
+      }
     }
 
     // 2. Funding Source
@@ -57,7 +61,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     // 3. Time
     parts.push(timeStr);
 
-    return parts.join(" • ");
+    return parts.join(" \u2022 ");
   };
 
   const formatIDR = (num: number) => {
@@ -210,12 +214,23 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
           </p>
         </div>
         {isCustomDay && (
-          <button
-            onClick={onResetToToday}
-            className="h-7 px-3 text-[10px] font-bold text-white bg-emerald-800 hover:bg-emerald-700 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
-          >
-            Hari Ini
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
+                onAddTransaction?.(ts);
+              }}
+              className="h-7 px-3 text-[10px] font-bold text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
+            >
+              + Tambah
+            </button>
+            <button
+              onClick={onResetToToday}
+              className="h-7 px-3 text-[10px] font-bold text-white bg-emerald-800 hover:bg-emerald-700 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
+            >
+              Hari Ini
+            </button>
+          </div>
         )}
       </div>
 
@@ -307,18 +322,20 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                                 <span className="text-slate-850 font-semibold">{tx.aiDetails.item}</span>
                               </div>
                             )}
-                            {tx.aiDetails?.merchant && (
+                            {tx.aiDetails?.merchant && tx.category !== TransactionCategory.Tabungan && (
                               <div>
                                 <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Merchant</span>
                                 <span className="text-slate-850 font-semibold">{tx.aiDetails.merchant}</span>
                               </div>
                             )}
+                            {tx.aiDetails?.merchantChannel && tx.category !== TransactionCategory.Tabungan && (
                             <div>
                               <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Channel</span>
                               <span className="text-slate-850 font-semibold">
-                                {tx.aiDetails?.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails?.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails?.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
+                                {tx.aiDetails.merchantChannel === "Offline Store" ? "🏪 Offline Store" : tx.aiDetails.merchantChannel === "Online Store" ? "🌐 Online Store" : tx.aiDetails.merchantChannel === "Marketplace" ? "🛍️ Marketplace" : "🔁 Subscription"}
                               </span>
                             </div>
+                            )}
                             {tx.aiDetails?.location && (
                               <div className="col-span-2">
                                 <span className="font-bold text-slate-400 block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
