@@ -147,7 +147,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
 
   return (
     <>
-      <style>{`@keyframes cdIn{from{opacity:0;transform:translateY(-4px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}`}</style>
+      <style>{`@keyframes cdIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}`}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
         <div
           ref={buttonRef}
@@ -163,48 +163,52 @@ export default function CustomSelect({ value, onChange, children, className = ""
 
       {open && createPortal(
         <>
-          <div className="fixed inset-0 z-40" onClick={close} />
+          <div className="fixed inset-0 z-40 backdrop-blur-sm bg-black/10" onClick={close} />
           <div
-            ref={listRef}
-            className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
             style={{
+              position: "fixed",
               top: dropdownTop,
               left: "50%",
               transform: flipUp ? "translate(-50%, -100%)" : "translateX(-50%)",
-              width: "min(calc(100vw - 32px), 400px)",
-              animation: "cdIn 0.15s ease-out",
+              zIndex: 50,
             }}
           >
-            {groups.map((group, gi) => (
-              <React.Fragment key={gi}>
-                {group.label && (
-                  <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-                    {group.label}
-                  </div>
-                )}
-                {group.options.map((opt) => {
-                  const fi = flatOptions.indexOf(opt);
-                  return (
-                    <div
-                      key={opt.value}
-                      data-opt-item
-                      onClick={() => {
-                        onChange(opt.value);
-                        close();
-                      }}
-                      onMouseEnter={() => setFocusedIdx(fi)}
-                      className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
-                        fi === focusedIdx ? "bg-emerald-50" : ""
-                      } ${
-                        opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
-                      }`}
-                    >
-                      {opt.label}
+            <div
+              ref={listRef}
+              className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+              style={{ animation: "cdIn 0.2s ease-out", width: "min(calc(100vw - 32px), 400px)" }}
+            >
+              {groups.map((group, gi) => (
+                <React.Fragment key={gi}>
+                  {group.label && (
+                    <div className="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      {group.label}
                     </div>
-                  );
-                })}
-              </React.Fragment>
-            ))}
+                  )}
+                  {group.options.map((opt) => {
+                    const fi = flatOptions.indexOf(opt);
+                    return (
+                      <div
+                        key={opt.value}
+                        data-opt-item
+                        onClick={() => {
+                          onChange(opt.value);
+                          close();
+                        }}
+                        onMouseEnter={() => setFocusedIdx(fi)}
+                        className={`px-3 py-2.5 text-xs cursor-pointer whitespace-nowrap transition-colors hover:bg-emerald-50 ${
+                          fi === focusedIdx ? "bg-emerald-50" : ""
+                        } ${
+                          opt.value === value ? "text-emerald-800 font-bold bg-emerald-50/50" : "text-slate-700"
+                        }`}
+                      >
+                        {opt.label}
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
           </div>
         </>,
         document.body
