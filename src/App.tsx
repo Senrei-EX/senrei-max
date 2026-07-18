@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin } from "./lib/db";
-import { ThemeProvider } from "./lib/ThemeContext";
+import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
 import CycleProgressRing from "./components/CycleProgressRing";
@@ -57,7 +57,9 @@ import {
   CreditCard,
   FileText,
   Receipt,
-  ArrowDownCircle
+  ArrowDownCircle,
+  Sun,
+  Moon
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ReportTab } from "./components/ReportTab";
@@ -589,7 +591,7 @@ export default function App() {
     return (
       <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center text-[var(--text-primary)] font-sans p-6 shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
         {/* Glow */}
-        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-black/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+        <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-[rgba(var(--glow),0.04)] rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
         <div className="w-full space-y-8 text-center max-w-[280px]">
           <div className="flex flex-col items-center gap-3">
@@ -790,8 +792,8 @@ export default function App() {
     <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col justify-between text-[var(--text-primary)] font-sans shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
       
       {/* BACKGROUND GLOW ACCENTS */}
-      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-black/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
-      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-black/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+      <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-[rgba(var(--glow),0.04)] rounded-full filter blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-[rgba(var(--glow),0.04)] rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
       {/* STICKY HEADER */}
       <header className="sticky top-0 z-40 bg-[var(--bg)]/85 backdrop-blur-md border-b border-[var(--border)] p-4 flex items-center justify-between">
@@ -894,80 +896,15 @@ export default function App() {
 
           {/* DROPDOWN MENU */}
           {showUserMenu && (
-            <div className="absolute right-0 top-11 w-48 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
-              {/* User Meta header */}
-              <div className="px-4 py-3 border-b border-[var(--border-light)] bg-[var(--bg)]/60">
-                <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Pengguna</p>
-                <p className="text-xs font-bold text-[var(--text-primary)] truncate mt-0.5">{profile.name}</p>
-                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 mt-1">
-                  💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
-                </span>
-              </div>
-
-              {/* Items */}
-              <div className="p-1.5 space-y-0.5">
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("profil");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "profil"
-                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
-                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <User className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>Profil</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("preferences");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "preferences"
-                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
-                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Settings className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>Setting</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveTab("profil");
-                    setProfileSubSection("custom_ai");
-                    setShowUserMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    activeTab === "profil" && profileSubSection === "custom_ai"
-                      ? "bg-[var(--accent-light)] text-[var(--accent)]"
-                      : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>AI Endpoint</span>
-                </button>
-
-                <div className="h-px bg-[var(--tab-bar)] my-1" />
-
-                <button
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    handleResetApp();
-                  }}
-                  className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--danger-text)] hover:bg-[var(--danger-bg)] cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Keluar</span>
-                </button>
-              </div>
-            </div>
+            <UserMenuDropdown
+              profile={profile}
+              activeTab={activeTab}
+              profileSubSection={profileSubSection}
+              setActiveTab={setActiveTab}
+              setProfileSubSection={setProfileSubSection}
+              setShowUserMenu={setShowUserMenu}
+              handleResetApp={handleResetApp}
+            />
           )}
         </div>
       </header>
@@ -1617,7 +1554,7 @@ export default function App() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-[var(--text-primary)]/60 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <motion.div
             key="eval-card"
@@ -1712,7 +1649,7 @@ export default function App() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[var(--text-primary)]/60 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <motion.div
             key="fab-card"
@@ -1891,5 +1828,106 @@ export default function App() {
       </div>
     </ToastProvider>
     </ThemeProvider>
+  );
+}
+
+/* ─── User Menu Dropdown (perlu useTheme di dalam ThemeProvider) ─── */
+interface UserMenuDropdownProps {
+  profile: UserProfile | undefined;
+  activeTab: string;
+  profileSubSection: string;
+  setActiveTab: (tab: "dashboard" | "analisis" | "report" | "goals" | "edukasi" | "profil") => void;
+  setProfileSubSection: (section: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security") => void;
+  setShowUserMenu: (v: boolean) => void;
+  handleResetApp: () => void;
+}
+function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab, setProfileSubSection, setShowUserMenu, handleResetApp }: UserMenuDropdownProps) {
+  const { theme, toggleTheme } = useTheme();
+  if (!profile) return null;
+
+  return (
+    <div className="absolute right-0 top-11 w-48 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
+      {/* User Meta header */}
+      <div className="px-4 py-3 border-b border-[var(--border-light)] bg-[var(--bg)]/60">
+        <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Pengguna</p>
+        <p className="text-xs font-bold text-[var(--text-primary)] truncate mt-0.5">{profile.name}</p>
+        <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 mt-1">
+          💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
+        </span>
+      </div>
+
+      {/* Items */}
+      <div className="p-1.5 space-y-0.5">
+        <button
+          onClick={() => {
+            setActiveTab("profil");
+            setProfileSubSection("profil");
+            setShowUserMenu(false);
+          }}
+          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "profil" && profileSubSection === "profil"
+              ? "bg-[var(--accent-light)] text-[var(--accent)]"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <User className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span>Profil</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveTab("profil");
+            setProfileSubSection("preferences");
+            setShowUserMenu(false);
+          }}
+          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "profil" && profileSubSection === "preferences"
+              ? "bg-[var(--accent-light)] text-[var(--accent)]"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <Settings className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span>Setting</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveTab("profil");
+            setProfileSubSection("custom_ai");
+            setShowUserMenu(false);
+          }}
+          className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "profil" && profileSubSection === "custom_ai"
+              ? "bg-[var(--accent-light)] text-[var(--accent)]"
+              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span>AI Endpoint</span>
+        </button>
+
+        {/* Theme Toggle */}
+        <button
+          onClick={() => { toggleTheme(); setShowUserMenu(false); }}
+          className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--text-primary)] hover:bg-[var(--tab-bar)] cursor-pointer"
+        >
+          {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-[var(--accent)]" /> : <Moon className="h-3.5 w-3.5 text-[var(--accent)]" />}
+          <span>{theme === "dark" ? "Mode Terang" : "Mode Gelap"}</span>
+        </button>
+
+        <div className="h-px bg-[var(--tab-bar)] my-1" />
+
+        <button
+          onClick={() => {
+            setShowUserMenu(false);
+            handleResetApp();
+          }}
+          className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-all flex items-center gap-2 text-[var(--danger-text)] hover:bg-[var(--danger-bg)] cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Keluar</span>
+        </button>
+      </div>
+    </div>
   );
 }

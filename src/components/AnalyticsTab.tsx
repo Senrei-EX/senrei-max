@@ -704,7 +704,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             </div>
 
             {/* Section 2: Jajan */}
-            <div className="bg-[var(--warning-text)]/10/10 border border-amber-100 p-4 rounded-2xl space-y-3">
+            <div className="bg-[var(--warning-text)]/10 border border-[var(--warning-text)]/20 p-4 rounded-2xl space-y-3">
               <h3 className="font-display text-xs font-black text-[var(--warning-text)] flex items-center gap-1.5 uppercase tracking-wider">
                 <ShoppingBag className="h-3.5 w-3.5" /> Rincian Kategori Jajan
               </h3>

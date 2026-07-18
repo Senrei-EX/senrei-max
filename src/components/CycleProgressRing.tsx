@@ -24,13 +24,13 @@ export default function CycleProgressRing({
   const isAheadPace = fillPercent > markerPos;
 
   // Warna mengikuti PaceBar (emerald / amber / rose)
-  let ringStrokeColor: string;
+  let ringStrokeClass: string;
   if (isOverBudget) {
-    ringStrokeColor = "#e11d48"; // rose-600
+    ringStrokeClass = "stroke-[var(--danger-text)]";
   } else if (isAheadPace) {
-    ringStrokeColor = "#d97706"; // amber-600
+    ringStrokeClass = "stroke-[var(--warning-text)]";
   } else {
-    ringStrokeColor = "#065f46"; // emerald-800
+    ringStrokeClass = "stroke-[var(--accent)]";
   }
 
   const radius = 34;
@@ -66,13 +66,13 @@ export default function CycleProgressRing({
           />
           {/* Fill ring = % budget terpakai */}
           <motion.circle
+            className={ringStrokeClass}
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             initial={{ strokeDashoffset: circumference }}
             animate={{ strokeDashoffset: fillOffset }}
             transition={{ duration: 1, ease: "easeOut" }}
             strokeLinecap="round"
-            stroke={ringStrokeColor}
             fill="transparent"
             r={radius}
             cx="40"

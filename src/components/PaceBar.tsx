@@ -60,7 +60,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       statusDesc = "Pengeluaran lebih cepat dari sisa hari siklus.";
       icon = <AlertTriangle className="h-4 w-4 text-[var(--warning-text)]" />;
       colorClass = "bg-[var(--warning-text)]";
-      textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 text-[var(--warning-text)]";
+      textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--warning-text)]/20 text-[var(--warning-text)]";
     }
 
     if (isJajan) {
@@ -74,7 +74,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       } else if (status === "warn") {
         icon = <AlertTriangle className="h-4 w-4 text-[var(--warning-text)]" />;
         colorClass = "bg-[var(--warning-text)]";
-        textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 text-[var(--warning-text)]";
+      textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--warning-text)]/20 text-[var(--warning-text)]";
       } else {
         icon = <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />;
         colorClass = "bg-[var(--accent)]";
@@ -164,7 +164,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <ShoppingBag className="h-4 w-4 text-amber-755" />
+                <ShoppingBag className="h-4 w-4 text-[var(--warning-text)]" />
                 Jajan ({keinginanPct}%)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Ngopi, nonton, jajan, hiburan</p>
