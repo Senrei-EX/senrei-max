@@ -8,6 +8,7 @@ interface CustomSelectProps {
   className?: string;
   buttonClassName?: string;
   placeholder?: string;
+  fullWidth?: boolean;
 }
 
 interface OptionItem {
@@ -15,11 +16,21 @@ interface OptionItem {
   label: string;
 }
 
-export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
+export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder, fullWidth = false }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedIdx, setFocusedIdx] = useState(-1);
+  const [dropdownTop, setDropdownTop] = useState(0);
+
+  const handleToggle = useCallback(() => {
+    if (!open && fullWidth && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownTop(rect.bottom + 4);
+    }
+    setOpen((prev) => !prev);
+  }, [open, fullWidth]);
 
   // Extract options and optgroups from children
   const flatOptions: OptionItem[] = [];
@@ -107,7 +118,8 @@ export default function CustomSelect({ value, onChange, children, className = ""
       <style>{`@keyframes cdIn{from{opacity:0;transform:translateY(-4px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}`}</style>
       <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
       <div
-        onClick={() => setOpen(!open)}
+        ref={buttonRef}
+        onClick={handleToggle}
         className={`flex items-center justify-between cursor-pointer select-none w-full ${
           buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
         }`}
@@ -117,11 +129,19 @@ export default function CustomSelect({ value, onChange, children, className = ""
       </div>
 
       {open && (
-        <div
-          ref={listRef}
-          className="absolute z-50 mt-1 min-w-[max(260px,100%)] max-w-[calc(100vw-32px)] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
-          style={{ animation: "cdIn 0.15s ease-out" }}
-        >
+        <>
+          {fullWidth && (
+            <div className="fixed inset-0 z-40 bg-black/10" onClick={close} />
+          )}
+          <div
+            ref={listRef}
+            className={
+              fullWidth
+                ? "fixed z-50 left-1/2 -translate-x-1/2 w-[90vw] max-w-md bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+                : "absolute z-50 mt-1 min-w-[max(260px,100%)] max-w-[calc(100vw-32px)] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto"
+            }
+            style={{ animation: "cdIn 0.15s ease-out", top: fullWidth ? dropdownTop : undefined }}
+          >
           {groups.map((group, gi) => (
             <React.Fragment key={gi}>
               {group.label && (
@@ -153,6 +173,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
             </React.Fragment>
           ))}
         </div>
+        </>
       )}
     </div>
     </>
