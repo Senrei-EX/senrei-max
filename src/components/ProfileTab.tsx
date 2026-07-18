@@ -1740,6 +1740,28 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           <RotateCcw className="h-3 w-3" /> Mengulang Dari Awal
         </button>
       </div>
+
+      {/* ABOUT THE APP */}
+      <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 space-y-2">
+        <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <Info className="h-3 w-3" /> Tentang Aplikasi
+        </h3>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-600">Nama Aplikasi</span>
+          <span className="text-xs font-bold text-slate-800">Senrei</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-600">Versi</span>
+          <span className="text-xs font-bold text-slate-800">0.2.1b</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-600">Diciptakan Oleh</span>
+          <span className="text-xs font-bold text-slate-800">Robbi</span>
+        </div>
+        <p className="text-[10px] text-slate-400 leading-relaxed pt-1 border-t border-slate-100">
+          Senrei adalah aplikasi manajemen keuangan pribadi berbasis tangga prioritas — dirancang untuk membantu kamu menabung, melacak pengeluaran, dan mencapai tujuan finansial selangkah demi selangkah.
+        </p>
+      </div>
     </div>
   );
 }
