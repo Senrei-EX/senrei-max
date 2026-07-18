@@ -546,6 +546,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                               <CustomSelect
                                 value={depositPayment}
                                 onChange={(v) => setDepositPayment(v as PaymentMethod)}
+                                buttonClassName="text-[11px] rounded-xl bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                               >
                                 <option value="cash">Cash 💵</option>
                                 <option value="transfer">Transfer Bank 🏦</option>
@@ -559,6 +560,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                               <CustomSelect
                                 value={depositSubCategory}
                                 onChange={(v) => setDepositSubCategory(v as "cash" | "investasi")}
+                                buttonClassName="text-[11px] rounded-xl bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                               >
                                 <option value="cash">Tabungan Cash</option>
                                 <option value="investasi">Investasi / Portofolio</option>
@@ -572,6 +574,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                               <CustomSelect
                                 value={depositInvestType}
                                 onChange={(v) => setDepositInvestType(v as any)}
+                                buttonClassName="text-[11px] rounded-xl bg-white border border-cyan-200 p-2 pr-8 text-cyan-800"
                               >
                                 <option value="reksadana">Reksa Dana</option>
                                 <option value="saham">Saham</option>

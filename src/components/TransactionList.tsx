@@ -446,6 +446,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <CustomSelect
                   value={editCategory}
                   onChange={(v) => setEditCategory(v as TransactionCategory)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value={TransactionCategory.Kebutuhan}>Pokok (50%)</option>
                   <option value={TransactionCategory.Keinginan}>Jajan (30%)</option>
@@ -461,6 +462,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                     <CustomSelect
                       value={editStageLink}
                       onChange={(v) => setEditStageLink(v)}
+                      buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
                     >
                       <option value="dana_darurat">Tahap 1: Dana Darurat</option>
                       <option value="tempat_tinggal">Tahap 2: Tempat Tinggal</option>
@@ -481,6 +483,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       <CustomSelect
                         value={editSubCategory}
                         onChange={(v) => setEditSubCategory(v as any)}
+                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
                       >
                         <option value="cash">Tabungan Cash / Saldo Bank</option>
                         <option value="investasi">Portofolio Investasi (Saham/Emas/Reksadana/dst)</option>
@@ -495,6 +498,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       <CustomSelect
                         value={editInvestmentType || "reksadana"}
                         onChange={(v) => setEditInvestmentType(v as any)}
+                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800 font-medium"
                       >
                         <option value="reksadana">📈 Reksadana / Pasar Uang</option>
                         <option value="saham">📊 Saham / Sekuritas</option>
@@ -512,6 +516,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <CustomSelect
                   value={editPaymentMethod}
                   onChange={(v) => setEditPaymentMethod(v as PaymentMethod)}
+                  buttonClassName="text-xs rounded-xl bg-slate-50 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value={PaymentMethod.Cash}>Cash / Tunai</option>
                   <option value={PaymentMethod.Transfer}>Transfer Bank</option>
@@ -585,6 +590,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           <CustomSelect
                             value={editAiMerchantChannel}
                             onChange={(v) => setEditAiMerchantChannel(v)}
+                            buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                           >
                             <option value="Offline Store">🏪 Offline Store</option>
                             <option value="Online Store">🌐 Online Store</option>

@@ -480,6 +480,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <CustomSelect
                 value={city}
                 onChange={(v) => setCity(v)}
+                buttonClassName="text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pr-8 text-slate-900"
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
@@ -645,6 +646,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <CustomSelect
                 value={String(cycleStartDay)}
                 onChange={(v) => setCycleStartDay(parseInt(v, 10))}
+                buttonClassName="text-sm rounded-2xl bg-[#FAF8F5] border border-slate-200 p-3 pr-8 text-slate-900"
               >
                 {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                   <option key={day} value={day}>Tanggal {day}</option>

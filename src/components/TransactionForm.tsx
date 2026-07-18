@@ -494,6 +494,7 @@ export default function TransactionForm({
                   setPaidCardId(v);
                   setDescription(`Bayar Tagihan ${v}`);
                 }}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
               >
                 {[
                   { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
@@ -562,6 +563,7 @@ export default function TransactionForm({
                     setMerchantCategory("Umum");
                   }
                 }}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
               >
                 <option value={TransactionCategory.Kebutuhan}>Pokok</option>
                 <option value={TransactionCategory.Keinginan}>Jajan</option>
@@ -674,6 +676,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={paymentMethodDetail}
                   onChange={(v) => setPaymentMethodDetail(v)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   {ALL_PAYMENT_METHODS.filter(m => {
                     const isPreferred = preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
@@ -708,6 +711,7 @@ export default function TransactionForm({
                         <CustomSelect
                           value={String(tenor)}
                           onChange={(v) => setTenor(parseInt(v, 10) || 12)}
+                          buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                         >
                           <option value="3">3 Bulan</option>
                           <option value="6">6 Bulan</option>
@@ -728,6 +732,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={fundingSource}
                   onChange={(v) => setFundingSource(v)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].filter(catName => {
                     if (isCcPayment) {
@@ -763,6 +768,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={merchantChannel}
                   onChange={(v) => setMerchantChannel(v)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value="Offline Store">🏪 Offline Store</option>
                   <option value="Online Store">🌐 Online Store / App</option>
@@ -778,6 +784,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={merchantCategory}
                   onChange={(v) => setMerchantCategory(v)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value="Umum">Umum</option>
                   <option value="Makanan Pokok">Makanan Pokok</option>
@@ -825,6 +832,7 @@ export default function TransactionForm({
                     setSubCategory("cash");
                   }
                 }}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
               >
                 <optgroup label="Tangga Prioritas">
                   {validStagesForSaving.map((stg) => (
@@ -855,6 +863,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={subCategory}
                   onChange={(v) => setSubCategory(v as "cash" | "investasi")}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value="cash">Tabungan Cash</option>
                   <option value="investasi">Investasi / Portofolio</option>
@@ -869,6 +878,7 @@ export default function TransactionForm({
                 <CustomSelect
                   value={investmentType}
                   onChange={(v) => setInvestmentType(v as any)}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
                 >
                   <option value="reksadana">Reksa Dana</option>
                   <option value="saham">Saham</option>

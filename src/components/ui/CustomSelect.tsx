@@ -6,6 +6,7 @@ interface CustomSelectProps {
   onChange: (value: string) => void;
   children: React.ReactNode;
   className?: string;
+  buttonClassName?: string;
   placeholder?: string;
 }
 
@@ -14,7 +15,7 @@ interface OptionItem {
   label: string;
 }
 
-export default function CustomSelect({ value, onChange, children, className = "", placeholder }: CustomSelectProps) {
+export default function CustomSelect({ value, onChange, children, className = "", buttonClassName = "", placeholder }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -105,7 +106,9 @@ export default function CustomSelect({ value, onChange, children, className = ""
     <div ref={ref} className={`relative w-full ${className}`} onKeyDown={handleKeyDown} tabIndex={0}>
       <div
         onClick={() => setOpen(!open)}
-        className="w-full text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium flex items-center justify-between cursor-pointer select-none"
+        className={`flex items-center justify-between cursor-pointer select-none w-full ${
+          buttonClassName || "text-xs rounded-2xl bg-white border border-slate-250 p-3 pr-8 text-slate-800 font-medium"
+        }`}
       >
         <span className={selected ? "text-slate-800" : "text-slate-400"}>{displayLabel}</span>
         <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -114,7 +117,7 @@ export default function CustomSelect({ value, onChange, children, className = ""
       {open && (
         <div
           ref={listRef}
-          className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden animate-fadeIn max-h-60 overflow-y-auto"
+          className="absolute z-50 mt-1 w-full min-w-fit bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden animate-fadeIn max-h-60 overflow-y-auto"
         >
           {groups.map((group, gi) => (
             <React.Fragment key={gi}>

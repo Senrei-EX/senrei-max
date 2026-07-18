@@ -715,6 +715,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <CustomSelect
                 value={city}
                 onChange={(v) => setCity(v)}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
               >
                 {Object.keys(MACRO_CONTEXTS).map((cityName) => (
                   <option key={cityName} value={cityName}>{cityName}</option>
@@ -773,6 +774,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <CustomSelect
                 value={moneyPersonality}
                 onChange={(v) => setMoneyPersonality(v as MoneyPersonality)}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-slate-200 p-2.5 pr-8 text-slate-800 font-medium"
               >
                 <option value={MoneyPersonality.Focus}>⚖️ Focus (Seimbang & Rasional)</option>
                 <option value={MoneyPersonality.Vigilance}>🛡️ Vigilance (Sangat Hemat / Cemas)</option>
@@ -908,6 +910,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <CustomSelect
                         value={String(subBillingIntervalMonths)}
                         onChange={(v) => setSubBillingIntervalMonths(Number(v))}
+                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
                         <option value="1">🔁 Setiap Bulan (1 Bln)</option>
                         <option value="3">🔁 Setiap 3 Bulan</option>
@@ -928,6 +931,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                           else if (pm === PaymentMethod.QRIS || pm === PaymentMethod.EWallet) setSubFundingSource("GoPay");
                           else if (pm === PaymentMethod.BNPL) setSubFundingSource("SPayLater");
                         }}
+                        buttonClassName="text-[10px] rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
                         <option value={PaymentMethod.QRIS}>📱 QRIS Scan</option>
                         <option value={PaymentMethod.EWallet}>📲 E-Wallet</option>
@@ -943,6 +947,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <CustomSelect
                         value={subFundingSource}
                         onChange={(v) => setSubFundingSource(v)}
+                        buttonClassName="text-[10px] rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
                         {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map((catName) => {
                           const combined = [
@@ -968,6 +973,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <CustomSelect
                         value={subCategory}
                         onChange={(v) => setSubCategory(v as any)}
+                        buttonClassName="text-xs rounded-lg bg-white border border-slate-200 p-2 pr-8 text-slate-800"
                       >
                         <option value={TransactionCategory.Kebutuhan}>Kebutuhan Pokok (50% Anggaran)</option>
                         <option value={TransactionCategory.Keinginan}>Keinginan / Jajan (30% Anggaran)</option>
