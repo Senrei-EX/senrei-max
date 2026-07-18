@@ -693,7 +693,7 @@ export default function App() {
       // Card purchases don't immediately reduce disposable cash, unless it is a monthly installment
       const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
 
-      const ignoreMonthly = fixedExpenses > 0 && tx.isFixedExpense;
+      const ignoreMonthly = tx.isFixedExpense;
       if (!ignoreMonthly && countsInCashBudget) {
         if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
         else if (tx.category === "keinginan") spentKeinginan += tx.amount;
