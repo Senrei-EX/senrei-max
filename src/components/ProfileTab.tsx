@@ -4,6 +4,7 @@ import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, Transaction
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
 import { confirmAsync } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
+import { motion } from "motion/react";
 import {
   User, 
   Wallet, 
@@ -16,6 +17,7 @@ import {
   Check,
   ShieldCheck,
   ChevronRight,
+  ChevronLeft,
   Info,
   Upload,
   ZoomIn,
@@ -501,6 +503,46 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           <ShieldCheck className="h-5 w-5 text-teal-300 shrink-0" />
           <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan!</span>
         </div>
+      )}
+
+      {/* ABOUT OVERLAY — fullscreen dark screen */}
+      {activeSection === "about" && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="fixed inset-0 z-[60] bg-[#0B1511] flex flex-col items-center justify-center"
+        >
+          {/* Back button */}
+          <button
+            onClick={() => setActiveSection("profil")}
+            className="absolute top-6 left-4 w-8 h-8 flex items-center justify-center text-white/40 hover:text-white/80 transition-colors cursor-pointer"
+            aria-label="Kembali ke Pengaturan"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+
+          {/* SENREI label — di atas sigil */}
+          <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-5">
+            SENREI
+          </p>
+
+          {/* Sigil dengan gold glow */}
+          <div className="w-[72px] h-[72px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)] mb-12">
+            <span className="text-white font-black font-display text-4xl">S</span>
+          </div>
+
+          {/* Tagline — pusat perhatian */}
+          <p className="font-display text-xl italic text-white/85 leading-[1.7] text-center max-w-xs px-6">
+            "Tidak ada langkah instan. Hanya disiplin, diulang, sampai jadi jalan."
+          </p>
+
+          {/* Versi & credit — pojok bawah */}
+          <p className="absolute bottom-8 text-[8px] text-white/15 font-sans">
+            <span className="font-mono font-medium">v0.2.1b</span>
+            <span className="mx-1 opacity-50">·</span>
+            Dibuat oleh Robbi
+          </p>
+        </motion.div>
       )}
 
       {/* HEADER */}
@@ -1708,40 +1750,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </div>
         )}
 
-        {activeSection === "about" && (
-          <div className="space-y-4 animate-fadeIn">
-            {/* ZONA 1: Brand Moment */}
-            <div className="text-center">
-              <div className="mx-auto w-11 h-11 rounded-2xl bg-emerald-800 flex items-center justify-center shadow-sm mb-4">
-                <span className="text-white font-black font-display text-xl">S</span>
-              </div>
-              <h2 className="font-display text-2xl font-semibold text-slate-900 leading-tight">
-                Senrei
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Manajemen keuangan berbasis tangga prioritas
-              </p>
-              <div className="mx-auto w-10 h-px bg-slate-300 my-4" />
-              <p className="font-display text-sm italic text-slate-500 leading-relaxed max-w-[280px] mx-auto">
-                "Bukan satu lompatan. Satu anak tangga, lalu anak tangga berikutnya."
-              </p>
-            </div>
-
-            {/* DIVIDER */}
-            <div className="border-t border-slate-200" />
-
-            {/* ZONA 2: Meta Info */}
-            <div className="text-center">
-              <p className="text-[10px] text-slate-400">
-                <span className="font-mono font-medium">v0.2.1b</span>
-                <span className="mx-1.5">·</span>
-                Dibuat oleh Robbi
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* SAVE BUTTON */}
+        {/* SAVE BUTTON — disembunyikan saat tab Tentang */}
+        {activeSection !== "about" && (
         <div className="pt-2">
           <button
             onClick={handleSaveProfile}
@@ -1757,6 +1767,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             </p>
           )}
         </div>
+        )}
       </div>
 
       {/* DANGEROUS SECTION: RESET */}
