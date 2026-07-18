@@ -58,9 +58,9 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
       status = "warn";
       statusText = "Perlu Direm";
       statusDesc = "Pengeluaran lebih cepat dari sisa hari siklus.";
-      icon = <AlertTriangle className="h-4 w-4 text-amber-700" />;
-      colorClass = "bg-amber-600";
-      textClass = "text-amber-700 bg-amber-50 border-amber-100 text-amber-800";
+      icon = <AlertTriangle className="h-4 w-4 text-[var(--warning-text)]" />;
+      colorClass = "bg-[var(--warning-text)]";
+      textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 text-[var(--warning-text)]";
     }
 
     if (isJajan) {
@@ -72,9 +72,9 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
         colorClass = "bg-[var(--danger-text)]";
         textClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]";
       } else if (status === "warn") {
-        icon = <AlertTriangle className="h-4 w-4 text-amber-700" />;
-        colorClass = "bg-amber-600";
-        textClass = "text-amber-700 bg-amber-50 border-amber-100 text-amber-800";
+        icon = <AlertTriangle className="h-4 w-4 text-[var(--warning-text)]" />;
+        colorClass = "bg-[var(--warning-text)]";
+        textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 text-[var(--warning-text)]";
       } else {
         icon = <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />;
         colorClass = "bg-[var(--accent)]";
@@ -138,7 +138,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-750 font-bold">{formatIDR(categories.kebutuhan.spent)}</span>
+            <span className="text-[var(--text-secondary)] font-bold">{formatIDR(categories.kebutuhan.spent)}</span>
             <span className="text-[var(--text-secondary)]">dari {formatIDR(categories.kebutuhan.allocated)} ({kPace.percentage}%)</span>
           </div>
 
@@ -146,7 +146,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             {/* Draw a subtle indicator line for the expected cycle day pace */}
             <div 
               style={{ left: `${(cycleDay / cycleLength) * 100}%` }} 
-              className="absolute top-0 bottom-0 w-0.5 bg-slate-600/80 z-10"
+              className="absolute top-0 bottom-0 w-0.5 bg-[var(--text-secondary)]/80 z-10"
               title="Garis target kecepatan hari ini"
             />
             <motion.div
@@ -176,14 +176,14 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           </div>
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className="text-slate-750 font-bold">{formatIDR(categories.keinginan.spent)}</span>
+            <span className="text-[var(--text-secondary)] font-bold">{formatIDR(categories.keinginan.spent)}</span>
             <span className="text-[var(--text-secondary)]">dari {formatIDR(categories.keinginan.allocated)} ({wPace.percentage}%)</span>
           </div>
 
           <div className="relative w-full h-3 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
             <div 
               style={{ left: `${(cycleDay / cycleLength) * 100}%` }} 
-              className="absolute top-0 bottom-0 w-0.5 bg-slate-600/80 z-10"
+              className="absolute top-0 bottom-0 w-0.5 bg-[var(--text-secondary)]/80 z-10"
               title="Garis target kecepatan hari ini"
             />
             <motion.div
@@ -203,7 +203,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
               onQuickDeposit(activeStageId);
             }
           }}
-          className={`bg-[var(--accent-light)]/50 p-3.5 rounded-2xl border border-[var(--accent)]/20 ${activeStageId && onQuickDeposit ? "cursor-pointer hover:bg-emerald-100/50 transition-all active:scale-[0.98]" : ""}`}
+          className={`bg-[var(--accent-light)]/50 p-3.5 rounded-2xl border border-[var(--accent)]/20 ${activeStageId && onQuickDeposit ? "cursor-pointer hover:bg-[var(--accent-light)]/50 transition-all active:scale-[0.98]" : ""}`}
         >
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
@@ -214,7 +214,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 Disalurkan langsung ke: <strong className="text-[var(--accent)] font-semibold">{categories.tabungan.activeStageName}</strong>
               </p>
             </div>
-            <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-[var(--accent)] border border-teal-500/20 shrink-0">
+            <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--text-secondary)]/10 text-[var(--accent)] border border-teal-500/20 shrink-0">
               <TrendingDown className="h-3 w-3 rotate-180" /> Prioritas
             </div>
           </div>

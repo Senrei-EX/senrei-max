@@ -266,7 +266,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                 placeholder="Contoh: Motor NMax Baru, Liburan ke Bali"
                 value={newGoalName}
                 onChange={(e) => setNewGoalName(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
               />
             </div>
 
@@ -282,7 +282,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                     const cleaned = e.target.value.replace(/[^0-9]/g, "");
                     setNewGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                   }}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-bold"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
                 />
               </div>
 
@@ -292,7 +292,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                   type="date"
                   value={newGoalDate}
                   onChange={(e) => setNewGoalDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-sans"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-sans"
                 />
               </div>
             </div>
@@ -353,7 +353,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                           value={editGoalName}
                           onChange={(e) => setEditGoalName(e.target.value)}
                           placeholder="Nama Target (misal: Beli Laptop)"
-                          className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                          className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                         />
                       </div>
 
@@ -368,7 +368,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                               setEditGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                             }}
                             placeholder="Nominal Target"
-                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           />
                         </div>
                         <div>
@@ -377,7 +377,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                             type="date"
                             value={editGoalDate}
                             onChange={(e) => setEditGoalDate(e.target.value)}
-                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           />
                         </div>
                       </div>
@@ -392,7 +392,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                       </button>
                       <button
                         onClick={() => setEditingGoalId(null)}
-                        className="flex-1 py-2 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)] hover:bg-slate-150 text-slate-550 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer"
+                        className="flex-1 py-2 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)] hover:bg-slate-150 text-[var(--text-secondary)] font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer"
                       >
                         Batal
                       </button>
@@ -474,10 +474,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                 {/* SAVINGS ADVISOR REPORT ("cara terbaik nabungnya") */}
                 <div className={`p-3 rounded-2xl border text-[10px] leading-relaxed space-y-1.5 ${
                   isCompleted 
-                    ? "bg-[var(--accent-light)]/50 border-[var(--accent)]/20 text-emerald-805" 
+                    ? "bg-[var(--accent-light)]/50 border-[var(--accent)]/20 text-[var(--accent)]" 
                     : strategy.isOverBudget 
                       ? "bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]" 
-                      : "bg-[var(--card)] border-[var(--border)] text-slate-650"
+                      : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)]"
                 }`}>
                   <div className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
                     <TrendingUp className="h-3.5 w-3.5 shrink-0" />
@@ -515,10 +515,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
 
                         {/* Nudge if emergency fund is incomplete */}
                         {!isEmergencyFundCompleted && (
-                          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[9px] text-amber-800 flex items-start gap-1.5 animate-fadeIn">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700 font-bold" />
+                          <div className="p-3 rounded-xl bg-[var(--warning-text)]/10 border border-amber-200 text-[9px] text-[var(--warning-text)] flex items-start gap-1.5 animate-fadeIn">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--warning-text)] font-bold" />
                             <div>
-                              <strong className="block font-semibold text-amber-900">Nudge Finansial: Amankan Fondasi!</strong>
+                              <strong className="block font-semibold text-[var(--warning-text)]">Nudge Finansial: Amankan Fondasi!</strong>
                               Senrei menyarankan untuk melunasi Dana Darurat (Tangga 1) terlebih dahulu agar kondisi keuangan Anda aman sebelum menabung ke target lain.
                             </div>
                           </div>
@@ -536,7 +536,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                                 const cleaned = e.target.value.replace(/[^0-9]/g, "");
                                 setDepositAmount(cleaned ? formatIDR(parseInt(cleaned)) : "");
                               }}
-                              className="w-full text-xs rounded-xl bg-[var(--card)] border border-slate-250 p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-bold"
+                              className="w-full text-xs rounded-xl bg-[var(--card)] border border-slate-250 p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
                             />
                           </div>
 
@@ -599,7 +599,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                           setActiveDepositGoalId(g.id || null);
                           setDepositAmount("");
                         }}
-                        className="w-full py-2.5 rounded-2xl bg-[var(--accent-light)] hover:bg-emerald-100 text-[var(--accent)] border border-[var(--accent)]/20 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full py-2.5 rounded-2xl bg-[var(--accent-light)] hover:bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <PiggyBank className="h-4 w-4 text-[var(--accent)]" />
                         Nabung Sekarang

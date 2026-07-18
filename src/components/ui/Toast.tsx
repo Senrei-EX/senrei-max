@@ -135,7 +135,7 @@ export function ConfirmDialog() {
           </button>
           <button
             onClick={handleConfirm}
-            className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] hover:bg-rose-700 text-white font-bold text-xs transition-all cursor-pointer"
+            className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] hover:bg-[var(--danger-text)] text-white font-bold text-xs transition-all cursor-pointer"
           >
             Ya, Hapus
           </button>

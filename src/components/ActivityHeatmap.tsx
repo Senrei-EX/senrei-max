@@ -52,11 +52,11 @@ export default function ActivityHeatmap({
   });
 
   const getIntensityClass = (amount: number) => {
-    if (amount === 0) return "bg-[var(--card)] text-slate-450 hover:bg-[var(--tab-bar)] border-[var(--border-light)]";
-    if (amount < 50000) return "bg-[var(--accent-light)] text-[var(--accent)] hover:bg-emerald-100 border-[var(--accent)]/20";
-    if (amount < 200000) return "bg-emerald-100/70 text-emerald-900 hover:bg-emerald-200/50 border-[var(--accent)]/20/30";
-    if (amount < 750000) return "bg-[var(--accent-hover)] text-white hover:bg-[var(--accent)] border-emerald-800/30";
-    return "bg-[var(--accent)] text-white font-bold hover:bg-emerald-900 border-emerald-900";
+    if (amount === 0) return "bg-[var(--card)] text-[var(--text-secondary)] hover:bg-[var(--tab-bar)] border-[var(--border-light)]";
+    if (amount < 50000) return "bg-[var(--accent-light)] text-[var(--accent)] hover:bg-[var(--accent-light)] border-[var(--accent)]/20";
+    if (amount < 200000) return "bg-[var(--accent-light)]/70 text-[var(--accent)] hover:bg-[var(--accent)]/20 border-[var(--accent)]/20/30";
+    if (amount < 750000) return "bg-[var(--accent-hover)] text-white hover:bg-[var(--accent)] border-[var(--accent)]/30";
+    return "bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-hover)] border-[var(--accent)]";
   };
 
   const daysArray = Array.from({ length: totalDaysInMonth }, (_, i) => i + 1);
@@ -87,7 +87,7 @@ export default function ActivityHeatmap({
           <span>0</span>
           <div className="w-2.5 h-2.5 rounded bg-[var(--card)] border border-[var(--border-light)]" />
           <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)] border border-[var(--accent)]/20" />
-          <div className="w-2.5 h-2.5 rounded bg-emerald-100/70 border border-[var(--accent)]/20/30" />
+          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)]/70 border border-[var(--accent)]/20/30" />
           <div className="w-2.5 h-2.5 rounded bg-[var(--accent-hover)]" />
           <div className="w-2.5 h-2.5 rounded bg-[var(--accent)]" />
           <span>750k+</span>
@@ -95,7 +95,7 @@ export default function ActivityHeatmap({
       </div>
 
       <div>
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-semibold text-slate-655 uppercase tracking-wider mb-2">
+        <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
           <span>Sen</span>
           <span>Sel</span>
           <span>Rab</span>
@@ -120,8 +120,8 @@ export default function ActivityHeatmap({
               <button
                 key={`day-${dayNum}`}
                 onClick={() => handleDayClick(dayNum)}
-                className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-xs font-mono border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-800/50 cursor-pointer ${intensityClass} ${
-                  isToday ? "ring-2 ring-emerald-800 font-extrabold" : ""
+                className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-xs font-mono border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/50 cursor-pointer ${intensityClass} ${
+                  isToday ? "ring-2 ring-[var(--accent)] font-extrabold" : ""
                 }`}
               >
                 <span>{dayNum}</span>
@@ -129,13 +129,13 @@ export default function ActivityHeatmap({
                   <span className={`text-[7px] px-1 py-0.5 rounded-full font-semibold leading-none mt-px ${
                     dailyBudget && dailyBudget > 0
                       ? amount > dailyBudget
-                        ? "bg-rose-100 text-[var(--danger-text)]"
+                        ? "bg-[var(--danger-bg)] text-[var(--danger-text)]"
                         : amount > dailyBudget * 0.7
-                        ? "bg-amber-100 text-amber-700"
+                        ? "bg-[var(--warning-text)]/20 text-[var(--warning-text)]"
                         : amount > dailyBudget * 0.3
-                        ? "bg-emerald-100 text-[var(--accent)]"
-                        : "bg-[var(--accent-light)] text-emerald-600"
-                      : "bg-[var(--accent-light)] text-emerald-600"
+                        ? "bg-[var(--accent-light)] text-[var(--accent)]"
+                        : "bg-[var(--accent-light)] text-[var(--accent)]"
+                      : "bg-[var(--accent-light)] text-[var(--accent)]"
                   }`}>{compact}</span>
                 )}
               </button>

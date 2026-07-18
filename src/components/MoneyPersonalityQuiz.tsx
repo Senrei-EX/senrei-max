@@ -158,7 +158,7 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
               className={`w-full p-4 rounded-2xl text-left text-sm font-sans border transition-all duration-150 flex items-center justify-between group cursor-pointer ${
                 isSelected
                   ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)] shadow-md shadow-teal-500/5"
-                  : "bg-[var(--tab-bar)]/40 border-slate-800/80 text-[var(--text-primary)] hover:bg-[var(--tab-bar)]/80 hover:border-slate-700 hover:text-[var(--text-primary)]"
+                  : "bg-[var(--tab-bar)]/40 border-slate-800/80 text-[var(--text-primary)] hover:bg-[var(--tab-bar)]/80 hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
               }`}
             >
               <span className="leading-relaxed pr-3">{opt.text}</span>

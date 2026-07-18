@@ -272,7 +272,7 @@ export function ReportTab() {
           <h1 className="font-display text-2xl font-black text-[var(--text-primary)] flex items-center gap-2">
             <FileText className="h-6 w-6 text-[var(--accent)]" /> Analisis Biaya & Pola
           </h1>
-          <p className="text-xs text-slate-550 mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Mesin AI mendeteksi pengeluaran tetap berulang dan fluktuasinya secara real-time.
           </p>
         </div>
@@ -280,18 +280,18 @@ export function ReportTab() {
 
       {/* Recalculated Emergency Target Alert */}
       {profile?.recalculatedEmergencyNotification && (
-        <div className="p-4 bg-teal-50 border border-teal-200 text-teal-850 rounded-2xl flex items-start gap-2.5 text-xs animate-fadeIn shadow-sm">
-          <Sparkles className="h-5 w-5 text-teal-650 shrink-0 mt-0.5" />
+        <div className="p-4 bg-[var(--card)] border border-[var(--border)] text-[var(--text-primary)] rounded-2xl flex items-start gap-2.5 text-xs animate-fadeIn shadow-sm">
+          <Sparkles className="h-5 w-5 text-[var(--text-secondary)] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-bold text-teal-905 text-sm">Dana Darurat Diupdate Otomatis!</p>
-            <p className="leading-relaxed font-sans text-slate-650">
+            <p className="font-bold text-[var(--text-primary)] text-sm">Dana Darurat Diupdate Otomatis!</p>
+            <p className="leading-relaxed font-sans text-[var(--text-secondary)]">
               Berdasarkan riwayat pengeluaran Pokok riil Anda selama <strong>{profile.recalculatedEmergencyNotification.cyclesCount} siklus</strong> terakhir, target Dana Darurat telah disesuaikan dari <strong>{formatIDR(profile.recalculatedEmergencyNotification.oldTarget)}</strong> menjadi <strong>{formatIDR(profile.recalculatedEmergencyNotification.newTarget)}</strong>.
             </p>
             <button 
               onClick={async () => {
                 await db.userProfile.update("current", { recalculatedEmergencyNotification: undefined });
               }}
-              className="mt-2 text-xs font-bold text-teal-800 underline hover:text-teal-700 cursor-pointer block"
+              className="mt-2 text-xs font-bold text-[var(--text-primary)] underline hover:text-[var(--text-primary)] cursor-pointer block"
             >
               Saya Paham, Tutup Notifikasi
             </button>
@@ -325,7 +325,7 @@ export function ReportTab() {
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 text-teal-400 fill-teal-400" />
+                <Sparkles className="h-4 w-4 text-[var(--text-secondary)] fill-teal-400" />
                 <span>Analisis Pengeluaran Rutin</span>
               </>
             )}
@@ -336,15 +336,15 @@ export function ReportTab() {
         <div className="space-y-6 animate-fadeIn">
           {/* Badge Alert for New Data (Case C) */}
           {currentTetapCount > cache.based_on_transaction_count && (
-            <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl flex items-center justify-between gap-3 text-xs animate-fadeIn shadow-sm">
+            <div className="p-4 bg-[var(--warning-text)]/10 border border-amber-200 text-[var(--warning-text)] rounded-2xl flex items-center justify-between gap-3 text-xs animate-fadeIn shadow-sm">
               <div className="flex items-center gap-2">
-                <AlertCircle className="h-4.5 w-4.5 text-amber-600 shrink-0" />
-                <span className="font-semibold text-[11px] text-amber-900 font-sans">Ada transaksi "Tetap" baru sejak analisis terakhir.</span>
+                <AlertCircle className="h-4.5 w-4.5 text-[var(--warning-text)] shrink-0" />
+                <span className="font-semibold text-[11px] text-[var(--warning-text)] font-sans">Ada transaksi "Tetap" baru sejak analisis terakhir.</span>
               </div>
               <button
                 onClick={handleGenerate}
                 disabled={isLoading}
-                className="px-3.5 h-8 bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-3.5 h-8 bg-[var(--warning-text)] hover:bg-amber-700 text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {isLoading ? (
                   <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -395,12 +395,12 @@ export function ReportTab() {
           </div>
 
           {/* AI Narrative Section */}
-          <div className="p-5 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-3xl border border-emerald-800/30 shadow-md relative overflow-hidden space-y-4">
+          <div className="p-5 bg-gradient-to-tr from-[var(--accent)] to-[var(--card)] text-white rounded-3xl border border-[var(--accent)]/30 shadow-md relative overflow-hidden space-y-4">
             <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
             
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-teal-400 fill-teal-400" />
+                <Sparkles className="h-4 w-4 text-[var(--text-secondary)] fill-teal-400" />
                 <span className="text-xs uppercase font-black tracking-widest text-emerald-350">Narrative Pattern Engine</span>
               </div>
               <span className="text-[8px] bg-[var(--accent)]/80 text-teal-350 border border-teal-500/20 px-2 py-0.5 rounded-full font-sans uppercase font-bold tracking-wide">
@@ -420,7 +420,7 @@ export function ReportTab() {
                 <p>{error}</p>
               </div>
             ) : (
-              <p className="text-xs leading-relaxed text-slate-200 font-sans font-light">
+              <p className="text-xs leading-relaxed text-[var(--text-muted)] font-sans font-light">
                 {aiNarrative}
               </p>
             )}
@@ -430,7 +430,7 @@ export function ReportTab() {
               <div className="flex justify-end pt-1">
                 <button
                   onClick={handleGenerate}
-                  className="text-[9px] text-emerald-200 hover:text-white flex items-center gap-1 cursor-pointer transition-all border-b border-dashed border-emerald-500/30 hover:border-white pb-0.5"
+                  className="text-[9px] text-[var(--accent)] hover:text-white flex items-center gap-1 cursor-pointer transition-all border-b border-dashed border-emerald-500/30 hover:border-white pb-0.5"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   <span>Perbarui analisis</span>
@@ -465,7 +465,7 @@ export function ReportTab() {
                       <span className={`text-[8px] font-sans uppercase font-bold tracking-wide px-2 py-0.5 rounded-full border ${
                         c.isStable 
                           ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)]" 
-                          : "bg-amber-50 border-amber-250 text-amber-800"
+                          : "bg-[var(--warning-text)]/10 border-amber-250 text-[var(--warning-text)]"
                       }`}>
                         {c.isStable ? "Stabil" : "Fluktuatif"}
                       </span>
@@ -524,9 +524,9 @@ export function ReportTab() {
         )}
 
         {fullInsight && !isInsightLoading && (
-          <div className="p-4 bg-gradient-to-tr from-slate-900 to-emerald-950 text-white rounded-2xl border border-emerald-800/30 shadow-md relative overflow-hidden">
+          <div className="p-4 bg-gradient-to-tr from-[var(--accent)] to-[var(--card)] text-white rounded-2xl border border-[var(--accent)]/30 shadow-md relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
-            <div className="text-xs leading-relaxed text-slate-200 font-sans font-light whitespace-pre-line relative z-10 [&_strong]:text-white [&_strong]:font-bold">
+            <div className="text-xs leading-relaxed text-[var(--text-muted)] font-sans font-light whitespace-pre-line relative z-10 [&_strong]:text-white [&_strong]:font-bold">
               {fullInsight}
             </div>
           </div>
@@ -567,7 +567,7 @@ export function ReportTab() {
                 <div key={idx} className="space-y-2">
                   <div className="flex justify-between text-xs items-baseline">
                     <span className="font-bold text-[var(--text-primary)]">{cb.cycle}</span>
-                    <span className="text-[10px] text-slate-450 font-mono">Total: {formatIDR(cb.total)}</span>
+                    <span className="text-[10px] text-[var(--text-secondary)] font-mono">Total: {formatIDR(cb.total)}</span>
                   </div>
 
                   {/* Stacked bar */}
@@ -581,7 +581,7 @@ export function ReportTab() {
                     )}
                     {jajanPct > 0 && (
                       <div 
-                        className="h-full bg-amber-500 transition-all duration-300 relative group"
+                        className="h-full bg-[var(--warning-text)]/100 transition-all duration-300 relative group"
                         style={{ width: `${jajanPct}%` }}
                         title={`Jajan: ${formatIDR(cb.jajan)} (${Math.round(jajanPct)}%)`}
                       />
@@ -602,7 +602,7 @@ export function ReportTab() {
                       <span>Pokok: {formatIDR(cb.pokok)} ({Math.round(pokokPct)}%)</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded bg-amber-500 block" />
+                      <span className="w-2 h-2 rounded bg-[var(--warning-text)]/100 block" />
                       <span>Jajan: {formatIDR(cb.jajan)} ({Math.round(jajanPct)}%)</span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -636,7 +636,7 @@ export function ReportTab() {
 
               return (
                 <div key={idx} className="flex flex-col items-center gap-2 h-full justify-end">
-                  <span className="text-[9px] font-mono text-slate-655 font-bold">{formatIDR(cb.tetap)}</span>
+                  <span className="text-[9px] font-mono text-[var(--text-secondary)] font-bold">{formatIDR(cb.tetap)}</span>
                   <div 
                     className="w-12 bg-gradient-to-t from-slate-600 to-slate-500 rounded-t-lg transition-all duration-500 hover:opacity-80"
                     style={{ height: `${heightPct * 0.7}%` }} // Scale to fit text

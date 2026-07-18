@@ -295,13 +295,13 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           onKeyDown={handleKeyDown}
           placeholder="Contoh: jajan kopi susu 25rb di starbucks pakai qris bca"
           rows={2}
-          className="w-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 pr-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 resize-none transition-all shadow-sm"
+          className="w-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 pr-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] resize-none transition-all shadow-sm"
           disabled={isLoading}
         />
         <button
           onClick={handleParse}
           disabled={isLoading || !inputText.trim()}
-          className="absolute right-2.5 bottom-2.5 h-9 w-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer hover:bg-emerald-900"
+          className="absolute right-2.5 bottom-2.5 h-9 w-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer hover:bg-[var(--accent-hover)]"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -315,7 +315,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
       {/* Notification banner */}
       {notification && (
-        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium flex items-center gap-2">
+        <div className="px-3 py-2 rounded-xl bg-[var(--warning-text)]/10 border border-amber-200 text-[11px] text-[var(--warning-text)] font-medium flex items-center gap-2">
           <Info className="h-3.5 w-3.5 shrink-0" />
           {notification}
         </div>

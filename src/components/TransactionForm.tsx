@@ -583,7 +583,7 @@ export default function TransactionForm({
             <button
               type="button"
               onClick={() => setIsPersonalizing(!isPersonalizing)}
-              className="text-[10px] flex items-center gap-1 text-emerald-805 hover:text-[var(--accent)] font-bold underline cursor-pointer"
+              className="text-[10px] flex items-center gap-1 text-[var(--accent)] hover:text-[var(--accent)] font-bold underline cursor-pointer"
             >
               <Settings className="h-3 w-3" />
               {isPersonalizing ? "Selesai Edit" : "⚙️ Atur Pilihan"}
@@ -616,7 +616,7 @@ export default function TransactionForm({
                         }`}
                       >
                         <span className="truncate">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -649,7 +649,7 @@ export default function TransactionForm({
                         }`}
                       >
                         <span className="truncate mr-1">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
+                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -691,14 +691,14 @@ export default function TransactionForm({
 
                 {/* Checkbox Cicilan (Hanya jika bayar pakai CC / PayLater dan bukan pelunasan tagihan) */}
                 {!isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && (
-                  <div className="space-y-1.5 mt-2 p-2 bg-amber-50/50 border border-amber-100 rounded-lg">
+                  <div className="space-y-1.5 mt-2 p-2 bg-[var(--warning-text)]/10/50 border border-amber-100 rounded-lg">
                     <div className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
                         id="isInstallment"
                         checked={isInstallment}
                         onChange={(e) => setIsInstallment(e.target.checked)}
-                        className="rounded text-emerald-805 focus:ring-emerald-850 cursor-pointer h-3.5 w-3.5"
+                        className="rounded text-[var(--accent)] focus:ring-emerald-850 cursor-pointer h-3.5 w-3.5"
                       />
                       <label htmlFor="isInstallment" className="text-[10px] font-bold text-[var(--text-primary)] cursor-pointer select-none">
                         Ini pembayaran cicilan
@@ -898,21 +898,21 @@ export default function TransactionForm({
 
         {/* Dynamic warning if leapfrogging */}
         {isLeapfrogging && targetStage && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-800 flex items-start gap-2 animate-scaleIn">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="p-3 rounded-2xl bg-[var(--warning-text)]/10 border border-amber-200 text-[10px] text-[var(--warning-text)] flex items-start gap-2 animate-scaleIn">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--warning-text)]" />
             <div>
               <strong className="block font-semibold">Peringatan: Melompati Anak Tangga!</strong>
-              Kamu sedang menabung ke <strong className="text-amber-900">{targetStage.name}</strong> yang saat ini berstatus <span className="uppercase text-[9px] font-bold px-1.5 py-0.2 bg-[var(--card)] rounded text-[var(--text-secondary)] border border-[var(--border)]">{targetStage.status}</span>.
+              Kamu sedang menabung ke <strong className="text-[var(--warning-text)]">{targetStage.name}</strong> yang saat ini berstatus <span className="uppercase text-[9px] font-bold px-1.5 py-0.2 bg-[var(--card)] rounded text-[var(--text-secondary)] border border-[var(--border)]">{targetStage.status}</span>.
             </div>
           </div>
         )}
 
         {/* Educational warning nudge if saving to Goal before Dana Darurat is completed */}
         {showGoalWarning && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-800 flex items-start gap-2 animate-scaleIn">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 font-bold" />
+          <div className="p-3 rounded-2xl bg-[var(--warning-text)]/10 border border-amber-200 text-[10px] text-[var(--warning-text)] flex items-start gap-2 animate-scaleIn">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--warning-text)] font-bold" />
             <div>
-              <strong className="block font-semibold text-amber-900">Nudge Finansial: Amankan Fondasi Terlebih Dahulu!</strong>
+              <strong className="block font-semibold text-[var(--warning-text)]">Nudge Finansial: Amankan Fondasi Terlebih Dahulu!</strong>
               Senrei menyarankan untuk menyelesaikan <strong className="text-[var(--accent)]">Dana Darurat (Tangga 1)</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom. Ini penting demi ketahanan keuangan Anda dari risiko darurat.
             </div>
           </div>
@@ -921,10 +921,10 @@ export default function TransactionForm({
         <button
           type="submit"
           disabled={!description.trim() || !amount}
-          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-emerald-900/10"
+          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-[var(--accent)]/10"
         >
           {category === TransactionCategory.Kebutuhan ? (
-            <Wallet className="h-4 w-4 text-amber-600" />
+            <Wallet className="h-4 w-4 text-[var(--warning-text)]" />
           ) : category === TransactionCategory.Keinginan ? (
             <ShoppingBag className="h-4 w-4 text-[var(--danger-text)]" />
           ) : (

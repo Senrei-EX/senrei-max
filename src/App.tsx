@@ -791,7 +791,7 @@ export default function App() {
       
       {/* BACKGROUND GLOW ACCENTS */}
       <div className="absolute top-0 left-1/4 right-1/4 h-80 bg-[var(--accent-light)]0/5 rounded-full filter blur-[120px] pointer-events-none -z-10" />
-      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-amber-500/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
+      <div className="absolute bottom-40 left-1/3 right-1/3 h-80 bg-[var(--warning-text)]/100/5 rounded-full filter blur-[100px] pointer-events-none -z-10" />
 
       {/* STICKY HEADER */}
       <header className="sticky top-0 z-40 bg-[var(--bg)]/85 backdrop-blur-md border-b border-[var(--border)] p-4 flex items-center justify-between">
@@ -841,7 +841,7 @@ export default function App() {
                     return `${timeGreet}, ${profile.name}! ☀️`;
                   })()}
                 </span>
-                <span className="text-[10px] text-slate-550 font-medium mt-1">
+                <span className="text-[10px] text-[var(--text-secondary)] font-medium mt-1">
                   {new Intl.DateTimeFormat("id-ID", {
                     weekday: "long",
                     day: "numeric",
@@ -880,7 +880,7 @@ export default function App() {
                 }`}
                 referrerPolicy="no-referrer"
               />
-              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-600 border-2 border-[#FAF8F5]"></span>
+              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[var(--accent)] border-2 border-[#FAF8F5]"></span>
             </div>
           </button>
 
@@ -897,7 +897,7 @@ export default function App() {
             <div className="absolute right-0 top-11 w-48 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden z-50 animate-scaleIn backdrop-blur-md">
               {/* User Meta header */}
               <div className="px-4 py-3 border-b border-[var(--border-light)] bg-[var(--bg)]/60">
-                <p className="text-[10px] text-slate-550 font-bold uppercase tracking-wider">Pengguna</p>
+                <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Pengguna</p>
                 <p className="text-xs font-bold text-[var(--text-primary)] truncate mt-0.5">{profile.name}</p>
                 <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 mt-1">
                   💡 {profile.moneyPersonality === MoneyPersonality.Focus ? "Personality: Focus" : profile.moneyPersonality === MoneyPersonality.Vigilance ? "Personality: Vigilance" : profile.moneyPersonality === MoneyPersonality.Status ? "Personality: Status" : "Personality: Avoider"}
@@ -1019,8 +1019,8 @@ export default function App() {
 
                   {/* Warning badge if partial cycle skipped */}
                   {isFirstCyclePartialSkipped && (
-                    <div className="p-2 bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                    <div className="p-2 bg-[var(--warning-text)]/10 border border-amber-200 text-[var(--warning-text)] text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--warning-text)]" />
                       <span>Estimasi dari gaji penuh, mungkin lebih longgar dari sisa aktual kamu.</span>
                     </div>
                   )}
@@ -1054,12 +1054,12 @@ export default function App() {
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
                       <span>Pacing Belanja: <strong className="text-slate-850 font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
-                      <span className="font-mono text-slate-550">{pctOfDaily}% terpakai</span>
+                      <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}% terpakai</span>
                     </div>
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
                       <div 
                         className={`h-full rounded-full transition-all duration-550 ${
-                          paceToday > dailyMax ? "bg-[var(--danger-text)]" : paceToday > dailyMax * 0.75 ? "bg-amber-600" : "bg-[var(--accent)]"
+                          paceToday > dailyMax ? "bg-[var(--danger-text)]" : paceToday > dailyMax * 0.75 ? "bg-[var(--warning-text)]" : "bg-[var(--accent)]"
                         }`}
                         style={{ width: `${Math.min(pctOfDaily, 100)}%` }}
                       />
@@ -1082,7 +1082,7 @@ export default function App() {
                     {/* Jajan */}
                     <div className="p-2.5 rounded-xl bg-[var(--bg)]/80 border border-[var(--border)] flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
-                        <ShoppingBag className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                        <ShoppingBag className="h-3.5 w-3.5 text-[var(--warning-text)] shrink-0" />
                         <span>Jajan</span>
                       </div>
                       <p className="font-mono text-sm font-black text-[var(--text-primary)]">
@@ -1145,7 +1145,7 @@ export default function App() {
                   </div>
                   <p>{activeStage.unlockRule}</p>
                   {activeStage.id === "dana_darurat" && (
-                    <p className="text-amber-800 font-medium leading-normal mt-1">⚠️ Aturan Senrei: Dana Darurat wajib disimpan dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi.</p>
+                    <p className="text-[var(--warning-text)] font-medium leading-normal mt-1">⚠️ Aturan Senrei: Dana Darurat wajib disimpan dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi.</p>
                   )}
                 </div>
               </div>
@@ -1314,7 +1314,7 @@ export default function App() {
                     <CreditCard className="h-4.5 w-4.5 text-[var(--text-primary)]" />
                     <div>
                       <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider leading-none">Kewajiban CC & PayLater</h4>
-                      <p className="text-[9px] text-slate-450 mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
+                      <p className="text-[9px] text-[var(--text-secondary)] mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
                     </div>
                   </div>
 
@@ -1355,10 +1355,10 @@ export default function App() {
                           badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold animate-pulse";
                           progressText = "Jatuh tempo HARI INI!";
                         } else if (card.diffDays <= 5) {
-                          badgeClass = "text-amber-700 bg-amber-50 border-amber-100 font-bold";
+                          badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 font-bold";
                           progressText = `${card.diffDays} hari lagi`;
                         } else {
-                          badgeClass = "text-slate-655 bg-[var(--card)] border-[var(--border)]";
+                          badgeClass = "text-[var(--text-secondary)] bg-[var(--card)] border-[var(--border)]";
                           progressText = `${card.diffDays} hari lagi`;
                         }
 
@@ -1398,7 +1398,7 @@ export default function App() {
                                 <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>
                                   {progressText}
                                 </span>
-                                <div className="flex items-center gap-1 text-[8px] text-slate-450 font-mono">
+                                <div className="flex items-center gap-1 text-[8px] text-[var(--text-secondary)] font-mono">
                                   <span>Due: {formattedDueDate}</span>
                                   <ChevronDown className={`h-3 w-3 text-[var(--text-muted)] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
                                 </div>
@@ -1410,7 +1410,7 @@ export default function App() {
 
                                 {installmentTxs.length > 0 && (
                                   <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider flex items-center gap-1">
+                                    <span className="text-[9px] font-black text-[var(--warning-text)] uppercase tracking-wider flex items-center gap-1">
                                       <Receipt className="h-3 w-3" /> Cicilan Aktif
                                     </span>
                                     {installmentTxs.map(tx => {
@@ -1420,10 +1420,10 @@ export default function App() {
                                       const remaining = total - idx + 1;
                                       const progressPct = Math.round((idx / total) * 100);
                                       const badgeColor = remaining <= 1 ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20"
-                                        : remaining <= 4 ? "text-amber-700 bg-amber-50 border-amber-100"
+                                        : remaining <= 4 ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100"
                                         : "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
                                       return (
-                                        <div key={tx.id} className="p-2.5 bg-amber-50/50 border border-amber-100 rounded-xl space-y-1.5">
+                                        <div key={tx.id} className="p-2.5 bg-[var(--warning-text)]/10/50 border border-amber-100 rounded-xl space-y-1.5">
                                           <div className="flex items-start justify-between gap-2">
                                             <span className="text-[10px] font-semibold text-[var(--text-primary)] leading-snug">{tx.description}</span>
                                             <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
@@ -1431,11 +1431,11 @@ export default function App() {
                                             </span>
                                           </div>
                                           <div className="flex items-center justify-between text-[9px] text-[var(--text-secondary)]">
-                                            <span className="font-mono font-bold text-amber-800">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
+                                            <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
                                             <span>Bulan {idx}/{total}</span>
                                           </div>
                                           <div className="w-full bg-[var(--border)] rounded-full h-1">
-                                            <div className="bg-amber-500 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+                                            <div className="bg-[var(--warning-text)]/100 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
                                           </div>
                                         </div>
                                       );
@@ -1485,7 +1485,7 @@ export default function App() {
                                             {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
                                           </span>
                                         </div>
-                                        <span className="text-[10px] font-mono font-bold text-emerald-600 shrink-0">−{formatIDR(tx.amount)}</span>
+                                        <span className="text-[10px] font-mono font-bold text-[var(--accent)] shrink-0">−{formatIDR(tx.amount)}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -1495,7 +1495,7 @@ export default function App() {
                                   {monthlyInstallmentTotal > 0 && (
                                     <div className="flex justify-between text-[9px]">
                                       <span className="text-[var(--text-secondary)]">Cicilan bulan ini</span>
-                                      <span className="font-mono font-bold text-amber-700">{formatIDR(monthlyInstallmentTotal)}</span>
+                                      <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(monthlyInstallmentTotal)}</span>
                                     </div>
                                   )}
                                   <div className="flex justify-between text-[9px]">
@@ -1683,8 +1683,8 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-amber-50/50 border border-amber-100 rounded-2xl text-[11px] text-amber-800 text-left leading-relaxed">
-                  <span className="font-bold block text-amber-900 mb-0.5">Penyesuaian Tangga Cerdas 🏦</span>
+                <div className="p-3.5 bg-[var(--warning-text)]/10/50 border border-amber-100 rounded-2xl text-[11px] text-[var(--warning-text)] text-left leading-relaxed">
+                  <span className="font-bold block text-[var(--warning-text)] mb-0.5">Penyesuaian Tangga Cerdas 🏦</span>
                   <span>Kekurangan tabungan ini **tidak akan dipotong paksa** dari budget belanja bulan ini. Sebagai gantinya, estimasi target tanggamu disesuaikan secara otomatis agar batas harian hidup Anda tetap longgar & realistis.</span>
                 </div>
 

@@ -310,7 +310,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-4">
             {/* AVATAR SELECTOR & UPLOADER */}
             <div className="flex items-center gap-4 p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl">
-              <div className="w-14 h-14 rounded-full border-2 border-emerald-800 overflow-hidden flex items-center justify-center bg-[var(--card)] shadow-xs aspect-square shrink-0">
+              <div className="w-14 h-14 rounded-full border-2 border-[var(--accent)] overflow-hidden flex items-center justify-center bg-[var(--card)] shadow-xs aspect-square shrink-0">
                 <img
                   src={avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
                   alt="User Avatar Preview"
@@ -425,14 +425,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       <button
                         type="button"
                         onClick={() => setCropImageSrc(null)}
-                        className="flex-1 py-2 rounded-xl text-[10px] font-bold border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-slate-50 active:scale-98 transition-all"
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-98 transition-all"
                       >
                         Batal
                       </button>
                       <button
                         type="button"
                         onClick={handleCropSave}
-                        className="flex-1 py-2 rounded-xl text-[10px] font-bold bg-[var(--accent)] hover:bg-emerald-900 active:scale-98 text-white transition-all shadow-sm shadow-emerald-900/10"
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-98 text-white transition-all shadow-sm shadow-emerald-900/10"
                       >
                         Potong & Simpan
                       </button>
@@ -451,7 +451,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Misal: Devasena"
-                  className="w-full text-sm rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
+                  className="w-full text-sm rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 text-[16px]"
                 />
               </div>
             </div>
@@ -467,7 +467,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   value={formatNumberWithDots(incomeMonthly)}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                  className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
+                  className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 text-[16px]"
                 />
               </div>
             </div>
@@ -493,7 +493,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="text"
                     value={customCityName}
                     onChange={(e) => setCustomCityName(e.target.value)}
-                    className="w-full text-xs rounded-xl bg-[var(--bg)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    className="w-full text-xs rounded-xl bg-[var(--bg)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     placeholder="Misal: Purwokerto"
                   />
                 </div>
@@ -581,7 +581,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setNumChildren(Math.max(1, numChildren - 1))}
-                    className="w-10 h-10 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-slate-650 flex items-center justify-center font-bold text-lg active:scale-90"
+                    className="w-10 h-10 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] flex items-center justify-center font-bold text-lg active:scale-90"
                   >
                     -
                   </button>
@@ -590,7 +590,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   </span>
                   <button
                     onClick={() => setNumChildren((numChildren || 1) + 1)}
-                    className="w-10 h-10 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-slate-650 flex items-center justify-center font-bold text-lg active:scale-90"
+                    className="w-10 h-10 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] flex items-center justify-center font-bold text-lg active:scale-90"
                   >
                     +
                   </button>
@@ -602,7 +602,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
             >
               Kembali
             </button>
@@ -642,7 +642,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-650">Tanggal Gajian (1-31)</label>
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">Tanggal Gajian (1-31)</label>
               <CustomSelect
                 value={String(cycleStartDay)}
                 onChange={(v) => setCycleStartDay(parseInt(v, 10))}
@@ -661,7 +661,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
             >
               Kembali
             </button>
@@ -690,7 +690,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </div>
 
             <div className="space-y-4">
-              <div className="p-4 bg-amber-50/20 border border-amber-100 rounded-2xl space-y-2">
+              <div className="p-4 bg-[var(--warning-text)]/10/20 border border-amber-100 rounded-2xl space-y-2">
                 <label className="text-xs font-semibold text-[var(--text-primary)] block">
                   Biar perhitungan lebih akurat, kira-kira berapa sisa uang kamu sekarang? (opsional)
                 </label>
@@ -705,7 +705,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       setOnboardingRemainingCash(val === "" ? null : Math.max(0, parseNumberFromDots(val)));
                     }}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-sm font-mono rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-800/40 text-[16px]"
+                    className="w-full text-sm font-mono rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 text-[16px]"
                     placeholder="Masukkan sisa uang Anda"
                   />
                 </div>
@@ -718,7 +718,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="flex gap-3">
               <button
                 onClick={handlePrevStep}
-                className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+                className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
               >
                 Kembali
               </button>
@@ -772,14 +772,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="space-y-1">
               <span className="text-[10px] text-[var(--text-secondary)] font-semibold uppercase tracking-wider block">Atur Manual Nominal</span>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-505 font-bold">Rp</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-[var(--text-muted)]5 font-bold">Rp</span>
                 <input
                   type="text"
                   inputMode="numeric"
                   value={formatNumberWithDots(monthlySavingsContribution)}
                   onChange={(e) => setMonthlySavingsContribution(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                  className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
+                  className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                 />
               </div>
             </div>
@@ -798,7 +798,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
             >
               Kembali
             </button>
@@ -842,7 +842,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <div className="p-3 rounded-2xl bg-[var(--bg)]/60 border border-[var(--border)] space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-bold text-[var(--text-primary)]">
-                    1. Dana Darurat <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 ml-1">Estimasi awal</span>
+                    1. Dana Darurat <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--card)] text-[var(--text-primary)] border border-[var(--border)] ml-1">Estimasi awal</span>
                   </span>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -852,14 +852,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                         setIsEmergencyManual(e.target.checked);
                         if (e.target.checked) setCustomEmergency(onboardingEmergencyTarget);
                       }}
-                      className="rounded text-teal-500 focus:ring-emerald-800/40"
+                      className="rounded text-[var(--text-secondary)] focus:ring-[var(--accent)]/40"
                     />
                     <span className="text-[10px] text-[var(--accent)] font-semibold font-mono">Set Manual</span>
                   </label>
                 </div>
 
                 {!isEmergencyManual ? (
-                  <div className="text-xs text-slate-650 font-mono">
+                  <div className="text-xs text-[var(--text-secondary)] font-mono">
                     Rekomendasi otomatis: <strong className="text-[var(--accent)] font-bold">{formatIDR(onboardingEmergencyTarget)}</strong>
                   </div>
                 ) : (
@@ -878,14 +878,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
                 {/* Initial savings input */}
                 <div className="space-y-1 mt-1.5">
-                  <label className="text-[9px] font-semibold text-slate-550 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <label className="text-[9px] font-semibold text-[var(--text-secondary)] block">Sudah punya tabungan untuk ini? (opsional)</label>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--text-muted)]">Rp</span>
                     <input
                       type="number"
                       value={emergencyCurrent || ""}
                       onChange={(e) => setEmergencyCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                       placeholder="0"
                     />
                   </div>
@@ -908,14 +908,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                         setIsHousingManual(e.target.checked);
                         if (e.target.checked) setCustomHousing(defaultTargets.tempat_tinggal);
                       }}
-                      className="rounded text-teal-500 focus:ring-emerald-800/40"
+                      className="rounded text-[var(--text-secondary)] focus:ring-[var(--accent)]/40"
                     />
                     <span className="text-[10px] text-[var(--accent)] font-semibold font-mono">Set Manual</span>
                   </label>
                 </div>
 
                 {!isHousingManual ? (
-                  <div className="text-xs text-slate-650 font-mono">
+                  <div className="text-xs text-[var(--text-secondary)] font-mono">
                     Rekomendasi otomatis: <strong className="text-[var(--accent)] font-bold">{formatIDR(defaultTargets.tempat_tinggal)}</strong>
                   </div>
                 ) : (
@@ -934,14 +934,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
                 {/* Initial savings input */}
                 <div className="space-y-1 mt-1.5">
-                  <label className="text-[9px] font-semibold text-slate-550 block">Sudah punya tabungan untuk ini? (opsional)</label>
+                  <label className="text-[9px] font-semibold text-[var(--text-secondary)] block">Sudah punya tabungan untuk ini? (opsional)</label>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--text-muted)]">Rp</span>
                     <input
                       type="number"
                       value={housingCurrent || ""}
                       onChange={(e) => setHousingCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                       placeholder="0"
                     />
                   </div>
@@ -965,14 +965,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                           setIsChildManual(e.target.checked);
                           if (e.target.checked) setCustomChild(defaultTargets.dana_anak);
                         }}
-                        className="rounded text-teal-500 focus:ring-emerald-800/40"
+                        className="rounded text-[var(--text-secondary)] focus:ring-[var(--accent)]/40"
                       />
                       <span className="text-[10px] text-[var(--accent)] font-semibold font-mono">Set Manual</span>
                     </label>
                   </div>
 
                   {!isChildManual ? (
-                    <div className="text-xs text-slate-650 font-mono">
+                    <div className="text-xs text-[var(--text-secondary)] font-mono">
                       Rekomendasi otomatis: <strong className="text-[var(--accent)] font-bold">{formatIDR(defaultTargets.dana_anak)}</strong>
                     </div>
                   ) : (
@@ -998,7 +998,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       type="number"
                       value={childCurrent || ""}
                       onChange={(e) => setChildCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                       placeholder="0"
                     />
                   </div>
@@ -1022,14 +1022,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       setIsRetirementManual(e.target.checked);
                       if (e.target.checked) setCustomRetirement(defaultTargets.dana_pensiun);
                     }}
-                    className="rounded text-teal-500 focus:ring-emerald-800/40"
+                    className="rounded text-[var(--text-secondary)] focus:ring-[var(--accent)]/40"
                   />
                   <span className="text-[10px] text-[var(--accent)] font-semibold font-mono">Set Manual</span>
                 </label>
               </div>
 
               {!isRetirementManual ? (
-                <div className="text-xs text-slate-650 font-mono">
+                <div className="text-xs text-[var(--text-secondary)] font-mono">
                   Rekomendasi otomatis: <strong className="text-[var(--accent)] font-bold">{formatIDR(defaultTargets.dana_pensiun)}</strong>
                 </div>
               ) : (
@@ -1055,7 +1055,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       type="number"
                       value={retirementCurrent || ""}
                       onChange={(e) => setRetirementCurrent(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full text-[11px] font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 pl-6 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                       placeholder="0"
                     />
                   </div>
@@ -1067,7 +1067,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-[var(--accent-light)] border border-emerald-700/20 text-slate-650 space-y-1.5">
+            <div className="p-3 rounded-2xl bg-[var(--accent-light)] border border-emerald-700/20 text-[var(--text-secondary)] space-y-1.5">
               <span className="text-[10px] uppercase font-black tracking-wider text-[var(--accent)] block">Personalitas Terdeteksi:</span>
               <p className="text-xs font-bold flex items-center gap-1 text-[var(--text-primary)]">
                 👑 {moneyPersonality} Personality
@@ -1083,7 +1083,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <div className="flex gap-3">
               <button
                 onClick={handlePrevStep}
-                className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+                className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
               >
                 Kembali
               </button>
@@ -1139,11 +1139,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       className={`p-2 rounded-xl text-left border text-xs transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
                           ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]" 
-                          : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-slate-650"
+                          : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       <span>{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-slate-300"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-[var(--border)]"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -1190,11 +1190,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                       className={`p-2 rounded-xl text-left border text-[11px] transition-all flex items-center justify-between cursor-pointer ${
                         isChecked 
                           ? "bg-[var(--accent-light)] border-emerald-700 text-[var(--accent)]" 
-                          : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-slate-650"
+                          : "bg-[var(--bg)]/40 border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-slate-300"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-teal-400 text-white" : "border-[var(--border)]"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -1207,8 +1207,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             {(preferredPaymentMethods.includes("Credit Card") ||
               preferredPaymentMethods.includes("PayLater") ||
               preferredFundingSources.some((x) => ["SPayLater", "GoPay Later", "Kredivo"].includes(x))) && (
-              <div className="space-y-1.5 p-3 rounded-2xl bg-amber-50/20 border border-amber-200 animate-fadeIn">
-                <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Kewajiban Aktif</span>
+              <div className="space-y-1.5 p-3 rounded-2xl bg-[var(--warning-text)]/10/20 border border-amber-200 animate-fadeIn">
+                <span className="text-[10px] font-bold text-[var(--warning-text)] uppercase tracking-wider block">Kewajiban Aktif</span>
                 <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
                   Kira-kira berapa total cicilan/utang aktif kamu sekarang? (opsional)
                 </label>
@@ -1218,7 +1218,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     type="number"
                     value={existingDebtBalance || ""}
                     onChange={(e) => setExistingDebtBalance(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-slate-250 p-2.5 pl-8 text-slate-950 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-slate-250 p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     placeholder="Contoh: 3000000"
                   />
                 </div>
@@ -1232,7 +1232,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
             >
               Kembali
             </button>
@@ -1277,7 +1277,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     <h2 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight">
                       {greeting}, {name || "Kawan Senrei"}! {emoji}
                     </h2>
-                    <p className="text-xs text-slate-550 leading-relaxed font-sans">
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-sans">
                       Perhitungan rencana keuangan pertamamu sudah siap.
                     </p>
                   </div>
@@ -1285,19 +1285,19 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   {/* Calculated Budget Display Box */}
                   <div className="p-6 rounded-3xl bg-gradient-to-br from-emerald-800 to-teal-900 text-white text-center space-y-2 shadow-sm border border-emerald-950/20 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--card)]/5 rounded-full translate-x-4 -translate-y-4 blur-xl" />
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-200 block">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent)] block">
                       Jatah Belanja Hari Ini
                     </span>
                     <h3 className="text-2xl font-mono font-black tracking-tight block py-1.5">
                       {formatIDR(dailyMax)}
                     </h3>
-                    <p className="text-[9px] text-emerald-100/80 leading-normal max-w-[240px] mx-auto">
+                    <p className="text-[9px] text-[var(--accent)]/80 leading-normal max-w-[240px] mx-auto">
                       Estimasi awal, makin akurat setelah beberapa minggu pemakaian.
                     </p>
                   </div>
 
                   {/* Summary Checklist */}
-                  <div className="space-y-2 bg-[var(--card)] border border-[var(--border)] p-4 rounded-2xl text-xs text-slate-750">
+                  <div className="space-y-2 bg-[var(--card)] border border-[var(--border)] p-4 rounded-2xl text-xs text-[var(--text-secondary)]">
                     <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Ikhtisar Pengaturan:</span>
                     <div className="flex justify-between">
                       <span className="text-[var(--text-secondary)]">Penghasilan Bulanan:</span>
@@ -1320,7 +1320,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="flex gap-3 pt-3">
             <button
               onClick={handlePrevStep}
-              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex-1 h-11 rounded-2xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--tab-bar)] transition-all cursor-pointer"
             >
               Kembali
             </button>

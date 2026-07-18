@@ -61,7 +61,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
               </button>
               <button
                 onClick={this.handleReset}
-                className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] text-white font-bold text-xs hover:bg-rose-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] text-white font-bold text-xs hover:bg-[var(--danger-text)] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Aplikasi
               </button>

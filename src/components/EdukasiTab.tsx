@@ -51,11 +51,11 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
           <p>
             Di Indonesia, banyak dari kita terjebak sebagai <strong>Sandwich Generation</strong>—harus membiayai anak sekaligus menyokong orang tua yang memasuki masa pensiun tanpa dana mandiri. Ini adalah beban ganda yang menghambat kemajuan finansial.
           </p>
-          <div className="p-3.5 bg-amber-50 border border-amber-100 rounded-2xl space-y-2">
-            <h5 className="font-bold text-amber-900 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" /> Mengapa Tangga ke-4 Begitu Krusial?
+          <div className="p-3.5 bg-[var(--warning-text)]/10 border border-amber-100 rounded-2xl space-y-2">
+            <h5 className="font-bold text-[var(--warning-text)] flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--warning-text)]" /> Mengapa Tangga ke-4 Begitu Krusial?
             </h5>
-            <p className="text-[10px] text-slate-655 leading-normal">
+            <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
               Senrei menempatkan <strong>Dana Pensiun</strong> di Tangga ke-4 (sebelum impian konsumtif lainnya) agar Anda terdorong untuk mandiri di hari tua. Ketika Anda pensiun dengan dana yang cukup, Anda telah resmi memutus rantai tersebut: anak-anak Anda kelak tidak perlu memikul beban finansial Anda.
             </p>
           </div>
@@ -77,7 +77,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
 
           {/* Interactive Calculator Simulator inside Lesson */}
           <div className="p-4 bg-[var(--accent-light)]/60 border border-[var(--accent)]/20/80 rounded-2xl space-y-4">
-            <h5 className="font-bold text-emerald-900 text-xs flex items-center gap-1.5">
+            <h5 className="font-bold text-[var(--accent)] text-xs flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-[var(--accent)] animate-pulse" /> Simulator Bunga Majemuk
             </h5>
             
@@ -146,7 +146,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               );
             })()}
           </div>
-          <p className="text-[10px] text-slate-450 leading-relaxed">
+          <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
             *Hasil di atas disimulasikan berdasarkan investasi awal tunggal tanpa tambahan setoran bulanan. Bayangkan jika Anda rutin menabung setiap bulan!
           </p>
         </div>
@@ -165,22 +165,22 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
             <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">🏠</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">50% Pokok</span>
-              <p className="text-[8px] text-slate-450 leading-tight">Pengeluaran wajib harian, transportasi, & cicilan terhutang.</p>
+              <p className="text-[8px] text-[var(--text-secondary)] leading-tight">Pengeluaran wajib harian, transportasi, & cicilan terhutang.</p>
             </div>
             <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">☕</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">30% Jajan</span>
-              <p className="text-[8px] text-slate-450 leading-tight">Gaya hidup, ngopi, nonton, & self reward non-esensial.</p>
+              <p className="text-[8px] text-[var(--text-secondary)] leading-tight">Gaya hidup, ngopi, nonton, & self reward non-esensial.</p>
             </div>
             <div className="p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center space-y-1">
               <span className="text-sm block">🛡️</span>
               <span className="text-[9px] font-bold text-[var(--text-primary)] uppercase block">20% Tabungan</span>
-              <p className="text-[8px] text-slate-450 leading-tight">Alokasi berurutan langsung ke Tangga Prioritas Anda.</p>
+              <p className="text-[8px] text-[var(--text-secondary)] leading-tight">Alokasi berurutan langsung ke Tangga Prioritas Anda.</p>
             </div>
           </div>
           <div className="p-3 bg-[var(--accent-light)]/50 border border-[var(--accent)]/20 rounded-2xl flex gap-2">
             <Info className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" />
-            <p className="text-[10px] text-slate-655 leading-normal">
+            <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
               <strong>Tips Senrei:</strong> Setiap kali gajian, potong 20% tabungan terlebih dahulu secara otomatis. Sisanya (80%) barulah dipotong pengeluaran tetap bulanan (seperti sewa rumah & listrik) sebelum dibagi rata menjadi batas belanja harian Anda.
             </p>
           </div>
@@ -202,7 +202,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
             <BookOpen className="h-5 w-5 text-emerald-350" />
             Senrei Academy
           </h2>
-          <p className="text-[11px] text-emerald-100 leading-relaxed font-sans max-w-[270px]">
+          <p className="text-[11px] text-[var(--accent)] leading-relaxed font-sans max-w-[270px]">
             Tingkatkan literasi finansial Anda dengan simulasi interaktif, artikel, dan visualisasi tangga prioritas.
           </p>
         </div>
@@ -275,7 +275,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                 <button
                   disabled={activeLessonIdx === 0}
                   onClick={() => setActiveLessonIdx(activeLessonIdx - 1)}
-                  className="px-3 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--text-secondary)] bg-[var(--card)] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" /> Kembali
                 </button>
@@ -285,7 +285,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                 <button
                   disabled={activeLessonIdx === lessons.length - 1}
                   onClick={() => setActiveLessonIdx(activeLessonIdx + 1)}
-                  className="px-3 py-1.5 rounded-xl bg-[var(--accent)] text-white hover:bg-emerald-900 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 cursor-pointer text-xs font-bold"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 cursor-pointer text-xs font-bold"
                 >
                   Lanjut <ChevronRight className="h-4 w-4" />
                 </button>
@@ -358,7 +358,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
               {selectedVertex === "active" && (
                 <div className="p-4 bg-[var(--accent-light)]/50 border border-[var(--accent)]/20 rounded-2xl space-y-2 animate-fadeIn">
                   <div className="flex justify-between items-center">
-                    <span className="px-2 py-0.5 bg-emerald-100 text-[var(--accent)] font-bold rounded-lg text-[9px] uppercase tracking-wider">Pilar 1</span>
+                    <span className="px-2 py-0.5 bg-[var(--accent-light)] text-[var(--accent)] font-bold rounded-lg text-[9px] uppercase tracking-wider">Pilar 1</span>
                     <span className="font-mono text-xs font-black text-[var(--accent)]">{formatIDR(monthlyIncome)}</span>
                   </div>
                   <h4 className="text-xs font-bold text-[var(--text-primary)]">Active Income (Gaji Kerja)</h4>
@@ -439,7 +439,7 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
 
               {/* Step 3 */}
               <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl flex gap-3">
-                <div className="w-7 h-7 rounded-xl bg-emerald-600/75 text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
+                <div className="w-7 h-7 rounded-xl bg-[var(--accent)]/75 text-white font-mono font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                   3
                 </div>
                 <div className="space-y-1">

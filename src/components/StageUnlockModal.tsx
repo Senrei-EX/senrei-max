@@ -69,7 +69,7 @@ export default function StageUnlockModal({
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 p-1 rounded-full bg-[var(--card)] text-[var(--text-secondary)] hover:text-slate-655 border border-[var(--border)]"
+            className="absolute right-4 top-4 p-1 rounded-full bg-[var(--card)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)] border border-[var(--border)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -105,11 +105,11 @@ export default function StageUnlockModal({
           {/* Milestone Information / Next Stage */}
           {nextStage ? (
             <div className="space-y-3.5 mb-6">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-450">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">
                 Tahap Selanjutnya:
               </span>
               <div className="flex items-center gap-3 bg-[var(--card)] p-3 rounded-2xl border border-[var(--border)]">
-                <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-[var(--accent)] flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-lg bg-[var(--text-secondary)]/10 text-[var(--accent)] flex items-center justify-center font-bold">
                   {nextStage.order}
                 </div>
                 <div className="flex-1 text-left min-w-0">
@@ -128,17 +128,17 @@ export default function StageUnlockModal({
 
           {/* Unmeshment Check / Prita Ghozie Guardrail Alert */}
           {completedStage.id === "dana_anak" && (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 space-y-2 mb-6 text-left">
+            <div className="p-4 rounded-2xl bg-[var(--warning-text)]/10 border border-amber-100 space-y-2 mb-6 text-left">
               <h4 className="text-xs font-bold text-amber-805 flex items-center gap-1.5 uppercase tracking-wider">
                 <ShieldCheck className="h-4 w-4" /> Financial Unmeshment Guardrail
               </h4>
-              <p className="text-[10px] text-slate-650 leading-relaxed">
+              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
                 <strong>Ingat saran Prita Ghozie:</strong> Masa depan pendidikan anak memang penting, tetapi 
                 <strong> JANGAN mengorbankan dana pensiun hari tuamu sendiri</strong> demi membiayai anak secara berlebihan. 
                 Sebab anak bisa mengajukan beasiswa, sedangkan kamu tidak bisa mengajukan beasiswa untuk masa pensiunmu!
               </p>
-              <p className="text-[9px] text-slate-450 flex items-center gap-1">
-                <Heart className="h-3 w-3 text-rose-500 fill-rose-500" /> Lindungi dirimu agar tidak melahirkan sandwich generation baru.
+              <p className="text-[9px] text-[var(--text-secondary)] flex items-center gap-1">
+                <Heart className="h-3 w-3 text-[var(--danger-text)] fill-rose-500" /> Lindungi dirimu agar tidak melahirkan sandwich generation baru.
               </p>
             </div>
           )}
@@ -146,7 +146,7 @@ export default function StageUnlockModal({
           {/* Action Button */}
           <button
             onClick={onClose}
-            className="w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-teal-400 transition-colors cursor-pointer"
+            className="w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-bold text-sm tracking-wide shadow-lg shadow-teal-500/10 hover:bg-[var(--text-muted)] transition-colors cursor-pointer"
           >
             Lanjut Naik Tangga
           </button>

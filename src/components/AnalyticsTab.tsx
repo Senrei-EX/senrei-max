@@ -660,7 +660,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
               );
             }
             return (
-              <div className="p-3 bg-emerald-950/15 border border-emerald-500/20 rounded-2xl">
+              <div className="p-3 bg-[var(--accent)]/15 border border-emerald-500/20 rounded-2xl">
                 <span className="text-[9px] text-emerald-705 font-bold uppercase tracking-wider block mb-0.5">Insight</span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed">
                   Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
@@ -704,8 +704,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             </div>
 
             {/* Section 2: Jajan */}
-            <div className="bg-amber-50/10 border border-amber-100 p-4 rounded-2xl space-y-3">
-              <h3 className="font-display text-xs font-black text-amber-800 flex items-center gap-1.5 uppercase tracking-wider">
+            <div className="bg-[var(--warning-text)]/10/10 border border-amber-100 p-4 rounded-2xl space-y-3">
+              <h3 className="font-display text-xs font-black text-[var(--warning-text)] flex items-center gap-1.5 uppercase tracking-wider">
                 <ShoppingBag className="h-3.5 w-3.5" /> Rincian Kategori Jajan
               </h3>
               {detailedBreakdown.jajanList.length > 0 ? (
@@ -723,7 +723,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                           </div>
                         </div>
                         <div className="h-1.5 w-full bg-[var(--tab-bar)] rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-600 rounded-full" style={{ width: `${barPct}%` }} />
+                          <div className="h-full bg-[var(--warning-text)] rounded-full" style={{ width: `${barPct}%` }} />
                         </div>
                       </div>
                     );
@@ -750,9 +750,9 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
               return (
                 <div className="space-y-2">
                   <div className="h-2 w-full bg-[var(--card)] rounded-full overflow-hidden flex">
-                    <div className="h-full bg-amber-500" style={{ width: `${needsPct}%` }} />
+                    <div className="h-full bg-[var(--warning-text)]/100" style={{ width: `${needsPct}%` }} />
                     <div className="h-full bg-[var(--danger-bg)]0" style={{ width: `${wantsPct}%` }} />
-                    <div className="h-full bg-teal-500 flex-1" style={{ width: `${savingsPct}%` }} />
+                    <div className="h-full bg-[var(--text-secondary)] flex-1" style={{ width: `${savingsPct}%` }} />
                   </div>
                   <div className="grid grid-cols-3 gap-1 text-[9px] text-[var(--text-secondary)] font-mono text-center">
                     <span className="truncate">Pokok: {needsPct}%</span>
@@ -773,12 +773,12 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 <span className="text-xs font-mono font-bold text-emerald-705">{kepatuhanStats.daysUnder} Hari</span>
               </div>
               <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
-                <span className="text-[8px] text-amber-400 font-bold block uppercase mb-0.5">WASPADA</span>
-                <span className="text-xs font-mono font-bold text-amber-400">{kepatuhanStats.daysNear} Hari</span>
+                <span className="text-[8px] text-[var(--warning-text)] font-bold block uppercase mb-0.5">WASPADA</span>
+                <span className="text-xs font-mono font-bold text-[var(--warning-text)]">{kepatuhanStats.daysNear} Hari</span>
               </div>
               <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)]">
-                <span className="text-[8px] text-rose-400 font-bold block uppercase mb-0.5">MELEBIHI</span>
-                <span className="text-xs font-mono font-bold text-rose-400">{kepatuhanStats.daysOver} Hari</span>
+                <span className="text-[8px] text-[var(--danger-text)] font-bold block uppercase mb-0.5">MELEBIHI</span>
+                <span className="text-xs font-mono font-bold text-[var(--danger-text)]">{kepatuhanStats.daysOver} Hari</span>
               </div>
             </div>
           </div>
@@ -825,11 +825,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)] text-xs">
                   <span className="text-[9px] text-[var(--text-secondary)] block">Pokok</span>
-                  <span className="font-mono text-amber-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.kebutuhanToday)}</span>
+                  <span className="font-mono text-[var(--warning-text)] font-bold text-sm block mt-0.5">{formatIDR(harianStats.kebutuhanToday)}</span>
                 </div>
                 <div className="bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)] text-xs">
                   <span className="text-[9px] text-[var(--text-secondary)] block">Jajan</span>
-                  <span className="font-mono text-rose-400 font-bold text-sm block mt-0.5">{formatIDR(harianStats.keinginanToday)}</span>
+                  <span className="font-mono text-[var(--danger-text)] font-bold text-sm block mt-0.5">{formatIDR(harianStats.keinginanToday)}</span>
                 </div>
               </div>
             </div>
@@ -857,7 +857,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-secondary)]">Siklus Lalu:</span>
-                  <strong className={mingguanStats.diffPct > 0 ? "text-rose-400" : "text-emerald-705"}>
+                  <strong className={mingguanStats.diffPct > 0 ? "text-[var(--danger-text)]" : "text-emerald-705"}>
                     {mingguanStats.diffPct > 0 ? `+${mingguanStats.diffPct}%` : `${mingguanStats.diffPct}%`}
                   </strong>
                 </div>
@@ -920,8 +920,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
               <div className={`p-3.5 rounded-xl border ${
                 siklusStats.isProjectedOverBudget 
-                  ? "bg-rose-950/15 border-rose-500/20 text-rose-300" 
-                  : "bg-emerald-950/15 border-emerald-500/20 text-[#065f46]"
+                  ? "bg-rose-950/15 border-rose-500/20 text-[var(--danger-text)]" 
+                  : "bg-[var(--accent)]/15 border-emerald-500/20 text-[#065f46]"
               } text-xs space-y-1`}>
                 <strong className="uppercase tracking-wider">Peluang Defisit: {siklusStats.isProjectedOverBudget ? "Tinggi 🚨" : "Rendah 🌲"}</strong>
                 <p className="leading-relaxed">
@@ -999,7 +999,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   </div>
                   <div className="text-right">
                     <span className="font-mono font-bold text-[var(--text-primary)] block">{formatIDR(bill.amount)}</span>
-                    <span className={`text-[9px] font-bold block ${bill.status === "Sudah Dibayar" ? "text-[#065f46]" : "text-amber-400"}`}>
+                    <span className={`text-[9px] font-bold block ${bill.status === "Sudah Dibayar" ? "text-[#065f46]" : "text-[var(--warning-text)]"}`}>
                       {bill.status}
                     </span>
                   </div>
@@ -1089,7 +1089,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                     className={`w-full p-3.5 rounded-2xl border text-left flex justify-between items-center transition-all cursor-pointer ${
                       isSelected 
                         ? "bg-[#065f46]/10 border-[#065f46] text-[#065f46]" 
-                        : "bg-[var(--card)] border-[var(--border)] hover:border-slate-700 text-[var(--text-primary)]"
+                        : "bg-[var(--card)] border-[var(--border)] hover:border-[var(--text-primary)] text-[var(--text-primary)]"
                     }`}
                   >
                     <div className="flex flex-col">

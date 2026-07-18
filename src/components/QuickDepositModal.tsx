@@ -82,29 +82,29 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
         </div>
 
         <div className="space-y-1">
-          <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Target Tangga</span>
+          <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Target Tangga</span>
           <div className="w-full p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text-primary)] font-bold text-xs">
             {stageName}
           </div>
         </div>
 
         <div className="space-y-1">
-          <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Nominal Tabungan</span>
+          <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Nominal Tabungan</span>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-505 font-bold">Rp</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[var(--text-muted)]5 font-bold">Rp</span>
             <input
               type="text"
               inputMode="numeric"
               placeholder="Masukkan nominal setoran..."
               value={amount}
               onChange={(e) => handleNominalChange(e.target.value)}
-              className="w-full text-xs font-mono font-bold rounded-2xl bg-[var(--card)] border border-slate-250 p-3 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-800/40"
+              className="w-full text-xs font-mono font-bold rounded-2xl bg-[var(--card)] border border-slate-250 p-3 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
             />
           </div>
         </div>
 
         <div className="space-y-1">
-          <span className="text-[10px] text-slate-655 font-bold uppercase tracking-wider block">Sumber Dana</span>
+          <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Sumber Dana</span>
           <CustomSelect
             value={source}
             onChange={(v) => setSource(v)}

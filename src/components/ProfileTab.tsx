@@ -529,7 +529,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       {/* Toast Notification */}
       {showToast && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent)] text-white p-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-emerald-700/50 animate-slideDown">
-          <ShieldCheck className="h-5 w-5 text-teal-300 shrink-0" />
+          <ShieldCheck className="h-5 w-5 text-[var(--text-secondary)] shrink-0" />
           <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan!</span>
         </div>
       )}
@@ -686,7 +686,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 </div>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <label className="cursor-pointer bg-[var(--card)] hover:bg-slate-50 text-[var(--accent)] border border-[var(--border)] hover:border-emerald-700/30 px-3.5 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
+                <label className="cursor-pointer bg-[var(--card)] hover:bg-[var(--tab-bar)] text-[var(--accent)] border border-[var(--border)] hover:border-emerald-700/30 px-3.5 py-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0">
                   <Upload className="h-3 w-3" />
                   <span>Ganti Foto Profil</span>
                   <input
@@ -793,14 +793,14 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <button
                         type="button"
                         onClick={() => setCropImageSrc(null)}
-                        className="flex-1 py-2 rounded-xl text-[10px] font-bold border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-slate-50 active:scale-98 transition-all"
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-98 transition-all"
                       >
                         Batal
                       </button>
                       <button
                         type="button"
                         onClick={handleCropSave}
-                        className="flex-1 py-2 rounded-xl text-[10px] font-bold bg-[var(--accent)] hover:bg-emerald-900 active:scale-98 text-white transition-all shadow-sm shadow-emerald-900/10"
+                        className="flex-1 py-2 rounded-xl text-[10px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-98 text-white transition-all shadow-sm shadow-emerald-900/10"
                       >
                         Potong & Simpan
                       </button>
@@ -817,7 +817,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-medium"
               />
             </div>
 
@@ -832,7 +832,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   value={formatNumberWithDots(incomeMonthly)}
                   onChange={(e) => setIncomeMonthly(Math.max(0, parseNumberFromDots(e.target.value)))}
                   onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] pl-8 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] pl-8 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-medium"
                 />
               </div>
             </div>
@@ -928,7 +928,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold">
                 Tanggal Mulai Siklus Budget (Gaji)
               </label>
-              <p className="text-[9px] text-slate-450 leading-relaxed mb-1.5">
+              <p className="text-[9px] text-[var(--text-secondary)] leading-relaxed mb-1.5">
                 Siklus perhitungan batas harian dan anggaran bulanan Anda akan dihitung mulai tanggal ini setiap bulannya (1–28).
               </p>
               <div className="relative">
@@ -948,7 +948,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     const val = raw === "" ? 1 : Math.max(1, Math.min(28, parseInt(raw, 10)));
                     setCycleStartDay(val);
                   }}
-                  className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] pl-9 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
+                  className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] pl-9 pr-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-medium"
                 />
               </div>
             </div>
@@ -957,17 +957,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <div className="space-y-3 pt-3 border-t border-[var(--border-light)] mt-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="text-[10px] text-slate-550 uppercase tracking-wider font-bold block">
+                  <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">
                     Langganan Bulanan (Subscriptions)
                   </label>
-                  <p className="text-[8.5px] text-slate-450 mt-0.5 leading-tight">
+                  <p className="text-[8.5px] text-[var(--text-secondary)] mt-0.5 leading-tight">
                     Catat pengeluaran rutin secara otomatis setiap bulan
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAddSubForm(!showAddSubForm)}
-                  className="px-2.5 py-1 rounded-xl bg-[var(--accent)] text-white text-[9px] font-bold flex items-center gap-1 hover:bg-emerald-900 active:scale-95 transition-all shadow-sm cursor-pointer"
+                  className="px-2.5 py-1 rounded-xl bg-[var(--accent)] text-white text-[9px] font-bold flex items-center gap-1 hover:bg-[var(--accent-hover)] active:scale-95 transition-all shadow-sm cursor-pointer"
                 >
                   <Plus className="h-3 w-3" /> Tambah
                 </button>
@@ -990,7 +990,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         onChange={(e) => setSubName(e.target.value)}
                         placeholder="Contoh: Netflix, Spotify Premium"
                         required
-                        className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-medium"
+                        className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-medium"
                       />
                     </div>
 
@@ -998,7 +998,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     <div className="space-y-1">
                       <span className="text-[9px] text-[var(--text-secondary)] font-bold block">Nominal Bulanan</span>
                       <div className="relative">
-                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-450 font-mono">Rp</span>
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[var(--text-secondary)] font-mono">Rp</span>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -1006,7 +1006,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                           onChange={(e) => setSubAmount(parseNumberFromDots(e.target.value))}
                           placeholder="0"
                           required
-                          className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-7 pr-2 py-2 text-slate-850 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-semibold"
+                          className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-7 pr-2 py-2 text-slate-850 focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-semibold"
                         />
                       </div>
                     </div>
@@ -1028,7 +1028,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                           setSubBillingDay(val);
                         }}
                         required
-                        className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono font-medium"
+                        className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-medium"
                       />
                     </div>
 
@@ -1117,13 +1117,13 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     <button
                       type="button"
                       onClick={() => setShowAddSubForm(false)}
-                      className="flex-1 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-slate-50 active:scale-98 transition-all cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-98 transition-all cursor-pointer"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold hover:bg-emerald-900 active:scale-98 transition-all cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-hover)] active:scale-98 transition-all cursor-pointer"
                     >
                       Simpan Langganan
                     </button>
@@ -1149,7 +1149,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                               {sub.category === "kebutuhan" ? "Pokok" : "Jajan"}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1 text-[8.5px] text-slate-450">
+                          <div className="flex flex-wrap items-center gap-1 text-[8.5px] text-[var(--text-secondary)]">
                             <span className="font-mono bg-[var(--tab-bar)] px-1 py-0.2 rounded text-[var(--text-primary)] flex items-center gap-0.5">
                               <Calendar className="h-2.5 w-2.5" /> Tgl {sub.billingDay}
                             </span>
@@ -1170,7 +1170,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                               {formatIDR(sub.amount)}
                             </span>
                             {sub.lastPostedMonth && (
-                              <span className="text-[8px] text-slate-450 font-mono">
+                              <span className="text-[8px] text-[var(--text-secondary)] font-mono">
                                 Posted: {sub.lastPostedMonth}
                               </span>
                             )}
@@ -1180,7 +1180,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                               type="button"
                               onClick={() => handleToggleSub(sub)}
                               title={sub.isActive ? "Matikan Auto-Post" : "Aktifkan Auto-Post"}
-                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${sub.isActive ? "text-amber-700 bg-amber-50 border-amber-100 hover:bg-amber-100" : "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 hover:bg-emerald-100"}`}
+                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${sub.isActive ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 hover:bg-[var(--warning-text)]/20" : "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 hover:bg-[var(--accent-light)]"}`}
                             >
                               {sub.isActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                             </button>
@@ -1188,7 +1188,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                               type="button"
                               onClick={() => handleDeleteSub(sub.id!)}
                               title="Hapus Langganan"
-                              className="p-1.5 rounded-lg border text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] hover:bg-rose-100 active:scale-90 transition-all cursor-pointer"
+                              className="p-1.5 rounded-lg border text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] hover:bg-[var(--danger-bg)] active:scale-90 transition-all cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -1206,7 +1206,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold">
                 Siklus Tagihan CC & PayLater
               </label>
-              <p className="text-[9px] text-slate-450 leading-relaxed">
+              <p className="text-[9px] text-[var(--text-secondary)] leading-relaxed">
                 Tentukan Tanggal Tagihan (Statement) & Jatuh Tempo (Due) per kartu. Isi 0 jika jatuh tempo dihitung 30 hari dari tanggal belanja (seperti Kredivo).
               </p>
               
@@ -1256,7 +1256,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                                 });
                               }
                             }}
-                            className="w-full text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           />
                         </div>
                         <div className="space-y-1">
@@ -1285,7 +1285,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                                 });
                               }
                             }}
-                            className="w-full text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                            className="w-full text-xs font-mono rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           />
                         </div>
                       </div>
@@ -1332,7 +1332,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                     isEmergencyManual 
                       ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)] font-bold"
-                      : "bg-[var(--card)] border-[var(--border)] text-slate-550 hover:bg-[var(--card)]"
+                      : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--card)]"
                   }`}
                 >
                   {isEmergencyManual ? "Kustom ✓" : "Rekomendasi"}
@@ -1348,7 +1348,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     value={formatNumberWithDots(customEmergency)}
                     onChange={(e) => setCustomEmergency(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                   />
                 </div>
               )}
@@ -1367,7 +1367,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                     isHousingManual 
                       ? "bg-[var(--accent-light)] border-emerald-255 text-[var(--accent)] font-bold"
-                      : "bg-[var(--card)] border-[var(--border)] text-slate-550 hover:bg-[var(--card)]"
+                      : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--card)]"
                   }`}
                 >
                   {isHousingManual ? "Kustom ✓" : "Rekomendasi"}
@@ -1383,7 +1383,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     value={formatNumberWithDots(customHousing)}
                     onChange={(e) => setCustomHousing(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                   />
                 </div>
               )}
@@ -1403,7 +1403,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     className={`px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-all cursor-pointer ${
                       isChildManual 
                         ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)] font-bold"
-                        : "bg-[var(--card)] border-[var(--border)] text-slate-550 hover:bg-[var(--card)]"
+                        : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--card)]"
                     }`}
                   >
                     {isChildManual ? "Kustom ✓" : "Rekomendasi"}
@@ -1419,7 +1419,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       value={formatNumberWithDots(customChild)}
                       onChange={(e) => setCustomChild(Math.max(0, parseNumberFromDots(e.target.value)))}
                       onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                     />
                   </div>
                 )}
@@ -1455,7 +1455,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     value={formatNumberWithDots(customRetirement)}
                     onChange={(e) => setCustomRetirement(Math.max(0, parseNumberFromDots(e.target.value)))}
                     onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-8 pr-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                   />
                 </div>
               )}
@@ -1497,7 +1497,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       }`}
                     >
                       <span className="truncate mr-1">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
                         {isChecked && "✓"}
                       </span>
                     </button>
@@ -1535,7 +1535,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         }`}
                       >
                         <span className="truncate mr-1">{item.label}</span>
-                        <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-slate-300"}`}>
+                        <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
                           {isChecked && "✓"}
                         </span>
                       </button>
@@ -1625,7 +1625,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     setPreferredFundingSources([...preferredFundingSources, name]);
                     nameInput.value = "";
                   }}
-                  className="w-full py-1.5 bg-[var(--accent)] text-white rounded-lg text-xs font-bold hover:bg-emerald-900 transition-colors cursor-pointer"
+                  className="w-full py-1.5 bg-[var(--accent)] text-white rounded-lg text-xs font-bold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
                 >
                   Tambahkan Rekening/Kartu
                 </button>
@@ -1655,11 +1655,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         {activeSection === "custom_ai" && (
           <div className="space-y-4 animate-fadeIn">
             <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-805 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-[var(--accent)] text-xs">
                 <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                 <span>Pengaturan AI / Kecerdasan Buatan</span>
               </div>
-              <p className="text-[10px] text-slate-750 leading-normal">
+              <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
                 Konfigurasi mode pemrosesan transaksi otomatis dan AI Endpoint untuk fitur input pintar.
               </p>
             </div>
@@ -1703,7 +1703,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     value={geminiApiKey}
                     onChange={(e) => setGeminiApiKey(e.target.value)}
                     placeholder="Masukkan Gemini API Key"
-                    className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                    className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                   />
                   <p className="text-[9px] text-[var(--text-secondary)]">
                     Dapatkan API Key gratis di{" "}
@@ -1724,7 +1724,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       value={customAiEndpoint}
                       onChange={(e) => setCustomAiEndpoint(e.target.value)}
                       placeholder="https://api.openrouter.ai/v1/chat/completions"
-                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1734,7 +1734,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       value={customAiKey}
                       onChange={(e) => setCustomAiKey(e.target.value)}
                       placeholder="API Key"
-                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -1744,7 +1744,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       value={customAiModel}
                       onChange={(e) => setCustomAiModel(e.target.value)}
                       placeholder="gpt-4o, claude-3-opus, dll"
-                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800"
+                      className="w-full rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     />
                   </div>
                 </div>
@@ -1792,11 +1792,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         {activeSection === "security" && (
           <div className="space-y-4 animate-fadeIn">
             <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-805 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-[var(--accent)] text-xs">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                 <span>Kunci PIN Keamanan Aplikasi</span>
               </div>
-              <p className="text-[10px] text-slate-750 leading-normal">
+              <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
                 Kunci PIN melindungi catatan keuangan Anda di perangkat ini agar tidak sembarang dibuka oleh orang lain yang meminjam HP/PC Anda.
               </p>
             </div>
@@ -1819,7 +1819,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                    pinLockEnabled ? "border-emerald-800" : "border-slate-350"
+                    pinLockEnabled ? "border-[var(--accent)]" : "border-slate-350"
                   }`}>
                     {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />}
                   </div>
@@ -1842,7 +1842,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       const val = e.target.value.replace(/[^0-9]/g, "");
                       setPinLockCode(val);
                     }}
-                    className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-slate-450 focus:outline-none focus:ring-1 focus:ring-emerald-800 font-mono"
+                    className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                   />
                   <span className="text-[9px] text-[var(--text-secondary)] block leading-normal">
                     *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
@@ -1883,7 +1883,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         </p>
         <button
           onClick={onResetApp}
-          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--danger-border)] hover:bg-rose-100/50 text-[var(--danger-text)] font-bold text-[10px] transition-all cursor-pointer"
+          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--danger-border)] hover:bg-[var(--danger-bg)]/50 text-[var(--danger-text)] font-bold text-[10px] transition-all cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" /> Mengulang Dari Awal
         </button>

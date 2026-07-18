@@ -59,7 +59,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             const nextMode = displayMode === "locked_visible" ? "locked_collapsed" : "locked_visible";
             onToggleDisplayMode(nextMode);
           }}
-          className="flex items-center gap-1.5 text-[10px] bg-[var(--card)] hover:bg-slate-900 text-[var(--text-secondary)] font-mono font-bold px-2.5 py-1.5 rounded-xl border border-[var(--border)] active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 text-[10px] bg-[var(--card)] hover:bg-[var(--accent)] text-[var(--text-secondary)] font-mono font-bold px-2.5 py-1.5 rounded-xl border border-[var(--border)] active:scale-95 transition-all cursor-pointer"
           title="Ubah mode tampilan tangga"
         >
           {displayMode === "locked_collapsed" ? (
@@ -69,7 +69,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             </>
           ) : (
             <>
-              <EyeOff className="h-3 w-3 text-slate-550" />
+              <EyeOff className="h-3 w-3 text-[var(--text-secondary)]" />
               <span>Ringkas</span>
             </>
           )}
@@ -89,7 +89,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             className="relative z-10 p-3 bg-[var(--accent-light)]/15 border border-[var(--accent)]/20/70 rounded-2xl opacity-80 flex items-center gap-3 hover:bg-[var(--accent-light)]/20 transition-all select-none"
             whileHover={{ x: 2 }}
           >
-            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-[var(--accent)] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--accent-light)]/70 text-[var(--accent)] flex items-center justify-center shrink-0">
               <CheckCircle className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -128,7 +128,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                   <span>{stage.order}</span>
                   {/* Flame/Beacon icon for Active item */}
                   <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--text-muted)] opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
                   </span>
                 </div>
@@ -139,7 +139,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                     <h4 className="font-display tracking-tight font-bold text-base leading-tight text-[var(--text-primary)]">
                       {stage.name.split(" (")[0]}
                     </h4>
-                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-400/10 text-[var(--accent)] border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
+                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[var(--text-muted)]/10 text-[var(--accent)] border border-teal-400/20 flex items-center gap-0.5 shrink-0 animate-pulse">
                       <Flame className="h-2.5 w-2.5 fill-teal-300" /> Aktif
                     </span>
                   </div>
@@ -219,7 +219,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                                   <span className="text-[var(--accent)] font-bold">{formatIDR(investVal)} ({investPct}%)</span>
                                 </div>
                                 <div className="w-full h-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
-                                  <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${investPct}%` }} />
+                                  <div className="h-full bg-[var(--accent)] rounded-full" style={{ width: `${investPct}%` }} />
                                 </div>
                               </div>
                             );
@@ -303,7 +303,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                     <span className="text-[var(--text-muted)] text-[10px]">dari {formatIDR(stage.targetAmount)}</span>
                   </div>
                   <div className="w-full h-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
-                    <div className="h-full bg-slate-300" style={{ width: `${progressPercent}%` }} />
+                    <div className="h-full bg-[var(--border)]" style={{ width: `${progressPercent}%` }} />
                   </div>
                 </div>
               </div>
@@ -315,7 +315,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
         {displayMode === "locked_collapsed" && lockedStages.length > 0 && (
           <motion.div
             style={{ marginLeft: `${(Math.max(...lockedStages.map(s => s.order)) - 1) * 8}px` }}
-            className="relative z-10 p-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/20 text-slate-550 flex items-center gap-3 select-none"
+            className="relative z-10 p-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/20 text-[var(--text-secondary)] flex items-center gap-3 select-none"
             id="collapsed-locked-stages"
             whileHover={{ x: 2 }}
           >
@@ -326,7 +326,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
               <h4 className="text-xs font-bold text-[var(--text-secondary)] font-display flex items-center gap-1">
                 Tahap Terkunci ({lockedStages.length})
               </h4>
-              <p className="text-[10px] text-slate-550 mt-0.5 truncate leading-tight">
+              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 truncate leading-tight">
                 {lockedStages.map(s => s.name.split(" (")[0]).join(" • ")}
               </p>
               <p className="text-[9px] text-[var(--accent)]/85 mt-1 font-sans font-medium">
