@@ -253,7 +253,7 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
   "OVO PayLater": /\b(?:ovo\s+paylater|ovo paylater)\b/,
   "BCA Visa": /\b(?:bca\s+visa|bca\s+cc|bca\s+kredit)\b/,
   "Mandiri Mastercard": /\b(?:mandiri\s+mastercard|mandiri\s+cc|mandiri\s+kredit)\b/,
-  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|bri\s+cc|bri\s+kredit)\b/,
+  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|bri\s+cc|bri\s+kredit|tokopedia\s+card|tokopedia\s+kredit|tokopedia\s+cc)\b/,
   "CIMB JCB": /\b(?:cimb\s+jcb|cimb\s+cc|cimb\s+kredit)\b/,
   "BCA": /\b(?:bca)\b/,
   "Mandiri": /\b(?:mandiri)\b/,

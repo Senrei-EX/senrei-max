@@ -127,7 +127,7 @@ export const MERCHANT_GAZETTEER: string[] = [
   "netflix", "spotify", "youtube premium", "youtube", "disney", "disney+", "hbo", "hbo go",
   "prime video", "amazon prime", "apple music", "apple tv", "vidio", "viu", "wetv", "we tv",
   "canva", "chatgpt", "chat gpt", "notion", "figma", "adobe", "microsoft 365", "ms365",
-  "google one", "icloud", "kompas", "gramedia digital", "majalah", "langganan", "subscribe",
+  "google one", "icloud", "kompas", "gramedia digital", "majalah",
 ];
 
 /** Cari merchant di teks (substring, case-insensitive). Return nama merchant asli dari gazetteer. */
@@ -446,8 +446,9 @@ export async function fallbackLocalParser(text: string) {
   // Bersihkan angka-angka nominal
   let cleaned = text
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
-    // Bersihkan keyword metode bayar
-    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, "")
+    // Bersihkan keyword metode bayar + sumber dana (bank/e-wallet/card)
+    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
+    .replace(/\b(?:qris|cash|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, "")
     // Bersihkan keyword alokasi tabungan
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
     .replace(/\s+/g, " ")
@@ -463,6 +464,10 @@ export async function fallbackLocalParser(text: string) {
 
   // Deteksi Merchant dari gazetteer (pisah item vs merchant)
   let detectedMerchant: string | null = findMerchantInText(cleaned.toLowerCase());
+  // Kecualikan "tokopedia card" (itu sumber dana, bukan merchant)
+  if (detectedMerchant && /\btokopedia\s+card\b/.test(cleaned.toLowerCase())) {
+    detectedMerchant = null;
+  }
   if (detectedMerchant) {
     // Buang nama merchant dari cleaned supaya tidak masuk item
     const esc = detectedMerchant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -637,10 +642,12 @@ export function calculateParseConfidence(
     categoryConf = 1; // satu kategori menang telak
   }
 
-  // leftover_conf
+  // leftover_conf: pakai sanitizer yang sama dgn parser (buang nominal, metode bayar,
+  // sumber dana bank/card, keyword tabungan, token sisa seperti "bulanan"/"bln"/"pakai")
   let cleaned = lowercase
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, " ")
-    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, " ")
+    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, " ")
+    .replace(/\b(?:qris|cash|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, " ")
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -653,6 +660,6 @@ export function calculateParseConfidence(
   const overall = Math.max(0, Math.min(1,
     amountConf * 0.35 + categoryConf * 0.35 + leftoverConf * 0.2 + merchantBonus * 0.1
   ));
-  const threshold = opts.threshold ?? 0.75;
+  const threshold = opts.threshold ?? 0.85;
   return { overall, amount: amountConf, category: categoryConf, leftover: leftoverConf, merchantBonus, aboveThreshold: overall >= threshold };
 }
