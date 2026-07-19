@@ -212,6 +212,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [cycleStartDay, setCycleStartDay] = useState<number>(profile.cycleStartDay || 1);
   const [fixedRentAmount, setFixedRentAmount] = useState<number>(profile.fixedRentAmount || 0);
   const [bufferRatio, setBufferRatio] = useState<number>(profile.bufferRatio ?? 0.10);
+  const [savingsContribution, setSavingsContribution] = useState<number>(
+    profile.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile.incomeMonthly || 0) * 0.1)
+  );
   const [billingCycles, setBillingCycles] = useState<Record<string, { statementDay: number; dueDay: number }>>(
     profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
@@ -274,6 +277,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setMoneyPersonality(profile.moneyPersonality);
     setAvatarUrl(profile.avatarUrl);
     setCycleStartDay(profile.cycleStartDay || 1);
+    setSavingsContribution(profile.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile.incomeMonthly || 0) * 0.1));
     setBillingCycles(profile.billingCycles || {
       "SPayLater": { statementDay: 15, dueDay: 25 },
       "GoPay Later": { statementDay: 15, dueDay: 1 },
@@ -377,6 +381,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       billingCycles,
       fixedRentAmount: fixedRentAmount || 0,
       bufferRatio: bufferRatio ?? 0.10,
+      monthlySavingsContribution: savingsContribution,
       preferredPaymentMethods,
       preferredFundingSources,
       customFundingSources,
@@ -958,6 +963,37 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     className="w-full text-sm font-mono rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 pl-9 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
                   />
                 </div>
+              </div>
+
+              {/* Persen Tabungan Bulanan */}
+              <div className="space-y-1 pt-3 border-t border-[var(--border-light)] mt-2">
+                <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <span>Target Kontribusi Tabungan</span>
+                  <span className="font-mono text-[var(--accent)]">
+                    {Math.round((savingsContribution / Math.max(1, profile.incomeMonthly || 1)) * 100)}%
+                    <span className="text-[var(--text-muted)] ml-1 normal-case font-normal">{formatIDR(savingsContribution)}/bln</span>
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={0.5}
+                  step={0.01}
+                  value={savingsContribution / Math.max(1, profile.incomeMonthly || 1)}
+                  onChange={(e) => {
+                    const pct = Number(e.target.value);
+                    setSavingsContribution(Math.round((profile.incomeMonthly || 0) * pct));
+                  }}
+                  className="w-full h-1.5 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--accent)]"
+                />
+                <div className="flex justify-between text-[9px] text-[var(--text-muted)]">
+                  <span>5%</span>
+                  <span>Default 10%</span>
+                  <span>50%</span>
+                </div>
+                <p className="text-[9px] text-[var(--text-secondary)] leading-relaxed mt-1">
+                  Persentase dari gaji yang dialokasikan ke Tabungan Aktif setiap siklus. Naikkan untuk capai target lebih cepat.
+                </p>
               </div>
 
               {/* Buffer Ratio */}
