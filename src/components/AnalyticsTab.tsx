@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
 import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
+import { db } from "../lib/db";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategory } from "../lib/categoryLabels";
 import { 
@@ -92,6 +94,10 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   // DATA COMPUTATIONS & DERIVATIONS
   // -------------------------------------------------------------
   const realToday = useMemo(() => new Date(), []);
+
+  // Real data: subscriptions & goals from DB
+  const subscriptions = useLiveQuery(() => db.subscriptions.toArray(), []) || [];
+  const goals = useLiveQuery(() => db.goals.toArray(), []) || [];
 
   const outstandingDebt = useMemo(() => {
     let debt = 0;
@@ -432,20 +438,53 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     };
   }, [monthlyIncome, currentMonthTransactions]);
 
-  // 7. BILLS & RECURRING
+  // 7. BILLS & RECURRING (real data from db.subscriptions)
+  const { cycleStartDay } = { cycleStartDay: profile?.cycleStartDay || 1 };
   const recurringBills = useMemo(() => {
-    return [
-      { name: "WiFi Indihome / Biznet", amount: 350000, due: "Tiap tanggal 10", status: "Sudah Dibayar", type: "Langganan" },
-      { name: "Spotify Premium Family", amount: 89000, due: "Tiap tanggal 18", status: "Belum Dibayar", type: "Langganan" },
-      { name: "Listrik PLN Token", amount: 250000, due: "Tiap tanggal 22", status: "Belum Dibayar", type: "Tagihan" },
-      { name: "Netflix UHD subscription", amount: 186000, due: "Tiap tanggal 25", status: "Belum Dibayar", type: "Langganan" }
-    ];
-  }, []);
+    const cycleInfo = getCycleInfo(realToday, cycleStartDay);
+    const cycleStart = new Date(realToday.getFullYear(), realToday.getMonth(), 1);
+    // cycle window start (same logic as getCycleStartDate)
+    let csMonth = realToday.getDate() >= cycleStartDay ? realToday.getMonth() : realToday.getMonth() - 1;
+    let csYear = realToday.getFullYear();
+    if (csMonth < 0) { csMonth = 11; csYear--; }
+    const cycleStartDate = new Date(csYear, csMonth, cycleStartDay, 0, 0, 0, 0).getTime();
+    const cycleEndDate = new Date(csYear, csMonth + 1, cycleStartDay, 0, 0, 0, 0).getTime();
+
+    return (subscriptions || [])
+      .filter((s) => s.isActive)
+      .map((s) => {
+        // status: already posted this cycle?
+        const postedThisCycle = (transactions || []).some(
+          (t) =>
+            t.isFixedExpense &&
+            t.description === `Langganan ${s.name}` &&
+            t.timestamp >= cycleStartDate &&
+            t.timestamp < cycleEndDate
+        );
+        return {
+          id: s.id,
+          name: s.name,
+          amount: s.amount,
+          due: `Tiap tanggal ${s.billingDay}`,
+          status: postedThisCycle ? "Sudah Dibayar" : "Belum Dibayar",
+          type: s.category === TransactionCategory.Tabungan ? "Tabungan" : "Langganan",
+        };
+      });
+  }, [subscriptions, transactions, cycleStartDay, realToday]);
 
   const totalUpcomingBillsInNext7Days = useMemo(() => {
-    // 3 upcoming bills logic mock
-    return 89000 + 250000 + 186000; // Rp450.000 approx
-  }, []);
+    const now = realToday.getTime();
+    const in7 = now + 7 * 24 * 60 * 60 * 1000;
+    return (recurringBills || [])
+      .filter((b) => {
+        if (b.status === "Sudah Dibayar") return false;
+        // approximate next due date in current cycle window
+        const d = new Date(realToday.getFullYear(), realToday.getMonth(), parseInt(b.due.replace(/\D/g, ""), 10));
+        const t = d.getTime();
+        return t >= now && t <= in7;
+      })
+      .reduce((sum, b) => sum + b.amount, 0);
+  }, [recurringBills, realToday]);
 
   // -------------------------------------------------------------
   // RENDER SECTIONS
@@ -1002,43 +1041,87 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
           {subTabRencana === "target" && (
             <div className="space-y-3">
-              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-1.5 text-xs">
-                <div className="flex justify-between font-bold text-[var(--text-primary)]">
-                  <span>Gadget Baru</span>
-                  <span className="font-mono text-[#065f46]">50%</span>
-                </div>
-                <div className="h-1 w-full bg-[var(--card)] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#065f46]" style={{ width: "50%" }} />
-                </div>
-              </div>
-              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-1.5 text-xs">
-                <div className="flex justify-between font-bold text-[var(--text-primary)]">
-                  <span>Liburan Lebaran</span>
-                  <span className="font-mono text-[#065f46]">30%</span>
-                </div>
-                <div className="h-1 w-full bg-[var(--card)] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#065f46]" style={{ width: "30%" }} />
-                </div>
-              </div>
+              {goals.length === 0 ? (
+                <p className="text-[10px] text-[var(--text-secondary)] italic p-2">
+                  Belum ada target keuangan. Tambah lewat tab <strong>Goals</strong> (menu navigasi bawah).
+                </p>
+              ) : (
+                goals.map((g) => {
+                  const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100)) : 0;
+                  return (
+                    <div key={g.id} className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-1.5 text-xs">
+                      <div className="flex justify-between font-bold text-[var(--text-primary)]">
+                        <span>{g.name}</span>
+                        <span className="font-mono text-[#065f46]">{pct}%</span>
+                      </div>
+                      <div className="h-1 w-full bg-[var(--card)] rounded-full overflow-hidden">
+                        <div className="h-full bg-[#065f46]" style={{ width: pct + "%" }} />
+                      </div>
+                      <div className="flex justify-between text-[9px] text-[var(--text-secondary)] font-mono">
+                        <span>Terkumpul {formatIDR(g.currentAmount)}</span>
+                        <span>Target {formatIDR(g.targetAmount)}</span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           )}
 
-          {subTabRencana === "cashflow" && (
-            <div className="space-y-2 text-xs text-[var(--text-secondary)]">
-              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
-                <span>Pemasukan:</span>
-                <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(monthlyIncome)}</span>
+          {subTabRencana === "cashflow" && (() => {
+            const eff = getEffectiveCycle(profile, realToday);
+            const cycleInfo = getCycleInfo(realToday, profile?.cycleStartDay || 1);
+            const totalDays = cycleInfo.totalDays;
+            const daysElapsed = cycleInfo.cycleDay;
+            const daysLeft = Math.max(1, totalDays - daysElapsed);
+
+            // CC/PL bills that fall due within this cycle (statement already posted or upcoming)
+            const ccPaylaterBills = (transactions || []).filter((t) => {
+              const isCc = t.paymentMethod === PaymentMethod.BNPL ||
+                t.aiDetails?.paymentMethodDetail === "Credit Card" ||
+                t.aiDetails?.paymentMethodDetail === "PayLater" ||
+                ["BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB", "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana", "Traveloka PayLater", "OVO PayLater"].includes(t.aiDetails?.fundingSource || "");
+              return isCc && !t.isCcPayment && t.timestamp >= (eff.isPartial ? (profile?.onboardedAt || 0) : 0);
+            }).reduce((s, t) => s + t.amount, 0);
+
+            const spentSoFar = siklusStats.cycleSpent;
+            const avgDaily = daysElapsed > 0 ? spentSoFar / daysElapsed : 0;
+            const projectedTotalSpend = avgDaily * totalDays;
+            const projectedRemaining = Math.max(0, eff.cycleBudget - projectedTotalSpend);
+            const netCashflow = eff.cycleBudget - spentSoFar - ccPaylaterBills;
+
+            return (
+              <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+                  <span>Anggaran Siklus:</span>
+                  <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(eff.cycleBudget)}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+                  <span>Terpakai ({daysElapsed} hr):</span>
+                  <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(spentSoFar)}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+                  <span>Tagihan CC/PL dlm siklus:</span>
+                  <span className="font-mono text-[var(--warning-text)] font-bold">{formatIDR(ccPaylaterBills)}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+                  <span>Proyeksi total akhir:</span>
+                  <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(projectedTotalSpend)}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+                  <span>Sisa proyeksi ({daysLeft} hr):</span>
+                  <span className="font-mono text-[#065f46] font-bold">{formatIDR(projectedRemaining)}</span>
+                </div>
+                <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] font-bold">
+                  <span className="text-[var(--text-primary)]">Net Arus Kas:</span>
+                  <span className="font-mono text-[#065f46]">{formatIDR(netCashflow)}</span>
+                </div>
+                <p className="text-[9px] leading-relaxed pt-1 text-[var(--text-muted)]">
+                  Proyeksi berdasar rata-rata harian riil × sisa hari. Net arus kas = anggaran − terpakai − tagihan CC/PL yang jatuh tempo di siklus ini.
+                </p>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
-                <span>Pengeluaran:</span>
-                <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(siklusStats.cycleSpent)}</span>
-              </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] font-bold">
-                <span className="text-[var(--text-primary)]">Arus Kas Bersih:</span>
-                <span className="font-mono text-[#065f46]">{formatIDR(Math.max(0, monthlyIncome - siklusStats.cycleSpent))}</span>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {subTabRencana === "riwayat" && (
             <div className="space-y-3 text-xs">
@@ -1117,3 +1200,4 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     </div>
   );
 }
+

@@ -633,3 +633,33 @@ export async function processAutoSubscriptions() {
     console.error("[Subscription Auto-Post] Error processing subscriptions:", error);
   }
 }
+
+// -------------------------------------------------------------
+// CRUD: SUBSCRIPTIONS
+// -------------------------------------------------------------
+export async function addSubscription(sub: Omit<Subscription, "id">): Promise<number> {
+  return await db.subscriptions.add(sub as Subscription);
+}
+
+export async function updateSubscription(id: number, changes: Partial<Subscription>): Promise<void> {
+  await db.subscriptions.update(id, changes);
+}
+
+export async function deleteSubscription(id: number): Promise<void> {
+  await db.subscriptions.delete(id);
+}
+
+// -------------------------------------------------------------
+// CRUD: GOALS
+// -------------------------------------------------------------
+export async function addGoal(goal: Omit<Goal, "id">): Promise<number> {
+  return await db.goals.add(goal as Goal);
+}
+
+export async function updateGoal(id: number, changes: Partial<Goal>): Promise<void> {
+  await db.goals.update(id, changes);
+}
+
+export async function deleteGoal(id: number): Promise<void> {
+  await db.goals.delete(id);
+}

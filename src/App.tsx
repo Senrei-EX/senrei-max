@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly } from "./lib/db";
+import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
 import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, deleteTransaction } from "./lib/transactionService";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
@@ -187,6 +187,7 @@ export default function App() {
   const stages = useLiveQuery(() => db.stages.orderBy("order").toArray());
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const goals = useLiveQuery(() => db.goals.toArray()) || [];
+  const subscriptions = useLiveQuery(() => db.subscriptions.toArray()) || [];
   const monthlyCommitment = useLiveQuery(() => getMonthlyInstallmentCommitment(), []) || 0;
   const activePlans = useLiveQuery(() => getActiveInstallmentPlans(), []) || [];
   const livingCostCache = useLiveQuery(() => db.livingCostEstimateCache.get("current")) || null;
