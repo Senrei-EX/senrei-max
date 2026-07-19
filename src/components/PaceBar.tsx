@@ -27,9 +27,10 @@ interface PaceBarProps {
   incomeMonthly?: number;
   bufferTotal?: number;
   bufferSpent?: number;
+  cycleBasis?: number;
 }
 
-export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit, incomeMonthly = 0, bufferTotal = 0, bufferSpent = 0 }: PaceBarProps) {
+export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit, incomeMonthly = 0, bufferTotal = 0, bufferSpent = 0, cycleBasis = 0 }: PaceBarProps) {
 
   // Pace calculations
   const calculatePace = (spent: number, allocated: number, isJajan = false) => {
@@ -85,15 +86,13 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
   const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated, false);
   const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
-  // Porsi DIKUNCI ke basis income penuh (declare di awal siklus).
-  // Tabungan tetap persis monthlySavingsContribution/income (10% dari 8jt = 800rb),
-  // gak dipengaruhi sisa kas partial. Kebutuhan/Keinginan = sisa 90%.
-  const incomeBasis = incomeMonthly > 0 ? incomeMonthly : (
-    categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated
+  // % dihitung dari cycleBasis (budget bersih + buffer + kos) biar jumlah 100%.
+  const incomeBasis = cycleBasis > 0 ? cycleBasis : (
+    categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated + bufferTotal + (fixedExpenses || 0)
   );
   const kebutuhanPct = incomeBasis > 0 ? Math.round((categories.kebutuhan.allocated / incomeBasis) * 100) : 50;
   const keinginanPct = incomeBasis > 0 ? Math.round((categories.keinginan.allocated / incomeBasis) * 100) : 30;
-  const tabunganPct = categories.tabungan.allocated > 0 && incomeBasis > 0
+  const tabunganPct = incomeBasis > 0
     ? Math.round((categories.tabungan.allocated / incomeBasis) * 100)
     : 0;
 

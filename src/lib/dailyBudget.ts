@@ -88,21 +88,27 @@ export function calculateDailyBudget(
     if (effectiveLength <= 0) return 0;
 
     // Opsi 1: basis = sisa semua uang pas onboard (SUDAH bersih kos yang lewat).
-    // Buffer 10% dari SISA (dinamis). Tabungan 20% dari budget bersih (sisa - buffer).
+    // Buffer 10% dari SISA (dinamis). Tabungan % dari slider (default 20%).
     const basis = onboardingRemainingCash || 0;
     const partialBuffer = Math.round(basis * bufferRatio);   // 200rb dari 2jt (10% sisa)
     const budgetBersih = Math.max(0, basis - partialBuffer);
-    const partialSavings = Math.round(budgetBersih * 0.20); // 360rb (20% budget bersih 1.8jt)
+    const tabPct = (monthlySavingsContribution !== undefined && monthlySavingsContribution > 0)
+      ? Math.min(100, monthlySavingsContribution) / 100
+      : 0.20;
+    const partialSavings = Math.round(budgetBersih * tabPct);
     const spendable = Math.max(0, basis - partialBuffer - partialSavings);
     return Math.round(spendable / effectiveLength);
   }
 
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
   
-  // Model 50/30/20 dari BUDGET BERSIH. Buffer 10% gross, Tabungan 20% budget bersih.
+  // Model 50/30/20 DINAMIS dari BUDGET BERSIH. Buffer 10% gross, Tabungan % slider.
   const buffer = Math.round(incomeMonthly * bufferRatio); // 10% dari gross
   const budgetBersih = Math.max(0, incomeMonthly - fixedRentAmount - buffer);
-  const savingsPortion = Math.round(budgetBersih * 0.20); // 20% budget bersih
+  const tabPct = (monthlySavingsContribution !== undefined && monthlySavingsContribution > 0)
+    ? Math.min(100, monthlySavingsContribution) / 100
+    : 0.20;
+  const savingsPortion = Math.round(budgetBersih * tabPct); // % dari slider
   const spendable = Math.max(0, budgetBersih - savingsPortion);
   return Math.round(spendable / totalDays);
 }

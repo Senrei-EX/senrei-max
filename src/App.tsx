@@ -712,9 +712,9 @@ export default function App() {
     }
   });
 
-  // Model 50/30/20 dari BUDGET BERSIH (setelah kos + buffer dikurangi).
-  // Tabungan = 20% dari budget bersih. Fresh: floor ke 20% total gaji kalau muat.
-  // Partial: tabungan 20% dari sisa (gak floor, karena gaji udah kepakai).
+  // Model 50/30/20 DINAMIS dari BUDGET BERSIH (setelah kos + buffer dikurangi).
+  // Tabungan % = slider user (monthlySavingsContribution). Pokok/Jajan proporsional
+  // (rasio 50:30) dari sisa (100% - tabungan%).
   const grossBasis = isFirstCyclePartial && onboardingRemainingCash !== null
     ? (onboardingRemainingCash || 0)
     : (profile?.incomeMonthly || 0);
@@ -722,19 +722,18 @@ export default function App() {
     ? 0 // partial: kos udah lewat, gak dikurang lagi
     : (profile?.fixedRentAmount || 0);
 
+  // Tabungan % dari slider (default 20 kalau gak diset)
+  const tabunganPct = (profile?.monthlySavingsContribution !== undefined && profile.monthlySavingsContribution > 0)
+    ? Math.min(100, profile.monthlySavingsContribution) / 100
+    : 0.20;
+
   const budgetBersih = Math.max(0, grossBasis - kosForCalc - eff.bufferAmount);
-  const allocatedTabunganBersih = Math.round(budgetBersih * 0.20);
+  const allocatedTabungan = Math.round(budgetBersih * tabunganPct);
 
-  // Floor 20% total gaji (fresh only, kalau muat di budget)
-  const floorTabungan = Math.round((profile?.incomeMonthly || 0) * 0.20);
-  const allocatedTabungan = (!isFirstCyclePartial && floorTabungan <= budgetBersih)
-    ? floorTabungan
-    : allocatedTabunganBersih;
-
-  // Base spendable setelah tabungan dikurangi dari budget bersih
-  const baseSpendable = Math.max(0, budgetBersih - allocatedTabungan);
-  const allocatedKebutuhan = Math.round(baseSpendable * 0.50);
-  const allocatedKeinginan = Math.round(baseSpendable * 0.30);
+  // Sisa setelah tabungan → Pokok 50/80, Jajan 30/80 (proporsional)
+  const sisaUntukKebutuhan = Math.max(0, budgetBersih - allocatedTabungan);
+  const allocatedKebutuhan = Math.round(sisaUntukKebutuhan * (50 / 80));
+  const allocatedKeinginan = Math.round(sisaUntukKebutuhan * (30 / 80));
 
   const dailyBudget = eff.dailyMax;
 
@@ -1127,6 +1126,7 @@ export default function App() {
                 incomeMonthly={cycleBasis}
                 bufferTotal={eff.bufferAmount}
                 bufferSpent={bufferSpent}
+                cycleBasis={cycleBasis}
                 activeStageId={activeStage?.id || "dana_darurat"}
                 onQuickDeposit={handleTriggerQuickDeposit}
               />
