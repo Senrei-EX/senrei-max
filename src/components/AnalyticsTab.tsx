@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
-import { getCycleInfo } from "../lib/dailyBudget";
+import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategory } from "../lib/categoryLabels";
 import { 
@@ -133,8 +133,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   }, [isCurrentMonth, realToday, selectedMonth, totalDaysInMonth]);
 
   const dailyLimit = useMemo(() => {
-    return monthlyIncome > 0 ? Math.round((monthlyIncome * 0.8) / totalDaysInMonth) : 129032;
-  }, [monthlyIncome, totalDaysInMonth]);
+    return getEffectiveCycle(profile, realToday).dailyMax;
+  }, [profile, realToday, totalDaysInMonth]);
 
   // Current month filter
   const currentMonthTransactions = useMemo(() => {
@@ -275,19 +275,25 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
   // 3. SIKLUS BERJALAN REPORT CALCULATION
   const siklusStats = useMemo(() => {
-    const cycleBudget = monthlyIncome > 0 ? monthlyIncome : dailyLimit * totalDaysInMonth;
-    const cycleSpent = currentMonthTransactions.reduce((sum, tx) => sum + tx.amount, 0);
+    const eff = getEffectiveCycle(profile, realToday);
+    const cycleBudget = eff.cycleBudget;
+
+    // Partial: only count spending since onboarding
+    const spendStartConstraint = eff.isPartial ? (profile?.onboardedAt || 0) : 0;
+    const cycleSpent = currentMonthTransactions
+      .filter(tx => tx.timestamp >= spendStartConstraint)
+      .reduce((sum, tx) => sum + tx.amount, 0);
     const cycleRemaining = Math.max(0, cycleBudget - cycleSpent);
-    
+
     const pctBudgetUsed = cycleBudget > 0 ? (cycleSpent / cycleBudget) * 100 : 0;
     const pctTimeElapsed = totalDaysInMonth > 0 ? (currentDay / totalDaysInMonth) * 100 : 0;
-    
+
     const cycleAvgDailySpent = currentDay > 0 ? cycleSpent / currentDay : 0;
-    
+
     // Updated safe daily budget based on remaining
     const daysLeft = Math.max(1, totalDaysInMonth - currentDay);
     const updatedSafeDailyBudget = cycleRemaining / daysLeft;
-    
+
     // Projection at end of cycle
     const projectedEndSpend = cycleAvgDailySpent * totalDaysInMonth;
     const isProjectedOverBudget = projectedEndSpend > cycleBudget;
@@ -306,7 +312,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       isProjectedOverBudget,
       daysLeft
     };
-  }, [currentMonthTransactions, monthlyIncome, dailyLimit, totalDaysInMonth, currentDay]);
+  }, [currentMonthTransactions, monthlyIncome, dailyLimit, totalDaysInMonth, currentDay, profile, realToday]);
 
   // 4. KEPATUHAN TERHADAP BATAS HARIAN CALCULATION
   const kepatuhanStats = useMemo(() => {
@@ -604,7 +610,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   })()}
 
                   {trenFilter === "siklus" && (() => {
-                    const cycleBudget = monthlyIncome > 0 ? monthlyIncome : 5000000;
+                    const cycleBudget = getEffectiveCycle(profile, realToday).cycleBudget;
                     const pointsActual: string[] = [];
                     let sum = 0;
                     const dailyTotalsArr = Object.entries(kepatuhanStats.dailyTotals).sort((a,b) => Number(a[0]) - Number(b[0]));

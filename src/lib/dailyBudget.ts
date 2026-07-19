@@ -333,3 +333,51 @@ export function getDueDate(
 
   return new Date(dueYear, dueMonth, finalDueDay);
 }
+
+/**
+ * Menghitung anggaran siklus & batas harian yang KONSISTEN untuk semua menu
+ * (Dashboard, Analytics, Report). Logika:
+ *  - Basis = sisa uang onboard (tengah periode) ATAU gaji penuh (siklus baru/fresh).
+ *  - Dikurangi biaya tetap (kos), alokasi tabungan, lalu buffer 10%.
+ * Menggunakan calculateDailyBudget() supaya sama persis dengan PaceBar.
+ */
+export function getEffectiveCycle(
+  profile: { incomeMonthly?: number; onboardedAt?: number | string; onboarding_remaining_cash?: number | null; cycleStartDay?: number; fixedRentAmount?: number; monthlySavingsContribution?: number; bufferRatio?: number } | undefined,
+  today: Date = new Date()
+): { isPartial: boolean; cycleBudget: number; dailyMax: number; baseAmount: number } {
+  const cycleStartDay = profile?.cycleStartDay || 1;
+  const income = profile?.incomeMonthly || 0;
+  const fixedRent = profile?.fixedRentAmount || 0;
+  const savings = profile?.monthlySavingsContribution;
+  const buffer = profile?.bufferRatio ?? 0.10;
+
+  const onboardedAt = profile?.onboardedAt ? new Date(profile.onboardedAt) : undefined;
+  const isPartial = !!onboardedAt &&
+    isSameCycle(today, onboardedAt, cycleStartDay) &&
+    getCycleInfo(onboardedAt, cycleStartDay).cycleDay > 1 &&
+    (profile?.onboarding_remaining_cash ?? null) !== null;
+
+  const cycleInfo = getCycleInfo(today, cycleStartDay);
+  const totalDays = cycleInfo.totalDays;
+  const onboardingCycleDay = onboardedAt ? getCycleInfo(onboardedAt, cycleStartDay).cycleDay : 1;
+
+  const baseAmount = isPartial ? (profile?.onboarding_remaining_cash || 0) : income;
+
+  const dailyMax = calculateDailyBudget(
+    income,
+    totalDays,
+    fixedRent,
+    savings,
+    buffer,
+    isPartial ? profile?.onboarding_remaining_cash ?? null : null,
+    isPartial ? onboardingCycleDay : undefined,
+    isPartial
+  );
+
+  // cycleBudget = dailyMax * sisa hari (atau totalDays kalau fresh)
+  const cycleBudget = isPartial
+    ? Math.round(dailyMax * (totalDays - onboardingCycleDay + 1))
+    : Math.round(dailyMax * totalDays);
+
+  return { isPartial, cycleBudget, dailyMax, baseAmount };
+}
