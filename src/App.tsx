@@ -681,6 +681,10 @@ export default function App() {
     "Traveloka PayLater", "OVO PayLater"
   ];
 
+  // GUNAKAN getEffectiveCycle biar KONSISTEN dengan AnalyticsTab (harus sebelum loop)
+  const eff = getEffectiveCycle(profile, today);
+  const cycleBudget = eff.cycleBudget;
+
   (transactions || []).forEach((tx) => {
     // Only query transactions in the active cycle up to now
     // If it's a partial first cycle, only count transactions since onboarding completed
@@ -702,10 +706,6 @@ export default function App() {
       if (tx.category === "tabungan") savedTabungan += tx.amount;
     }
   });
-
-  // GUNAKAN getEffectiveCycle biar KONSISTEN dengan AnalyticsTab
-  const eff = getEffectiveCycle(profile, today);
-  const cycleBudget = eff.cycleBudget;
 
   const savingsRate = (profile?.incomeMonthly || 0) > 0
     ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly
