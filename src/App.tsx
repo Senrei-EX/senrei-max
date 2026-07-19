@@ -714,9 +714,11 @@ export default function App() {
     ? Math.round(onboardingRemainingCash * savingsRate)
     : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
 
-  // Split cycleBudget (sudah dipotong buffer + kos) jadi Kebutuhan/Keinginan 62.5/37.5
-  const allocatedKebutuhan = Math.round(cycleBudget * 0.625);
-  const allocatedKeinginan = Math.round(cycleBudget * 0.375);
+  // Split dari basis income SETELAH savings (sebelum buffer/kos) biar total = income
+  // dan porsi Tabungan tetap persis monthlySavingsContribution/income (gak melenceng jadi 11%).
+  const baseSpendable = (profile?.incomeMonthly || 0) - allocatedTabungan;
+  const allocatedKebutuhan = Math.round(baseSpendable * 0.625);
+  const allocatedKeinginan = Math.round(baseSpendable * 0.375);
 
   const dailyBudget = eff.dailyMax;
 

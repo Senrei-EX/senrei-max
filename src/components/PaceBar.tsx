@@ -83,10 +83,14 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
   const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
   // Dynamic percentages for labels
-  const totalAllocated = categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated;
-  const kebutuhanPct = totalAllocated > 0 ? Math.round((categories.kebutuhan.allocated / totalAllocated) * 100) : 50;
-  const keinginanPct = totalAllocated > 0 ? Math.round((categories.keinginan.allocated / totalAllocated) * 100) : 30;
-  const tabunganPct = totalAllocated > 0 ? Math.round((categories.tabungan.allocated / totalAllocated) * 100) : 20;
+  // Porsi DIKUNCI ke basis income (gak dinamis dari totalAllocated) biar Tabungan
+  // tetap persis monthlySavingsContribution/income (misal 10%, bukan melenceng jadi 11%).
+  const incomeBasis = categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated;
+  const kebutuhanPct = incomeBasis > 0 ? Math.round((categories.kebutuhan.allocated / incomeBasis) * 100) : 50;
+  const keinginanPct = incomeBasis > 0 ? Math.round((categories.keinginan.allocated / incomeBasis) * 100) : 30;
+  const tabunganPct = categories.tabungan.allocated > 0 && incomeBasis > 0
+    ? Math.round((categories.tabungan.allocated / incomeBasis) * 100)
+    : 0;
 
   // Tabungan is tracked positively (higher is better!)
   const sPercentage = categories.tabungan.allocated > 0 
