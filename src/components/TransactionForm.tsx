@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment } from "../lib/db";
+import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
 import {
   PAYMENT_METHOD_CATEGORIES,
@@ -131,6 +131,14 @@ export default function TransactionForm({
   const [isCcPayment, setIsCcPayment] = useState(false);
   const [paidCardId, setPaidCardId] = useState<string>("SPayLater");
   const [transactionDate, setTransactionDate] = useState("");
+
+  // Outstanding (sisa tagihan) kartu yang sedang dilunasi — untuk auto-fill nominal.
+  const [ccOutstanding, setCcOutstanding] = useState<number>(0);
+  const loadOutstanding = async (cardId: string) => {
+    const val = await getCardOutstanding(cardId);
+    setCcOutstanding(val);
+    return val;
+  };
 
   const [isPersonalizing, setIsPersonalizing] = useState(false);
 
@@ -454,6 +462,10 @@ export default function TransactionForm({
                 setCategory(TransactionCategory.Kebutuhan);
                 setDescription(`Bayar Tagihan ${paidCardId}`);
                 setPaymentMethodDetail("Bank Transfer");
+                // Auto-fill nominal dari sisa tagihan kartu terpilih
+                loadOutstanding(paidCardId).then((val) => {
+                  if (val > 0) setAmount(val);
+                });
               } else {
                 setDescription("");
               }
@@ -491,6 +503,10 @@ export default function TransactionForm({
                 onChange={(v) => {
                   setPaidCardId(v);
                   setDescription(`Bayar Tagihan ${v}`);
+                  // Auto-fill nominal dari sisa tagihan kartu baru
+                  loadOutstanding(v).then((val) => {
+                    if (val > 0) setAmount(val);
+                  });
                 }}
                 buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
               >
@@ -537,6 +553,11 @@ export default function TransactionForm({
                 className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
+            {isCcPayment && (
+              <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-1">
+                Otomatis diisi sisa tagihan {paidCardId} ({formatIDR(ccOutstanding)}). Bisa diubah jika bayar sebagian.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1 col-span-2 md:col-span-1">

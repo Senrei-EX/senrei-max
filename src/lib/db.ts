@@ -101,6 +101,98 @@ export async function createInstallmentPlan(plan: Omit<InstallmentPlan, "id">): 
   return db.installmentPlans.add(plan as InstallmentPlan);
 }
 
+/**
+ * Hitung window periode statement yang SEDANG berjalan untuk satu kartu.
+ * - statementDay = 0 (Kredivo/same-date) → window 1 bulan terakhir s.d. hari ini.
+ * - statementDay > 0 → dari statementDay bulan lalu s.d. statementDay bulan ini.
+ * Transaksi di luar window tdk masuk tagihan periode berjalan.
+ */
+function getStatementWindow(
+  cardId: string,
+  billingCycles: Record<string, { statementDay: number; dueDay: number }> = {},
+  now: Date = new Date()
+): { start: number; end: number } {
+  const cycle = billingCycles[cardId];
+  const n = new Date(now);
+  n.setHours(0, 0, 0, 0);
+  const year = n.getFullYear();
+  const month = n.getMonth();
+
+  if (!cycle || cycle.statementDay === 0) {
+    // 1 bulan terakhir s.d. hari ini
+    const start = new Date(year, month - 1, n.getDate());
+    start.setHours(0, 0, 0, 0);
+    return { start: start.getTime(), end: n.getTime() };
+  }
+
+  const sd = cycle.statementDay;
+  // Statement terakhir = statementDay bulan ini (jika sudah lewat) atau bulan lalu
+  let stmtYear = year;
+  let stmtMonth = month;
+  if (n.getDate() < sd) {
+    stmtMonth -= 1;
+    if (stmtMonth < 0) {
+      stmtMonth = 11;
+      stmtYear -= 1;
+    }
+  }
+  const start = new Date(stmtYear, stmtMonth, sd);
+  start.setHours(0, 0, 0, 0);
+  // End = statementDay bulan berikutnya (exclusive)
+  let endYear = stmtYear;
+  let endMonth = stmtMonth + 1;
+  if (endMonth > 11) {
+    endMonth = 0;
+    endYear += 1;
+  }
+  const end = new Date(endYear, endMonth, sd).getTime();
+  return { start: start.getTime(), end };
+}
+
+/**
+ * Hitung sisa utang (outstanding) satu kartu CC/PayLater untuk PERIODE statement
+ * yang sedang berjalan (menghormati billingCycles user):
+ * - Hanya belanja di dalam window statement → +amount
+ * - Hanya pembayaran tagihan di dalam window → -amount
+ * - Cicilan aktif (installment_plan) → totalAmount - paidCycles*monthlyAmount
+ * Dipakai untuk auto-fill nominal saat user mencatat "Pembayaran Tagihan".
+ */
+export async function getCardOutstanding(cardId: string): Promise<number> {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const profile = await db.userProfile.get("current");
+  const billingCycles = profile?.billingCycles || {};
+  const { start, end } = getStatementWindow(cardId, billingCycles, today);
+
+  const txs = await db.transactions
+    .filter((tx) => {
+      if (tx.isInstallment) return false; // cicilan di-handle dari installment_plan
+      if (tx.aiDetails?.fundingSource !== cardId) return false;
+      if (tx.timestamp < start || tx.timestamp >= end) return false;
+      return true;
+    })
+    .toArray();
+
+  let debt = 0;
+  txs.forEach((tx) => {
+    if (tx.isCcPayment === true && tx.paidCardId === cardId) {
+      debt -= tx.amount;
+    } else if (tx.isCcPayment !== true) {
+      debt += tx.amount;
+    }
+  });
+
+  const plans = await getActiveInstallmentPlans();
+  plans.forEach((p) => {
+    if (p.cardId !== cardId) return;
+    const paid = (p.paidCycles || 0) * (p.monthlyAmount || 0);
+    debt += Math.max(0, (p.totalAmount || 0) - paid);
+  });
+
+  return Math.max(0, debt);
+}
+
 /** Tandai 1 siklus lunas (naik paidCycles; kalau penuh → completed). */
 export async function markInstallmentCyclePaid(planId: number): Promise<void> {
   const plan = await db.installmentPlans.get(planId);
