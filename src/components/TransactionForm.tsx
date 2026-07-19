@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding } from "../lib/db";
+import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
 import {
   PAYMENT_METHOD_CATEGORIES,
@@ -134,9 +134,13 @@ export default function TransactionForm({
 
   // Outstanding (sisa tagihan) kartu yang sedang dilunasi — untuk auto-fill nominal.
   const [ccOutstanding, setCcOutstanding] = useState<number>(0);
+  const [ccStatementInfo, setCcStatementInfo] = useState<{ start: number; end: number; due: number; status: "belum_terbit" | "aktif" | "overdue" } | null>(null);
   const loadOutstanding = async (cardId: string) => {
     const val = await getCardOutstanding(cardId);
     setCcOutstanding(val);
+    const profile = await db.userProfile.get("current");
+    const info = getStatementInfo(cardId, profile?.billingCycles || {}, new Date(transactionDate ? new Date(transactionDate) : new Date()));
+    setCcStatementInfo(info);
     return val;
   };
 
@@ -522,6 +526,25 @@ export default function TransactionForm({
                 <p className="text-[9px] text-[var(--text-muted)] mt-1">
                   Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
                 </p>
+              )}
+              {isCcPayment && ccStatementInfo && (
+                <div className="mt-1.5 text-[9px] leading-tight space-y-0.5">
+                  {ccStatementInfo.status === "belum_terbit" && (
+                    <p className="text-amber-600 font-semibold">
+                      ⚠ Tagihan belum terbit (siklus {new Date(ccStatementInfo.start).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – {new Date(ccStatementInfo.end).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}). Tidak ada outstanding untuk dilunasi.
+                    </p>
+                  )}
+                  {ccStatementInfo.status === "aktif" && (
+                    <p className="text-[var(--text-secondary)]">
+                      Siklus {new Date(ccStatementInfo.start).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – {new Date(ccStatementInfo.end).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}. Jatuh tempo {new Date(ccStatementInfo.due).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}.
+                    </p>
+                  )}
+                  {ccStatementInfo.status === "overdue" && (
+                    <p className="text-red-600 font-semibold">
+                      ⚠ Telat! Due date {new Date(ccStatementInfo.due).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} sudah lewat. Bayar sekarang untuk hindari denda.
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           ) : (

@@ -246,6 +246,34 @@ export async function getCardOutstanding(cardId: string): Promise<number> {
   return Math.max(0, debt);
 }
 
+/** Info siklus statement kartu: window, due date, status (belum_terbit / aktif / overdue). */
+export function getStatementInfo(
+  cardId: string,
+  billingCycles: Record<string, { statementDay: number; dueDay: number }> = {},
+  now: Date = new Date()
+): { start: number; end: number; due: number; status: "belum_terbit" | "aktif" | "overdue" } {
+  const cycle = billingCycles[cardId];
+  const { start, end } = getStatementWindow(cardId, billingCycles, now);
+  if (!cycle || cycle.statementDay === 0) {
+    return { start, end, due: end, status: "aktif" };
+  }
+  const n = new Date(now);
+  n.setHours(0, 0, 0, 0);
+
+  // Due date = dueDay di bulan yang sama dengan end (exclusive end = sd bulan berikutnya)
+  const endD = new Date(end);
+  let dueYear = endD.getFullYear();
+  let dueMonth = endD.getMonth() - 1; // bulan statement berakhir
+  if (dueMonth < 0) { dueMonth = 11; dueYear -= 1; }
+  const due = new Date(dueYear, dueMonth, cycle.dueDay).getTime();
+
+  let status: "belum_terbit" | "aktif" | "overdue" = "aktif";
+  if (n.getTime() < start) status = "belum_terbit";
+  else if (n.getTime() > due) status = "overdue";
+
+  return { start, end, due, status };
+}
+
 /** Tandai 1 siklus lunas (naik paidCycles; kalau penuh → completed). */
 export async function markInstallmentCyclePaid(planId: number): Promise<void> {
   const plan = await db.installmentPlans.get(planId);
