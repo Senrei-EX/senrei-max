@@ -707,12 +707,11 @@ export default function App() {
     }
   });
 
-  const savingsRate = (profile?.incomeMonthly || 0) > 0
-    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly
-    : 0.2;
-  const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round(onboardingRemainingCash * savingsRate)
-    : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
+  // Tabungan DIKUNCI ke set user (10% dari income = 800rb dari 8jt), gak fluktuatif.
+  // Selalu dari monthlySavingsContribution, bukan dari sisa kas partial.
+  const allocatedTabungan = profile?.monthlySavingsContribution !== undefined
+    ? profile.monthlySavingsContribution
+    : Math.round((profile?.incomeMonthly || 0) * 0.2);
 
   // Split dari basis income SETELAH savings (sebelum buffer/kos) biar total = income
   // dan porsi Tabungan tetap persis monthlySavingsContribution/income (gak melenceng jadi 11%).
