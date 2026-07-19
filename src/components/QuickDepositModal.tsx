@@ -117,7 +117,9 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
               const combinedSources = getFundingSources(personal, true);
               const preferred = profile?.preferredFundingSources || [];
               const sourcesInCat = combinedSources.filter(
-                (s) => s.category === catName && preferred.includes(s.id)
+                (s) => s.category === catName && preferred.includes(s.id) &&
+                  s.category !== FUNDING_CATEGORY_NAMES.CREDIT &&
+                  s.category !== FUNDING_CATEGORY_NAMES.PAYLATER
               );
               if (sourcesInCat.length === 0) return null;
               return (
