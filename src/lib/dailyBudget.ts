@@ -206,16 +206,14 @@ export function computeDailySpendingSummary(
       cashOutToday += tx.amount;
     }
 
-    // Kategori budget (cash-flow disposable, sama seperti sebelumnya)
-    const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
-    if (countsInCashBudget) {
-      if (tx.category === TransactionCategory.Kebutuhan) {
-        spentKebutuhanToday += tx.amount;
-      } else if (tx.category === TransactionCategory.Keinginan) {
-        spentKeinginanToday += tx.amount;
-      } else if (tx.category === TransactionCategory.Tetap) {
-        spentTetapToday += tx.amount;
-      }
+    // Kategori budget: CC/PL non-cicilan TETAP masuk pengeluaran hari itu (akrual),
+    // cicilan juga masuk. Semua kategori dihitung tanpa kecuali kartu.
+    if (tx.category === TransactionCategory.Kebutuhan) {
+      spentKebutuhanToday += tx.amount;
+    } else if (tx.category === TransactionCategory.Keinginan) {
+      spentKeinginanToday += tx.amount;
+    } else if (tx.category === TransactionCategory.Tetap) {
+      spentTetapToday += tx.amount;
     }
   });
 

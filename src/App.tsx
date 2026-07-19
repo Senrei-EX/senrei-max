@@ -684,7 +684,7 @@ export default function App() {
   (transactions || []).forEach((tx) => {
     // Only query transactions in the active cycle up to now
     // If it's a partial first cycle, only count transactions since onboarding completed
-    const cycleStartConstraint = isFirstCyclePartial ? (profile?.onboardedAt || cycleStartTime) : cycleStartTime;
+    const cycleStartConstraint = eff.isPartial ? (profile?.onboardedAt || cycleStartTime) : cycleStartTime;
     if (tx.timestamp >= cycleStartConstraint && tx.timestamp <= today.getTime()) {
       const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
       const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
@@ -692,11 +692,10 @@ export default function App() {
                              tx.aiDetails?.paymentMethodDetail === "PayLater" ||
                              isCardFunding;
 
-      // Card purchases don't immediately reduce disposable cash, unless it is a monthly installment
-      const countsInCashBudget = !isCcOrPaylater || tx.isInstallment === true;
-
+      // CC/PL non-cicilan TETAP masuk kategori (akrual hari itu), cicilan juga.
+      // Hanya exclude kalau isFixedExpense (tagihan rutin terpisah).
       const ignoreMonthly = tx.isFixedExpense;
-      if (!ignoreMonthly && countsInCashBudget) {
+      if (!ignoreMonthly) {
         if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
         else if (tx.category === "keinginan") spentKeinginan += tx.amount;
       }
