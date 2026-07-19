@@ -83,19 +83,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const activeStage = activeStages[0] || null;
   const activePos = activeStage ? visibleStages.findIndex((s) => s.id === activeStage.id) + 1 : -1;
 
-  // CYCLE = berapa banyak siklus gajian yang sudah dilewati sejak pakai app.
-  // Hari ini di siklus pertama -> CYCLE 1.
-  const cycStartDay = profile?.cycleStartDay || 1;
-  const startRef = profile?.onboardedAt ? new Date(profile.onboardedAt) : new Date(0);
+  // CYCLE = total hari pakai Senrei (hari ke-1 pas onboard, besok 2, dst).
+  const startRef = profile?.onboardedAt ? new Date(profile.onboardedAt) : new Date();
   const now = new Date();
-  const monthsDiff =
-    (now.getFullYear() - startRef.getFullYear()) * 12 +
-    (now.getMonth() - startRef.getMonth());
-  // hitung siklus: tiap lewat cycStartDay di bulan berjalan = +1 siklus
-  const startPastCycleDay =
-    startRef.getDate() >= cycStartDay ? 1 : 0; // 0 kalau mulai sebelum cycle day (siklus pertama = 1)
-  const nowPastCycleDay = now.getDate() >= cycStartDay ? 1 : 0;
-  const cycleN = Math.max(1, monthsDiff + nowPastCycleDay - startPastCycleDay + 1);
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const dayDiff = Math.floor((now.getTime() - startRef.getTime()) / msPerDay);
+  const cycleN = Math.max(1, dayDiff + 1);
   const activeId = activeStage?.id || "";
   const pathTitle = allDone
     ? "ALL VOWS"
