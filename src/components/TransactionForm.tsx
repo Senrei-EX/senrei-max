@@ -379,7 +379,7 @@ export default function TransactionForm({
       goalLink: finalGoalLink,
       subCategory: isTabungan ? finalSubCategory : undefined,
       investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
-      isFixedExpense: finalCategory !== TransactionCategory.Tabungan ? isFixedExpense : undefined,
+      isFixedExpense: finalCategory === TransactionCategory.Tetap ? true : (finalCategory !== TransactionCategory.Tabungan ? isFixedExpense : undefined),
       isInstallment: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") ? isInstallment : undefined,
       tenor: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && isInstallment ? tenor : undefined,
       isCcPayment: isCcPayment ? true : undefined,
@@ -584,6 +584,7 @@ export default function TransactionForm({
                 <option value={TransactionCategory.Kebutuhan}>Pokok</option>
                 <option value={TransactionCategory.Keinginan}>Jajan</option>
                 <option value={TransactionCategory.Tabungan}>Tabungan</option>
+                <option value={TransactionCategory.Tetap}>Tetap (Kos/Listrik/Langganan)</option>
               </CustomSelect>
             )}
           </div>
