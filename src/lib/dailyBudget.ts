@@ -86,16 +86,12 @@ export function calculateDailyBudget(
   if (isFirstCyclePartial && onboardingRemainingCash !== undefined && onboardingRemainingCash !== null && onboardingCycleDay !== undefined) {
     const effectiveLength = totalDays - onboardingCycleDay + 1;
     if (effectiveLength <= 0) return 0;
-    
-    // Scale savings rate (default 10% if not defined)
-    const savingsRate = incomeMonthly > 0 ? (monthlySavingsContribution || 0) / incomeMonthly : 0.1;
-    const partialSavings = Math.round(onboardingRemainingCash * savingsRate);
-    const partialSpendingCash = Math.max(0, onboardingRemainingCash - partialSavings);
 
-    // Terapkan buffer (Revisi 4.0) seperti branch normal
-    const buffer = partialSpendingCash * bufferRatio;
-    const spendable = Math.max(0, partialSpendingCash - buffer);
-
+    // onboarding_remaining_cash SUDAH final (sisa setelah tabungan + buffer dipotong
+    // dari gaji PAS onboarding). Jadi dailyMax = sisa kas / sisa hari.
+    // Tabungan & buffer di-declare di awal siklus (tidak dihitung ulang dari sisa kas
+    // agar gak double-potong saat mid-cycle user ubah setting).
+    const spendable = onboardingRemainingCash;
     return Math.round(spendable / effectiveLength);
   }
 

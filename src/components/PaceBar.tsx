@@ -24,9 +24,10 @@ interface PaceBarProps {
   fixedExpenses?: number;
   activeStageId?: string;
   onQuickDeposit?: (stageId: string) => void;
+  incomeMonthly?: number;
 }
 
-export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit }: PaceBarProps) {
+export default function PaceBar({ categories, cycleDay, cycleLength, moneyPersonality, fixedExpenses = 0, activeStageId, onQuickDeposit, incomeMonthly = 0 }: PaceBarProps) {
 
   // Pace calculations
   const calculatePace = (spent: number, allocated: number, isJajan = false) => {
@@ -82,10 +83,12 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
   const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated, false);
   const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
-  // Dynamic percentages for labels
-  // Porsi DIKUNCI ke basis income (gak dinamis dari totalAllocated) biar Tabungan
-  // tetap persis monthlySavingsContribution/income (misal 10%, bukan melenceng jadi 11%).
-  const incomeBasis = categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated;
+  // Porsi DIKUNCI ke basis income penuh (declare di awal siklus).
+  // Tabungan tetap persis monthlySavingsContribution/income (10% dari 8jt = 800rb),
+  // gak dipengaruhi sisa kas partial. Kebutuhan/Keinginan = sisa 90%.
+  const incomeBasis = incomeMonthly > 0 ? incomeMonthly : (
+    categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated
+  );
   const kebutuhanPct = incomeBasis > 0 ? Math.round((categories.kebutuhan.allocated / incomeBasis) * 100) : 50;
   const keinginanPct = incomeBasis > 0 ? Math.round((categories.keinginan.allocated / incomeBasis) * 100) : 30;
   const tabunganPct = categories.tabungan.allocated > 0 && incomeBasis > 0

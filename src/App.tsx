@@ -708,14 +708,17 @@ export default function App() {
   });
 
   // Tabungan DIKUNCI ke set user (10% dari income = 800rb dari 8jt), gak fluktuatif.
-  // Selalu dari monthlySavingsContribution, bukan dari sisa kas partial.
+  // Di-declare di awal siklus (gak dihitung ulang dari sisa kas).
   const allocatedTabungan = profile?.monthlySavingsContribution !== undefined
     ? profile.monthlySavingsContribution
-    : Math.round((profile?.incomeMonthly || 0) * 0.2);
+    : Math.round((profile?.incomeMonthly || 0) * 0.1);
 
-  // Split dari basis income SETELAH savings (sebelum buffer/kos) biar total = income
-  // dan porsi Tabungan tetap persis monthlySavingsContribution/income (gak melenceng jadi 11%).
-  const baseSpendable = (profile?.incomeMonthly || 0) - allocatedTabungan;
+  // Partial: basis spendable = sisa kas (onboarding_remaining_cash) yang SUDAH bersih
+  // (tabungan+buffer udah dipotong pas onboarding). Kebutuhan/Keinginan split dari sini.
+  // Normal: basis = income - tabungan (tabungan udah dipotong, buffer dipotong di dailyMax).
+  const baseSpendable = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? onboardingRemainingCash
+    : (profile?.incomeMonthly || 0) - allocatedTabungan;
   const allocatedKebutuhan = Math.round(baseSpendable * 0.625);
   const allocatedKeinginan = Math.round(baseSpendable * 0.375);
 
@@ -1104,6 +1107,7 @@ export default function App() {
                 cycleLength={isFirstCyclePartial ? trackedLength : totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
+                incomeMonthly={profile?.incomeMonthly || 0}
                 activeStageId={activeStage?.id || "dana_darurat"}
                 onQuickDeposit={handleTriggerQuickDeposit}
               />
