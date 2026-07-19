@@ -239,6 +239,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight flex items-center gap-2">
             Riwayat Transaksi
+            <span className="text-[12px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
+              {filteredTxs.length}
+            </span>
           </h3>
           {isCustomDay && (
             <span className="flex gap-2 shrink-0">
@@ -261,7 +264,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
           )}
         </div>
         <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-          {dateLabel} {filteredTxs.length > 0 && <span className="font-mono">• {filteredTxs.length} transaksi • Total {formatIDR(dayTotal)}</span>}
+          {dateLabel} {filteredTxs.length > 0 && <span className="font-mono">• Total {formatIDR(dayTotal)}</span>}
         </p>
       </div>
 
