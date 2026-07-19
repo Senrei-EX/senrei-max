@@ -739,8 +739,9 @@ export default function App() {
 
   const dailyBudget = eff.dailyMax;
 
-  // Total basis persen = budget bersih + buffer + kos (biar % jumlah 100%).
-  const cycleBasis = Math.max(1, budgetBersih + eff.bufferAmount + kosForCalc);
+  // cycleBasis = budget bersih (SUDAH dikurangi buffer & kos, yang terpisah).
+  // Biar Pokok/Jajan/Tabungan = 100% persis sesuai slider (50/30/20 dinamis).
+  const cycleBasis = Math.max(1, budgetBersih);
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },

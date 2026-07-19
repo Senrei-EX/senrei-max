@@ -86,9 +86,9 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
   const kPace = calculatePace(categories.kebutuhan.spent, categories.kebutuhan.allocated, false);
   const wPace = calculatePace(categories.keinginan.spent, categories.keinginan.allocated, true);
   
-  // % dihitung dari cycleBasis (budget bersih + buffer + kos) biar jumlah 100%.
+  // % dihitung dari cycleBasis (budget bersih, tanpa buffer & kos yang terpisah).
   const incomeBasis = cycleBasis > 0 ? cycleBasis : (
-    categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated + bufferTotal + (fixedExpenses || 0)
+    categories.kebutuhan.allocated + categories.keinginan.allocated + categories.tabungan.allocated
   );
   const kebutuhanPct = incomeBasis > 0 ? Math.round((categories.kebutuhan.allocated / incomeBasis) * 100) : 50;
   const keinginanPct = incomeBasis > 0 ? Math.round((categories.keinginan.allocated / incomeBasis) * 100) : 30;
