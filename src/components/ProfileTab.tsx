@@ -38,7 +38,8 @@ import {
   ChevronUp,
   Sparkles,
   RefreshCw,
-  CheckCircle2
+  CheckCircle2,
+  Download
 } from "lucide-react";
 
 interface ProfileTabProps {
@@ -472,6 +473,62 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const handleDeleteSub = async (id: number) => {
     if (await confirmAsync("Apakah Anda yakin ingin menghapus langganan ini? Transaksi bulanan yang sudah ter-post tidak akan terhapus.")) {
       await db.subscriptions.delete(id);
+    }
+  };
+
+  // Backup: ekspor seluruh tabel DB ke file JSON
+  const handleExportBackup = async () => {
+    try {
+      const backup = {
+        version: 1,
+        exportedAt: Date.now(),
+        transactions: await db.transactions.toArray(),
+        stages: await db.stages.toArray(),
+        userProfile: await db.userProfile.toArray(),
+        goals: await db.goals.toArray(),
+        subscriptions: await db.subscriptions.toArray(),
+        paymentMethods: await db.paymentMethods.toArray(),
+        installmentPlans: await db.installmentPlans.toArray(),
+        learnedMerchants: await db.learnedMerchants.toArray(),
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `senrei-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Backup berhasil diekspor.", "success");
+    } catch (e) {
+      showToast("Gagal mengekspor backup.", "error");
+    }
+  };
+
+  // Restore: pulihkan dari file JSON (overwrite tiap tabel)
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (data.transactions) await db.transactions.bulkPut(data.transactions);
+      if (data.stages) await db.stages.bulkPut(data.stages);
+      if (data.userProfile) await db.userProfile.bulkPut(data.userProfile);
+      if (data.goals) await db.goals.bulkPut(data.goals);
+      if (data.subscriptions) await db.subscriptions.bulkPut(data.subscriptions);
+      if (data.paymentMethods) await db.paymentMethods.bulkPut(data.paymentMethods);
+      if (data.installmentPlans) await db.installmentPlans.bulkPut(data.installmentPlans);
+      if (data.learnedMerchants) await db.learnedMerchants.bulkPut(data.learnedMerchants);
+      await syncStagesProgress();
+      showToast("Backup berhasil dipulihkan. Muat ulang aplikasi.", "success");
+      setTimeout(() => location.reload(), 1200);
+    } catch (err) {
+      showToast("File backup tidak valid.", "error");
+    } finally {
+      e.target.value = "";
     }
   };
 
@@ -1881,20 +1938,26 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         )}
       </div>
 
-      {/* DANGEROUS SECTION: RESET */}
-      <div className="bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-2xl p-4 space-y-2">
-        <h3 className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider flex items-center gap-1.5">
-          <AlertTriangle className="h-4 w-4 text-[var(--danger-text)]" /> Zona Berbahaya
+      {/* BACKUP & RESTORE */}
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+        <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
+          <Download className="h-4 w-4 text-[var(--accent)]" /> Backup & Pulihkan Data
         </h3>
         <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
-          Mengulang aplikasi akan menghapus seluruh catatan transaksi, kemajuan tahapan tangga prioritas, dan data kustom dari memori browser Anda.
+          Simpan salinan data Anda (transaksi, target, langganan, tahapan) ke file. Pulihkan jika ganti perangkat atau cache browser terhapus.
         </p>
-        <button
-          onClick={onResetApp}
-          className="h-9 px-4 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--danger-border)] hover:bg-[var(--danger-bg)]/50 text-[var(--danger-text)] font-bold text-[10px] transition-all cursor-pointer"
-        >
-          <RotateCcw className="h-3 w-3" /> Mengulang Dari Awal
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleExportBackup}
+            className="flex-1 h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] text-white font-bold text-[10px] transition-all cursor-pointer"
+          >
+            <Download className="h-3 w-3" /> Ekspor Backup
+          </button>
+          <label className="flex-1 h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] text-[var(--text-primary)] font-bold text-[10px] transition-all cursor-pointer hover:bg-[var(--accent-light)]/10">
+            <Upload className="h-3 w-3" /> Pulihkan
+            <input type="file" accept="application/json" className="hidden" onChange={handleImportBackup} />
+          </label>
+        </div>
       </div>
 
       {/* VERSION FOOTER (tampil di semua halaman Settings) */}
@@ -1904,3 +1967,4 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     </div>
   );
 }
+
