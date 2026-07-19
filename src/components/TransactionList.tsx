@@ -239,7 +239,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight flex items-center gap-2">
             Riwayat Transaksi
-            <span className="text-[12px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
+            <span className="text-[12px] font-mono font-bold bg-[rgba(255,255,255,0.1)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full shrink-0">
               {filteredTxs.length}
             </span>
           </h3>
@@ -309,12 +309,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           )}
                         </div>
 
-                        {/* Description + metadata (single line, ellipsis) */}
-                        <p className="min-w-0 truncate text-xs font-bold text-[var(--text-primary)] leading-tight">
-                          {tx.description}
-                          {getMetadataText(tx) && (
-                            <span className="font-normal text-[var(--text-secondary)] font-mono"> {"•"} {getMetadataText(tx)}</span>
-                          )}
+                        {/* Metadata: [Metode] • [Bank] • [Jam] — truncate CSS, konten tetap */}
+                        <p className="min-w-0 truncate text-xs font-normal text-[var(--text-secondary)] leading-tight font-mono">
+                          {getMetadataText(tx)}
                         </p>
 
                         {/* Amount aligned to right */}
