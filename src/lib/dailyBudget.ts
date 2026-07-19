@@ -91,8 +91,12 @@ export function calculateDailyBudget(
     const savingsRate = incomeMonthly > 0 ? (monthlySavingsContribution || 0) / incomeMonthly : 0.1;
     const partialSavings = Math.round(onboardingRemainingCash * savingsRate);
     const partialSpendingCash = Math.max(0, onboardingRemainingCash - partialSavings);
-    
-    return Math.round(partialSpendingCash / effectiveLength);
+
+    // Terapkan buffer (Revisi 4.0) seperti branch normal
+    const buffer = partialSpendingCash * bufferRatio;
+    const spendable = Math.max(0, partialSpendingCash - buffer);
+
+    return Math.round(spendable / effectiveLength);
   }
 
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
