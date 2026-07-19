@@ -429,6 +429,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
 
     setSaveSuccess(true);
+    showToast("Perubahan berhasil disimpan", "success");
     setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
       console.error("Gagal menyimpan profil:", err);
@@ -555,14 +556,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
   return (
     <div className="space-y-4 animate-fadeIn pb-8 relative">
-      {/* Toast Notification — soft hijau elegan */}
-      {saveSuccess && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent-light)] text-[var(--accent)] p-3 rounded-2xl shadow-lg flex items-center gap-2.5 border border-[var(--accent)]/20 animate-slideDown">
-          <CheckCircle2 className="h-5 w-5 text-[var(--accent)] shrink-0" />
-          <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan</span>
-        </div>
-      )}
-
       {/* ABOUT OVERLAY — fullscreen dark screen, render via portal ke body biar fixed works */}
       {activeSection === "about" && createPortal(
         <motion.div

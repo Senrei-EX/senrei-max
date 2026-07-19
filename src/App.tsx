@@ -83,7 +83,7 @@ export default function App() {
   const [goalsSubTab, setGoalsSubTab] = useState<"target" | "edukasi">("target");
   const [showLimitBreakdown, setShowLimitBreakdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">("profil");
+  const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "custom_ai" | "about">("profil");
   
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
@@ -1856,7 +1856,7 @@ interface UserMenuDropdownProps {
   activeTab: string;
   profileSubSection: string;
   setActiveTab: (tab: "dashboard" | "analisis" | "report" | "goals" | "edukasi" | "profil") => void;
-  setProfileSubSection: (section: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about") => void;
+  setProfileSubSection: (section: "profil" | "expenses" | "targets" | "custom_ai" | "about") => void;
   setShowUserMenu: (v: boolean) => void;
   handleResetApp: () => void;
   avatarBtnRef: React.RefObject<HTMLButtonElement | null>;
@@ -1967,35 +1967,17 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
           role="menuitem"
           onClick={() => {
             setActiveTab("profil");
-            setProfileSubSection("preferences");
+            setProfileSubSection("profil");
             setShowUserMenu(false);
           }}
           className={`w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
-            activeTab === "profil" && profileSubSection === "preferences"
+            activeTab === "profil" && profileSubSection === "profil"
               ? "bg-[var(--accent-light)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent)]/20"
               : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)]"
           }`}
         >
           <Settings className="h-4 w-4 text-[var(--accent)] shrink-0" />
           <span>Pengaturan</span>
-        </button>
-
-        {/* AI Endpoint */}
-        <button
-          role="menuitem"
-          onClick={() => {
-            setActiveTab("profil");
-            setProfileSubSection("custom_ai");
-            setShowUserMenu(false);
-          }}
-          className={`w-full h-11 px-3 rounded-xl text-left text-xs font-bold transition-all duration-150 flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
-            activeTab === "profil" && profileSubSection === "custom_ai"
-              ? "bg-[var(--accent-light)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent)]/20"
-              : "text-[var(--text-primary)] hover:bg-[var(--tab-bar)]"
-          }`}
-        >
-          <Sparkles className="h-4 w-4 text-[var(--accent)] shrink-0" />
-          <span>AI Endpoint</span>
         </button>
 
         {/* Tentang Aplikasi */}
