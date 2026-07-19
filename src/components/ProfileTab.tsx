@@ -82,7 +82,20 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const allDone = activeStages.length === 0 && completedCount > 0;
   const activeStage = activeStages[0] || null;
   const activePos = activeStage ? visibleStages.findIndex((s) => s.id === activeStage.id) + 1 : -1;
-  const cycleN = completedCount;
+
+  // CYCLE = berapa banyak siklus gajian yang sudah dilewati sejak pakai app.
+  // Hari ini di siklus pertama -> CYCLE 1.
+  const cycStartDay = profile?.cycleStartDay || 1;
+  const startRef = profile?.onboardedAt ? new Date(profile.onboardedAt) : new Date(0);
+  const now = new Date();
+  const monthsDiff =
+    (now.getFullYear() - startRef.getFullYear()) * 12 +
+    (now.getMonth() - startRef.getMonth());
+  // hitung siklus: tiap lewat cycStartDay di bulan berjalan = +1 siklus
+  const startPastCycleDay =
+    startRef.getDate() >= cycStartDay ? 1 : 0; // 0 kalau mulai sebelum cycle day (siklus pertama = 1)
+  const nowPastCycleDay = now.getDate() >= cycStartDay ? 1 : 0;
+  const cycleN = Math.max(1, monthsDiff + nowPastCycleDay - startPastCycleDay + 1);
   const activeId = activeStage?.id || "";
   const pathTitle = allDone
     ? "ALL VOWS"
