@@ -69,9 +69,31 @@ interface MoneyPersonalityQuizProps {
   onComplete: (personality: MoneyPersonality) => void;
 }
 
+// Display name + deskripsi persona (tema perjalanan, terinspirasi filosofi assassins).
+// Enum internal tetap tidak diubah.
+export const PERSONA_MAP: Record<MoneyPersonality, { name: string; flavor: string }> = {
+  [MoneyPersonality.Avoider]: {
+    name: "THE INITIATE",
+    flavor: "Engkau masih menghindari realitas finansial, baru memulai membangun kebiasaan. Langkah pertamamu adalah berani melihat yang selama ini engkau hindari.",
+  },
+  [MoneyPersonality.Vigilance]: {
+    name: "THE OBSERVER",
+    flavor: "Engkau sangat waspada dan teliti menjaga setiap rupiah, bak benteng yang tak tertembus. Namun waspadalah agar kehati-hatian tidak mengurungmu dalam keragu-raguan.",
+  },
+  [MoneyPersonality.Status]: {
+    name: "THE CHASER",
+    flavor: "Engkau terdorong oleh pencapaian dan pengakuan, rentan mengejar status hingga lupa pada porsi yang sejati. Pahami bahwa nilai tidak diukur dari gemerlap semu.",
+  },
+  [MoneyPersonality.Focus]: {
+    name: "THE MENTOR",
+    flavor: "Engkau disiplin, konsisten, dan mampu mengelola keuangan dengan tajam. Fokusmu kini: menyempurnakan rencana jangka panjang bak seorang yang membimbing jalannya sendiri.",
+  },
+};
+
 export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQuizProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<MoneyPersonality[]>([]);
+  const [result, setResult] = useState<MoneyPersonality | null>(null);
 
   const handleAnswerSelect = (type: MoneyPersonality) => {
     const updatedAnswers = [...answers];
@@ -104,9 +126,32 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
         }
       });
 
-      onComplete(dominant);
+      setResult(dominant);
     }
   };
+
+  if (result) {
+    const persona = PERSONA_MAP[result];
+    return (
+      <div className="w-full max-w-lg mx-auto bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm text-center animate-fadeIn space-y-4">
+        <span className="text-[9px] tracking-[0.35em] uppercase text-[var(--accent)]/60 font-sans block">
+          Profil Perjalananmu
+        </span>
+        <h3 className="font-display text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+          {persona.name}
+        </h3>
+        <p className="font-display text-sm italic text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto">
+          &ldquo;{persona.flavor}&rdquo;
+        </p>
+        <button
+          onClick={() => onComplete(result)}
+          className="mt-2 w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-white font-bold text-sm transition-all cursor-pointer"
+        >
+          Lanjutkan Perjalanan <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
 
   const handlePrev = () => {
     if (currentStep > 0) {

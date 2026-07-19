@@ -9,6 +9,7 @@ import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
 import { Overlay } from "./ui/Overlay";
 import { motion } from "motion/react";
+import { PERSONA_MAP } from "./MoneyPersonalityQuiz";
 import { useTheme } from "../lib/ThemeContext";
 import {
   User, 
@@ -613,33 +614,27 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             <p className="text-[9px] tracking-[0.35em] uppercase text-[#C4983E]/50 font-sans mb-3">
               CLASS DETECTED
             </p>
-            {(() => {
-              const CLASS_MAP: Record<string, { name: string; flavor: string }> = {
-                [MoneyPersonality.Avoider]: { name: "THE AVOIDER", flavor: "Berlari dari angka, bukan dari kenyataan." },
-                [MoneyPersonality.Vigilance]: { name: "THE VIGILANT", flavor: "Menjaga tiap rupiah seolah itu benteng terakhir." },
-                [MoneyPersonality.Status]: { name: "THE STATUS SEEKER", flavor: "Berjalan gemerlap, meski jalan belum tentu kokoh." },
-                [MoneyPersonality.Focus]: { name: "THE PATH KEEPER", flavor: "Melangkah pasti, tanpa tergesa, tanpa ragu." },
-              };
-              const entry = profile.moneyPersonality ? CLASS_MAP[profile.moneyPersonality] : null;
-              if (entry) {
+              {(() => {
+                const entry = profile.moneyPersonality ? PERSONA_MAP[profile.moneyPersonality] : null;
+                if (entry) {
+                  return (
+                    <>
+                      <p className="font-display text-xl font-semibold text-[#C4983E] leading-tight">{entry.name}</p>
+                      <p className="font-display text-sm italic text-white/80 leading-relaxed mt-2 max-w-xs px-4">
+                        &ldquo;{entry.flavor}&rdquo;
+                      </p>
+                    </>
+                  );
+                }
                 return (
-                  <>
-                    <p className="font-display text-xl font-semibold text-[#C4983E] leading-tight">{entry.name}</p>
-                    <p className="font-display text-sm italic text-white/80 leading-relaxed mt-2 max-w-xs px-4">
-                      &ldquo;{entry.flavor}&rdquo;
-                    </p>
-                  </>
+                  <div>
+                    <p className="text-xs text-white/40">Profils not yet detected</p>
+                    <button onClick={() => setActiveSection("profil")} className="mt-3 text-[10px] tracking-wide uppercase text-[#C4983E]/70 hover:text-[#C4983E] transition-colors cursor-pointer">
+                      Take the Quiz
+                    </button>
+                  </div>
                 );
-              }
-              return (
-                <div>
-                  <p className="text-xs text-white/40">Class not yet detected</p>
-                  <button onClick={() => setActiveSection("profil")} className="mt-3 text-[10px] tracking-wide uppercase text-[#C4983E]/70 hover:text-[#C4983E] transition-colors cursor-pointer">
-                    Take the Quiz
-                  </button>
-                </div>
-              );
-            })()}
+              })()}
           </div>
 
           {/* Push credit ke bawah */}
