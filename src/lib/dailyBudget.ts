@@ -92,8 +92,10 @@ export function calculateDailyBudget(
     const basis = onboardingRemainingCash || 0;
     const partialBuffer = Math.round(basis * bufferRatio);   // 200rb dari 2jt (10% sisa)
     const budgetBersih = Math.max(0, basis - partialBuffer);
+    // monthlySavingsContribution = nominal (misal 800rb dari slider 10% × 8jt).
+    // Bagi dengan incomeMonthly (gaji penuh), BUKAN basis (sisa partial).
     const tabPct = (monthlySavingsContribution !== undefined && monthlySavingsContribution > 0)
-      ? Math.min(1, monthlySavingsContribution / Math.max(1, basis))
+      ? Math.min(1, monthlySavingsContribution / Math.max(1, incomeMonthly))
       : 0.20;
     const partialSavings = Math.round(budgetBersih * tabPct);
     const spendable = Math.max(0, basis - partialBuffer - partialSavings);
@@ -106,7 +108,7 @@ export function calculateDailyBudget(
   const buffer = Math.round(incomeMonthly * bufferRatio); // 10% dari gross
   const budgetBersih = Math.max(0, incomeMonthly - fixedRentAmount - buffer);
   const tabPct = (monthlySavingsContribution !== undefined && monthlySavingsContribution > 0)
-    ? Math.min(100, monthlySavingsContribution) / 100
+    ? Math.min(1, monthlySavingsContribution / Math.max(1, incomeMonthly))
     : 0.20;
   const savingsPortion = Math.round(budgetBersih * tabPct); // % dari slider
   const spendable = Math.max(0, budgetBersih - savingsPortion);
