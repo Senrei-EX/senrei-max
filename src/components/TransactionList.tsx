@@ -239,9 +239,6 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight flex items-center gap-2">
             Riwayat Transaksi
-            <span className="text-[11px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
-              {filteredTxs.length}
-            </span>
           </h3>
           {isCustomDay && (
             <span className="flex gap-2 shrink-0">
@@ -310,14 +307,12 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         </div>
 
                         {/* Description + metadata (single line, ellipsis) */}
-                        <div className="min-w-0 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
-                          <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate">
-                            {tx.description}
-                          </p>
-                          <span className="text-[9px] text-[var(--text-secondary)] font-mono shrink-0 truncate">
-                            {getMetadataText(tx)}
-                          </span>
-                        </div>
+                        <p className="min-w-0 truncate text-xs font-bold text-[var(--text-primary)] leading-tight">
+                          {tx.description}
+                          {getMetadataText(tx) && (
+                            <span className="font-normal text-[var(--text-secondary)] font-mono"> {"•"} {getMetadataText(tx)}</span>
+                          )}
+                        </p>
 
                         {/* Amount aligned to right */}
                         <span className={`text-xs font-mono font-bold text-right shrink-0 ${
@@ -338,6 +333,10 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         >
                           {/* Detailed Grid */}
                           <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[10px] text-[var(--text-secondary)] bg-[var(--card)]/70 p-3 rounded-xl border border-[var(--border-light)]">
+                            <div>
+                              <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Waktu Transaksi</span>
+                              <span className="text-[var(--text-primary)] font-bold font-mono">{new Date(tx.timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>
+                            </div>
                             <div>
                               <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Aktivitas</span>
                               <span className="text-[var(--text-primary)] font-bold">{tx.aiDetails?.activity || "-"}</span>
@@ -366,12 +365,6 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                               <div className="col-span-2">
                                 <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Lokasi</span>
                                 <span className="text-[var(--text-primary)] font-semibold">📍 {tx.aiDetails.location}</span>
-                              </div>
-                            )}
-                            {tx.aiDetails?.explanation && (
-                              <div className="col-span-2 border-t border-[var(--border-light)] pt-2">
-                                <span className="font-bold text-[var(--text-muted)] block uppercase tracking-wider text-[8px] font-mono">Asumsi AI</span>
-                                <span className="text-[var(--text-primary)] italic font-sans">{tx.aiDetails.explanation}</span>
                               </div>
                             )}
                           </div>
