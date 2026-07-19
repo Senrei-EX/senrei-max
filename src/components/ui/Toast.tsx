@@ -10,6 +10,7 @@ interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  leaving?: boolean;
 }
 
 interface ToastContextType {
@@ -30,8 +31,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const showToast = useCallback((message: string, type: ToastType = "info") => {
     const id = nextToastId++;
     setToasts((prev) => [...prev, { id, message, type }]);
+    // Trigger exit animation, then remove after it finishes
     setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.map((t) => t.id === id ? { ...t, leaving: true } : t));
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 250);
     }, 3000);
   }, []);
 
@@ -54,7 +59,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold animate-slideDown border ${
+              className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold border ${
+                toast.leaving ? "animate-fadeOut" : "animate-slideDown"
+              } ${
                 toast.type === "success"
                   ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
                   : toast.type === "error"
