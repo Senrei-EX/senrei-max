@@ -87,11 +87,13 @@ export function calculateDailyBudget(
     const effectiveLength = totalDays - onboardingCycleDay + 1;
     if (effectiveLength <= 0) return 0;
 
-    // onboarding_remaining_cash SUDAH final (sisa setelah tabungan + buffer dipotong
-    // dari gaji PAS onboarding). Jadi dailyMax = sisa kas / sisa hari.
-    // Tabungan & buffer di-declare di awal siklus (tidak dihitung ulang dari sisa kas
-    // agar gak double-potong saat mid-cycle user ubah setting).
-    const spendable = onboardingRemainingCash;
+    // onboarding_remaining_cash = SISA SEMUA UANG pas onboard (BELUM dipotong tabungan/buffer).
+    // Declare di awal siklus: potong tabungan 10% + buffer 10% DARI sisa ini.
+    const savingsRate = incomeMonthly > 0 ? (monthlySavingsContribution || 0) / incomeMonthly : 0.1;
+    const partialSavings = Math.round((onboardingRemainingCash || 0) * savingsRate); // 200rb dari 2jt
+    const afterSavings = Math.max(0, (onboardingRemainingCash || 0) - partialSavings);
+    const partialBuffer = Math.round(afterSavings * bufferRatio); // 180rb (10% dari 1.8jt)
+    const spendable = Math.max(0, afterSavings - partialBuffer); // 1.62jt
     return Math.round(spendable / effectiveLength);
   }
 

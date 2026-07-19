@@ -670,6 +670,7 @@ export default function App() {
   let spentKebutuhan = 0;
   let spentKeinginan = 0;
   let savedTabungan = 0;
+  let spentTetap = 0;
 
   // Kos/sewa (fixedRentAmount) dipotong dari daily budget via calculateDailyBudget.
   // Untuk badge "Terpotong biaya tetap" di PaceBar.
@@ -697,9 +698,10 @@ export default function App() {
                              isCardFunding;
 
       // CC/PL non-cicilan TETAP masuk kategori (akrual hari itu), cicilan juga.
-      // Hanya exclude kalau isFixedExpense (tagihan rutin terpisah).
-      const ignoreMonthly = tx.isFixedExpense;
-      if (!ignoreMonthly) {
+      // isFixedExpense (kos/listrik/langganan) -> reflektif ke spentTetap, gak potong Pokok/Jajan.
+      if (tx.isFixedExpense) {
+        spentTetap += tx.amount;
+      } else {
         if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
         else if (tx.category === "keinginan") spentKeinginan += tx.amount;
       }
@@ -707,15 +709,23 @@ export default function App() {
     }
   });
 
-  // Tabungan DIKUNCI ke set user (10% dari income = 800rb dari 8jt), gak fluktuatif.
-  // Di-declare di awal siklus (gak dihitung ulang dari sisa kas).
-  const allocatedTabungan = profile?.monthlySavingsContribution !== undefined
-    ? profile.monthlySavingsContribution
-    : Math.round((profile?.incomeMonthly || 0) * 0.1);
+  // Tabungan DIKUNCI ke set user, declare di awal siklus.
+  // Partial: 10% dari SISA KAS (onboarding_remaining_cash) — karena sisa 2jt
+  //   SUDAH bersih dari tabungan+buffer 10% yang dipotong pas gaji masuk tgl 28.
+  //   Jadi tabungan siklus ini = 10% * 2jt = 200rb (bukan 800rb dari gaji penuh).
+  // Fresh: 10% dari income penuh (800rb dari 8jt).
+  const savingsRate = (profile?.incomeMonthly || 0) > 0
+    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.1)) / (profile?.incomeMonthly || 0)
+    : 0.1;
+  const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? Math.round((onboardingRemainingCash || 0) * savingsRate)
+    : (profile?.monthlySavingsContribution !== undefined
+      ? profile.monthlySavingsContribution
+      : Math.round((profile?.incomeMonthly || 0) * 0.1));
 
   // Partial: basis spendable = sisa kas (onboarding_remaining_cash) yang SUDAH bersih
   // (tabungan+buffer udah dipotong pas onboarding). Kebutuhan/Keinginan split dari sini.
-  // Normal: basis = income - tabungan (tabungan udah dipotong, buffer dipotong di dailyMax).
+  // Fresh: basis = income - tabungan (tabungan udah dipotong, buffer dipotong di dailyMax).
   const baseSpendable = isFirstCyclePartial && onboardingRemainingCash !== null
     ? onboardingRemainingCash
     : (profile?.incomeMonthly || 0) - allocatedTabungan;
@@ -723,6 +733,13 @@ export default function App() {
   const allocatedKeinginan = Math.round(baseSpendable * 0.375);
 
   const dailyBudget = eff.dailyMax;
+
+  // Total budget siklus buat basis persen PaceBar.
+  // Partial: sisa semua uang (2jt) = basis siklus ini.
+  // Fresh: income penuh (8jt).
+  const cycleBasis = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? onboardingRemainingCash
+    : (profile?.incomeMonthly || 0);
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
@@ -1107,7 +1124,7 @@ export default function App() {
                 cycleLength={isFirstCyclePartial ? trackedLength : totalDaysInMonth}
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
-                incomeMonthly={profile?.incomeMonthly || 0}
+                incomeMonthly={cycleBasis}
                 activeStageId={activeStage?.id || "dana_darurat"}
                 onQuickDeposit={handleTriggerQuickDeposit}
               />
