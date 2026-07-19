@@ -46,7 +46,7 @@ import {
 interface ProfileTabProps {
   profile: UserProfile;
   onResetApp: () => void;
-  initialSection?: "profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about";
+  initialSection?: "profil" | "expenses" | "targets" | "custom_ai" | "about";
 }
 
 // Payment method & funding source dikelola di paymentRegistry.ts (SSOT P1).
@@ -56,7 +56,7 @@ const ALL_FUNDING_SOURCES = getFundingSources([], false);
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
   const { mode, setMode } = useTheme();
   const { showToast } = useToast();
-  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "preferences" | "custom_ai" | "security" | "about">(initialSection as any);
+  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "custom_ai" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
   // Sync initialSection prop only when it actually changes from the parent
@@ -669,12 +669,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       {/* SECTIONS TABS */}
       <div className="flex gap-1.5 p-1 bg-[var(--tab-bar)] border border-slate-205 rounded-2xl overflow-x-auto scrollbar-none">
         {[
-          { id: "profil", label: "Identitas" },
+          { id: "profil", label: "Akun & Identitas" },
           { id: "expenses", label: "Biaya Tetap" },
           { id: "targets", label: "Target Tangga" },
-          { id: "preferences", label: "Akun" },
           { id: "custom_ai", label: "AI Endpoint" },
-          { id: "security", label: "Kunci PIN" },
           { id: "about", label: "Tentang" }
         ].map((sec) => (
           <button
@@ -933,6 +931,292 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 <option value={MoneyPersonality.Status}>💎 Status (Konsumtif / Gengsi Sosial)</option>
                 <option value={MoneyPersonality.Avoider}>🙈 Avoider (Menghindari Urusan Uang)</option>
               </CustomSelect>
+            </div>
+
+            <hr className="border-t border-[var(--border-light)] my-1" />
+
+            {/* === BAGIAN AKUN: Cara Bayar & Rekening (dulu tab "Akun") === */}
+            <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl">
+              <p className="text-[10px] text-[var(--text-primary)] leading-normal">
+                ⚙️ Checklist cara bayar & rekening yang biasa Anda gunakan. Opsi input manual akan menyaring pilihan Anda agar proses pencatatan tidak terganggu opsi tak penting!
+              </p>
+            </div>
+
+            {/* 1. Preferred Payment Methods */}
+            <div className="space-y-2">
+              <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Cara Pembayaran Aktif</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ALL_PAYMENT_METHODS.map((item) => {
+                  const isChecked = preferredPaymentMethods.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (isChecked) {
+                          if (preferredPaymentMethods.length > 1) {
+                            setPreferredPaymentMethods(preferredPaymentMethods.filter((x) => x !== item.id));
+                          }
+                        } else {
+                          setPreferredPaymentMethods([...preferredPaymentMethods, item.id]);
+                        }
+                      }}
+                      className={`p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                        isChecked
+                          ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)] font-bold"
+                          : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <span className="truncate mr-1">{item.label}</span>
+                      <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
+                        {isChecked && "✓"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Preferred Funding Sources */}
+            <div className="space-y-3 pt-2 border-t border-[var(--border)]">
+              <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Daftar Rekening & Dompet Digital</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  ...ALL_FUNDING_SOURCES,
+                  ...customFundingSources
+                ].map((item) => {
+                  const isChecked = preferredFundingSources.includes(item.id);
+                  const isCustom = customFundingSources.some(c => c.id === item.id);
+                  return (
+                    <div key={item.id} className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isChecked) {
+                            if (preferredFundingSources.length > 1) {
+                              setPreferredFundingSources(preferredFundingSources.filter((x) => x !== item.id));
+                            }
+                          } else {
+                            setPreferredFundingSources([...preferredFundingSources, item.id]);
+                          }
+                        }}
+                        className={`w-full p-2 rounded-xl text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
+                          isChecked
+                            ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)] font-bold"
+                            : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        <span className="truncate mr-1">{item.label}</span>
+                        <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
+                          {isChecked && "✓"}
+                        </span>
+                      </button>
+
+                      {isCustom && (
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (await confirmAsync(`Hapus custom rekening/kartu "${item.id}"?`)) {
+                              setCustomFundingSources(customFundingSources.filter(c => c.id !== item.id));
+                              setPreferredFundingSources(preferredFundingSources.filter(x => x !== item.id));
+                            }
+                          }}
+                          className="absolute -top-1.5 -right-1.5 bg-[var(--danger-bg)]0 hover:bg-[var(--danger-text)] text-white rounded-full w-4 h-4 flex items-center justify-center text-[7px] font-black shadow-sm cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Add Custom Funding Source Form */}
+              <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-2.5 mt-2">
+                <span className="text-[9px] font-bold text-[var(--text-primary)] block uppercase tracking-wider">➕ Tambah Rekening / Kartu Baru</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Nama Kartu/Bank</span>
+                    <input
+                      type="text"
+                      placeholder="Contoh: CC BNI Style"
+                      id="custom-source-name"
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Jenis</span>
+                    <select
+                      id="custom-source-category"
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none"
+                    >
+                      <option value="Kartu Kredit">💳 Kartu Kredit</option>
+                      <option value="PayLater / Limit Kredit">💸 PayLater / BNPL</option>
+                      <option value="Bank Account">🏦 Rekening Bank</option>
+                      <option value="E-Wallet">📲 E-Wallet</option>
+                      <option value="Tunai / Kas Kecil">💵 Tunai / Kas</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nameInput = document.getElementById("custom-source-name") as HTMLInputElement;
+                    const catSelect = document.getElementById("custom-source-category") as HTMLSelectElement;
+                    if (!nameInput || !catSelect) return;
+                    const name = nameInput.value.trim();
+                    const category = catSelect.value;
+                    if (!name) {
+                      alert("Nama rekening/kartu tidak boleh kosong!");
+                      return;
+                    }
+
+                    const combined = [
+                      ...ALL_FUNDING_SOURCES,
+                      ...customFundingSources
+                    ];
+                    if (combined.some(c => c.id.toLowerCase() === name.toLowerCase())) {
+                      alert("Rekening/kartu dengan nama ini sudah ada!");
+                      return;
+                    }
+
+                    let emoji = "🏦";
+                    if (category === "Kartu Kredit") emoji = "💳";
+                    else if (category === "PayLater / Limit Kredit") emoji = "💸";
+                    else if (category === "E-Wallet") emoji = "📲";
+                    else if (category === "Tunai / Kas Kecil") emoji = "💵";
+
+                    const newSource = {
+                      id: name,
+                      label: `${emoji} ${name}`,
+                      category
+                    };
+
+                    setCustomFundingSources([...customFundingSources, newSource]);
+                    setPreferredFundingSources([...preferredFundingSources, name]);
+                    nameInput.value = "";
+                  }}
+                  className="w-full py-1.5 bg-[var(--accent)] text-white rounded-lg text-xs font-bold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                >
+                  Tambahkan Rekening/Kartu
+                </button>
+              </div>
+            </div>
+
+            {/* Theme Toggle — 3 modes */}
+            <div className="space-y-2">
+              <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider">Tema Aplikasi</span>
+              <div className="flex gap-1 p-1 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)]">
+                {[
+                  { value: "light" as const, label: "☀ Terang" },
+                  { value: "dark" as const, label: "☾ Gelap" },
+                  { value: "system" as const, label: "▣ Sistem" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setMode(opt.value)}
+                    className={`flex-1 px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                      mode === opt.value
+                        ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-sm"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <hr className="border-t border-[var(--border-light)] my-1" />
+
+            {/* === BACKUP & RESTORE (satu-satunya lokasi) === */}
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+              <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
+                <Download className="h-4 w-4 text-[var(--accent)]" /> Backup & Pulihkan Data
+              </h3>
+              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
+                Simpan salinan data Anda (transaksi, target, langganan, tahapan) ke file. Pulihkan jika ganti perangkat atau cache browser terhapus.
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={handleExportBackup}
+                  className="flex-1 py-2 rounded-xl bg-[var(--accent-light)] border border-[var(--accent)]/20 text-[var(--accent)] text-[11px] font-bold hover:bg-[var(--accent)]/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="h-3 w-3" /> Ekspor Backup
+                </button>
+                <button
+                  onClick={() => document.getElementById("import-backup-input")?.click()}
+                  className="flex-1 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text-secondary)] text-[11px] font-bold hover:text-[var(--text-primary)] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="h-3 w-3" /> Pulihkan
+                </button>
+                <input id="import-backup-input" type="file" accept="application/json" className="hidden" onChange={handleImportBackup} />
+              </div>
+            </div>
+
+            <hr className="border-t border-[var(--border-light)] my-1" />
+
+            {/* === KUNCI PIN (paling bawah Akun & Identitas) === */}
+            <div className="space-y-4">
+              <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-[var(--accent)] text-xs">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <span>Kunci PIN Keamanan Aplikasi</span>
+                </div>
+                <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
+                  Kunci PIN melindungi catatan keuangan Anda di perangkat ini agar tidak sembarang dibuka oleh orang lain yang meminjam HP/PC Anda.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinLockEnabled(!pinLockEnabled);
+                    if (pinLockEnabled) {
+                      setPinLockCode("");
+                    }
+                  }}
+                  className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer transition-all ${
+                    pinLockEnabled
+                      ? "bg-[var(--accent-light)] border-emerald-250 text-[var(--accent)] font-bold"
+                      : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                      pinLockEnabled ? "border-[var(--accent)]" : "border-[var(--border)]"
+                    }`}>
+                      {pinLockEnabled && <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />}
+                    </div>
+                    <span className="text-xs font-bold">Aktifkan Kunci PIN</span>
+                  </div>
+                  <span className="text-[10px] uppercase font-mono tracking-widest">{pinLockEnabled ? "AKTIF" : "NONAKTIF"}</span>
+                </button>
+
+                {pinLockEnabled && (
+                  <div className="space-y-2 pt-2 border-t border-[var(--border)] animate-slideDown">
+                    <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold">Buat / Masukkan PIN Baru (4 atau 6 Digit Angka)</label>
+                    <input
+                      type="password"
+                      maxLength={6}
+                      pattern="[0-9]*"
+                      inputMode="numeric"
+                      placeholder="Masukkan PIN Anda"
+                      value={pinLockCode}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, "");
+                        setPinLockCode(val);
+                      }}
+                      className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
+                    />
+                    <span className="text-[9px] text-[var(--text-secondary)] block leading-normal">
+                      *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1559,7 +1843,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </div>
         )}
 
-        {activeSection === "preferences" && (
+        {false && (
           <div className="space-y-4 animate-fadeIn max-h-[380px] overflow-y-auto pr-1">
             <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl">
               <p className="text-[10px] text-[var(--text-primary)] leading-normal">
@@ -1891,7 +2175,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           </div>
         )}
 
-        {activeSection === "security" && (
+        {false && (
           <div className="space-y-4 animate-fadeIn">
             <div className="p-3 bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-[var(--accent)] text-xs">
@@ -1973,28 +2257,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           )}
         </div>
         )}
-      </div>
-
-      {/* BACKUP & RESTORE */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
-        <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
-          <Download className="h-4 w-4 text-[var(--accent)]" /> Backup & Pulihkan Data
-        </h3>
-        <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
-          Simpan salinan data Anda (transaksi, target, langganan, tahapan) ke file. Pulihkan jika ganti perangkat atau cache browser terhapus.
-        </p>
-        <div className="flex gap-2">
-          <button
-            onClick={handleExportBackup}
-            className="flex-1 h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] text-white font-bold text-[10px] transition-all cursor-pointer"
-          >
-            <Download className="h-3 w-3" /> Ekspor Backup
-          </button>
-          <label className="flex-1 h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] text-[var(--text-primary)] font-bold text-[10px] transition-all cursor-pointer hover:bg-[var(--accent-light)]/10">
-            <Upload className="h-3 w-3" /> Pulihkan
-            <input type="file" accept="application/json" className="hidden" onChange={handleImportBackup} />
-          </label>
-        </div>
       </div>
 
       {/* VERSION FOOTER (tampil di semua halaman Settings) */}
