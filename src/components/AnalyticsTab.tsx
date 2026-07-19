@@ -413,18 +413,19 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     return { pokokList, jajanList, totalPokok, totalJajan };
   }, [currentMonthTransactions]);
 
-  // 6. DANA DARURAT (MOCK PROGRESSIVE METRICS)
+  // 6. DANA DARURAT (real, from db.stages dana_darurat)
+  const stages = useLiveQuery(() => db.stages.toArray(), []) || [];
   const emergencyFundStats = useMemo(() => {
-    // Safe standard living cost: 6x of normal expenses or budget standard
-    const target = (monthlyIncome > 0 ? monthlyIncome : 5000000) * 3;
-    const accumulated = 3450000; // Let's mock a realistic high-value tracking
-    const percentage = Math.round((accumulated / target) * 100);
+    const stage = stages.find((s) => s.id === "dana_darurat");
+    const target = stage?.targetAmount || (monthlyIncome > 0 ? monthlyIncome : 5000000) * 3;
+    const accumulated = stage?.currentAmount || 0;
+    const percentage = target > 0 ? Math.round((accumulated / target) * 100) : 0;
     const shortfall = Math.max(0, target - accumulated);
     const contributionThisMonth = currentMonthTransactions
       .filter(tx => tx.category === TransactionCategory.Tabungan)
       .reduce((sum, tx) => sum + tx.amount, 0);
-    
-    const avgMonthlyContribution = 500000;
+
+    const avgMonthlyContribution = contributionThisMonth > 0 ? contributionThisMonth : 0;
     const estimatedMonths = avgMonthlyContribution > 0 ? Math.ceil(shortfall / avgMonthlyContribution) : 0;
 
     return {
@@ -436,7 +437,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       avgMonthlyContribution,
       estimatedMonths
     };
-  }, [monthlyIncome, currentMonthTransactions]);
+  }, [monthlyIncome, currentMonthTransactions, stages]);
 
   // 7. BILLS & RECURRING (real data from db.subscriptions)
   const { cycleStartDay } = { cycleStartDay: profile?.cycleStartDay || 1 };
