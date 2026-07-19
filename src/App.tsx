@@ -731,8 +731,11 @@ export default function App() {
   const spendableBeforeBuffer = allocatedKebutuhan + allocatedKeinginan;
   const spendableAfterBuffer = Math.max(0, Math.round(spendableBeforeBuffer * (1 - bufferRatio)));
 
-  const dailyBudget = totalDaysInMonth > 0
-    ? Math.round(spendableAfterBuffer / totalDaysInMonth)
+  // Tengah-periode: bagi dengan sisa hari (trackedLength), bukan total hari cycle penuh
+  const budgetDivisor = isFirstCyclePartial ? trackedLength : totalDaysInMonth;
+
+  const dailyBudget = budgetDivisor > 0
+    ? Math.round(spendableAfterBuffer / budgetDivisor)
     : 0;
 
   const categoriesData = {
