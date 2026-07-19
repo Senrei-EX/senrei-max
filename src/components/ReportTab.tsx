@@ -20,12 +20,12 @@ export function ReportTab() {
   const [insightError, setInsightError] = useState("");
 
 
-  // Helper to determine cycle key (e.g. "Mei 2026")
+  // Helper to determine cycle key as a range (e.g. "28 Jun–27 Jul 2026")
   const getCycleKey = (timestamp: number, cycleStartDay: number = 25) => {
     const date = new Date(timestamp);
     let year = date.getFullYear();
     let month = date.getMonth(); // 0-11
-    
+
     // If the day is before the cycleStartDay, it belongs to the previous month's cycle
     if (date.getDate() < cycleStartDay) {
       month -= 1;
@@ -34,12 +34,24 @@ export function ReportTab() {
         year -= 1;
       }
     }
-    
+
+    // Cycle runs from cycleStartDay (this month) to cycleStartDay-1 (next month)
+    const startMonth = month;
+    const startYear = year;
+    let endMonth = month + 1;
+    let endYear = year;
+    if (endMonth > 11) {
+      endMonth = 0;
+      endYear += 1;
+    }
+
     const monthNames = [
-      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", 
+      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
       "Jul", "Agt", "Sep", "Okt", "Nov", "Des"
     ];
-    return `${monthNames[month]} ${year}`;
+    const startDay = Math.min(cycleStartDay, new Date(startYear, startMonth + 1, 0).getDate());
+    const endDay = Math.min(cycleStartDay - 1 || 1, new Date(endYear, endMonth + 1, 0).getDate());
+    return `${startDay} ${monthNames[startMonth]}–${endDay} ${monthNames[endMonth]} ${startYear}`;
   };
 
   // Sync cache contents to local states
