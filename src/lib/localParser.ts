@@ -88,6 +88,41 @@ const TABUNGAN_KEYWORDS = [
   "tabungan", "logam mulia"
 ];
 
+// Merchant Gazetteer (F&B / retail Indonesia paling umum).
+// Dipakai untuk memisahkan item vs merchant ("kopi susu bloom" -> item="kopi susu", merchant="bloom").
+// Bisa match sebagai substring (mis. "kopi kenangan" -> "kenangan") maupun token persis.
+export const MERCHANT_GAZETTEER: string[] = [
+  // Kopi & Cemilan
+  "starbucks", "kopi kenangan", "kenangan", "janji jiwa", "fore", "tuku", "tukucafe", "mixue",
+  "chatime", "boba", "jco", "dunkin", "donatelo", "kfc", "mcd", "mcdonald", "burger king",
+  "cafe", "kafe", "bloom", "anthropic", "tomoro", "toffin", "ktp", "kopitiam", "phin",
+  "soeg", "es teh indonesia", "esteh", "tehsu", "hause", "shiu", "kaldi", "danube",
+  // Fast food & resto
+  "mcdonalds", "wendys", "pizza hut", "ph", "solaria", "hokben", "sate khas senayan",
+  "bakmi gm", "gm", "cafetaria", "rico rico", "pezzo", "dominos", "pizza", "resto",
+  "rm sederhana", "sederhana", "padang", "warteg", "warung",
+  // Retail & minimarket
+  "indomaret", "alfamart", "alfa", "indomarco", "yomart", "circle k", "circlek", "familymart",
+  "lawson", "superindo", "giant", "hypermart", "carefour", "carrefour", "transmart",
+  "ranch market", "foodhall", "grand lucky", "supermarket", "gramedia", "kinokuniya",
+  // Marketplace & ecommerce
+  "shopee", "tokopedia", "tokped", "lazada", "blibli", "bukalapak", "buka lapak", "akulaku",
+  "tiktok shop", "tiktokshop", "social deal", "erafone", "ibox", "digimap", "bli",
+  // Pharmacy & lainnya
+  "apotek", "k24", "guardian", "watson", "watsons", "sasa", "century", "kimia farma",
+  "unilever", "indomie", "nestle", "ultrajaya",
+];
+
+/** Cari merchant di teks (substring, case-insensitive). Return nama merchant asli dari gazetteer. */
+function findMerchantInText(textLower: string): string | null {
+  // Urutkan by length desc supaya match paling spesifik duluan ("kopi kenangan" sebelum "kenangan")
+  const sorted = [...MERCHANT_GAZETTEER].sort((a, b) => b.length - a.length);
+  for (const m of sorted) {
+    if (textLower.includes(m)) return m;
+  }
+  return null;
+}
+
 export function fallbackLocalParser(text: string) {
   const lowercase = text.toLowerCase().trim();
   
@@ -262,21 +297,23 @@ export function fallbackLocalParser(text: string) {
       stageLink = "dana_pensiun";
     }
 
-    // Rule 3c: Dana Darurat tidak boleh menerima kontribusi investasi
-    if (stageLink !== "dana_darurat") {
-      if (/\b(?:saham|reksadana|reksa dana|obligasi|sbn|ori|sukuk|emas|invest|porto|portofolio)\b/.test(lowercase)) {
+    // Rule 3c: Dana Darurat tidak boleh menerima kontribusi investasi,
+    // TAPI investmentType TETAP diisi (data tidak hilang) terlepas stageLink,
+    // konsisten dengan jalur AI — berguna kalau user ganti stage nanti.
+    if (/\b(?:saham|reksadana|reksa dana|obligasi|sbn|ori|sukuk|emas|invest|porto|portofolio)\b/.test(lowercase)) {
+      if (stageLink !== "dana_darurat") {
         subCategory = "investasi";
-        if (lowercase.includes("saham")) {
-          investmentType = "saham";
-        } else if (lowercase.includes("reksadana") || lowercase.includes("reksa dana")) {
-          investmentType = "reksadana";
-        } else if (lowercase.includes("obligasi") || lowercase.includes("sbn") || lowercase.includes("ori") || lowercase.includes("sukuk")) {
-          investmentType = "obligasi";
-        } else if (lowercase.includes("emas") || lowercase.includes("logam mulia")) {
-          investmentType = "emas";
-        } else {
-          investmentType = "reksadana";
-        }
+      }
+      if (lowercase.includes("saham")) {
+        investmentType = "saham";
+      } else if (lowercase.includes("reksadana") || lowercase.includes("reksa dana")) {
+        investmentType = "reksadana";
+      } else if (lowercase.includes("obligasi") || lowercase.includes("sbn") || lowercase.includes("ori") || lowercase.includes("sukuk")) {
+        investmentType = "obligasi";
+      } else if (lowercase.includes("emas") || lowercase.includes("logam mulia")) {
+        investmentType = "emas";
+      } else {
+        investmentType = "reksadana";
       }
     }
   }
@@ -302,6 +339,14 @@ export function fallbackLocalParser(text: string) {
     location = locationMatch[1].trim();
     // Bersihkan lokasi dari bagian item
     cleaned = cleaned.replace(/\b(?:di|@|at)\s+.+?(?=\s+(?:cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta)\b|$)/i, "").trim();
+  }
+
+  // Deteksi Merchant dari gazetteer (pisah item vs merchant)
+  let detectedMerchant: string | null = findMerchantInText(cleaned.toLowerCase());
+  if (detectedMerchant) {
+    // Buang nama merchant dari cleaned supaya tidak masuk item
+    const esc = detectedMerchant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    cleaned = cleaned.replace(new RegExp(esc, "gi"), "").replace(/\s+/g, " ").trim();
   }
 
   // Deteksi Aktivitas/Kata Kerja awal
@@ -342,6 +387,8 @@ export function fallbackLocalParser(text: string) {
   } else if (/\b(?:online|gojek|grab|gofood|grabfood|maxim|shopeefood)\b/.test(lowercase)) {
     merchantChannel = "Online Store";
   } else if (location) {
+    merchantChannel = "Offline Store";
+  } else if (detectedMerchant) {
     merchantChannel = "Offline Store";
   }
 
@@ -396,9 +443,71 @@ export function fallbackLocalParser(text: string) {
       paymentMethodDetail: category === "tabungan" ? null : paymentMethodDetail,
       fundingSource,
       merchantChannel: category === "tabungan" ? null : (isCcPayment ? "Offline Store" : merchantChannel),
-      merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (location || null)),
+      merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (detectedMerchant || location || null)),
       merchantCategory: category === "tabungan" ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory),
     },
     isFallback: true,
   };
+}
+
+/**
+ * Hitung confidence (0-1) hasil local parser.
+ * 4 komponen (lihat local-parser-strengthening.md §2.3):
+ *  - amount_conf: pola nominal yang dipakai (1.0 kuat, 0.4 ambigu, 0.0 default)
+ *  - category_conf: gap antar skor kategori (menang telak = yakin)
+ *  - leftover_conf: 1 - (sisa teks tak dikenali / teks asli)
+ *  - gazetteer_bonus: +0.2 kalau merchant dikenali
+ * THRESHOLD default 0.75.
+ */
+export function calculateParseConfidence(
+  text: string,
+  parsed: { amount: number; category: string; aiDetails?: { merchant?: string | null; item?: string } },
+  opts: { gazetteerHit?: boolean; threshold?: number } = {}
+): { overall: number; amount: number; category: number; leftover: number; merchantBonus: number; aboveThreshold: boolean } {
+  const lowercase = text.toLowerCase().trim();
+  const originalLen = lowercase.length || 1;
+
+  // amount_conf
+  let amountConf = 0;
+  if (/\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/.test(lowercase)) amountConf = 1;
+  else if (/(?:rp\.?\s*)?(\d{1,3}(?:\.\d{3})+)\b/.test(lowercase)) amountConf = 1;
+  else if (/(?:rp\.?\s*)(\d+)\b/.test(lowercase)) amountConf = 1;
+  else {
+    const plain = lowercase.match(/\b\d+\b/g) || [];
+    const valid = plain.find(n => { const v = parseInt(n, 10); return v > 100 && v !== 2026 && v !== 2025; });
+    if (valid) amountConf = 0.4; // plain-number fallback, ambigu
+    else amountConf = 0; // default 15000 dipakai
+  }
+
+  // category_conf: hitung ulang skor (sama dgn parser)
+  const pokok = countKeywordMatches(lowercase, POKOK_KEYWORDS);
+  const jajan = countKeywordMatches(lowercase, JAJAN_KEYWORDS);
+  const tabung = countKeywordMatches(lowercase, TABUNGAN_KEYWORDS);
+  const scores = [pokok, jajan, tabung].filter(s => s > 0).sort((a, b) => b - a);
+  let categoryConf = 0.5; // default kalau tdk ada keyword (netral)
+  if (scores.length >= 2) {
+    const [top, second] = scores;
+    categoryConf = top === 0 ? 0 : (top - second) / top;
+  } else if (scores.length === 1) {
+    categoryConf = 1; // satu kategori menang telak
+  }
+
+  // leftover_conf
+  let cleaned = lowercase
+    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, " ")
+    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, " ")
+    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const leftoverRatio = cleaned.length / originalLen;
+  const leftoverConf = 1 - Math.min(1, leftoverRatio);
+
+  // merchant gazetteer bonus
+  const merchantBonus = opts.gazetteerHit || (parsed.aiDetails?.merchant ?? null) ? 0.2 : 0;
+
+  const overall = Math.max(0, Math.min(1,
+    amountConf * 0.35 + categoryConf * 0.35 + leftoverConf * 0.2 + merchantBonus * 0.1
+  ));
+  const threshold = opts.threshold ?? 0.75;
+  return { overall, amount: amountConf, category: categoryConf, leftover: leftoverConf, merchantBonus, aboveThreshold: overall >= threshold };
 }

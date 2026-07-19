@@ -17,6 +17,7 @@ class SenreiDatabase extends Dexie {
   aiOverrides!: Table<AiOverride, string>;
   paymentMethods!: Table<PaymentMethodInstanceRow, string>;
   installmentPlans!: Table<InstallmentPlan, number>;
+  learnedMerchants!: Table<LearnedMerchant, string>;
 
   constructor() {
     super("SenreiFinanceDB");
@@ -52,7 +53,59 @@ class SenreiDatabase extends Dexie {
       paymentMethods: "id, category, isActive",
       installmentPlans: "++id, cardId, status, startDate"
     });
+    // v10: learned merchants (self-learning gazetteer dari AI & koreksi user)
+    this.version(10).stores({
+      transactions: "++id, category, stageLink, goalLink, timestamp",
+      stages: "id, order, status",
+      userProfile: "id",
+      goals: "++id, status",
+      livingCostEstimateCache: "id",
+      subscriptions: "++id, name, isActive, lastPostedMonth",
+      aiOverrides: "inputText",
+      paymentMethods: "id, category, isActive",
+      installmentPlans: "++id, cardId, status, startDate",
+      learnedMerchants: "token"
+    });
   }
+}
+
+/** Self-learning merchant: token -> nama merchant (dari AI atau koreksi user). */
+export interface LearnedMerchant {
+  token: string;            // token/keyword di teks (lowercase)
+  merchant: string;         // nama merchant hasil bersih (kapitalisasi)
+  confirmedCount: number;   // berapa kali dikonfirmasi (AI/correct)
+  lastUsed: number;         // epoch ms terakhir
+}
+
+/** Simpan / inkremen learned merchant. */
+export async function learnMerchant(token: string, merchant: string): Promise<void> {
+  const key = token.toLowerCase().trim();
+  if (!key || !merchant) return;
+  const existing = await db.learnedMerchants.get(key);
+  if (existing) {
+    await db.learnedMerchants.update(key, {
+      confirmedCount: (existing.confirmedCount || 0) + 1,
+      lastUsed: Date.now(),
+      merchant: merchant,
+    });
+  } else {
+    await db.learnedMerchants.put({
+      token: key,
+      merchant,
+      confirmedCount: 1,
+      lastUsed: Date.now(),
+    });
+  }
+}
+
+/** Cari merchant di learnedMerchants (substring match, case-insensitive). */
+export async function findLearnedMerchant(textLower: string): Promise<string | null> {
+  const all = await db.learnedMerchants.toArray();
+  const sorted = all.sort((a, b) => (b.token.length) - (a.token.length));
+  for (const m of sorted) {
+    if (textLower.includes(m.token)) return m.merchant;
+  }
+  return null;
 }
 
 /** Ambil instance personal (row DB) untuk digabung ke registry. */

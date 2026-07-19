@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Sparkles, Loader2, CheckCircle2, RefreshCw, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store, ChevronDown, ChevronUp } from "lucide-react";
 import { TransactionCategory, PaymentMethod } from "../types";
-import { db, getPersonalFundingInstances } from "../lib/db";
-import { fallbackLocalParser } from "../lib/localParser";
+import { db, getPersonalFundingInstances, learnMerchant } from "../lib/db";
+import { fallbackLocalParser, calculateParseConfidence } from "../lib/localParser";
 
 interface AITransactionInputProps {
   onParsedResult: (transaction: {
@@ -21,18 +21,19 @@ interface AITransactionInputProps {
     paidCardId?: string;
     source: "ai_parsed";
     rawInput: string;
-    aiDetails?: {
-      activity?: string;
-      item?: string;
-      location?: string;
-      explanation?: string;
-      paymentMethodDetail?: string;
-      fundingSource?: string;
-      merchantChannel?: string;
-      merchant?: string;
-      merchantCategory?: string;
-    };
-  }) => void;
+      aiDetails?: {
+        activity?: string;
+        item?: string;
+        location?: string;
+        explanation?: string;
+        paymentMethodDetail?: string;
+        fundingSource?: string;
+        merchantChannel?: string;
+        merchant?: string;
+        merchantCategory?: string;
+        resolvedBy?: "local-confident" | "local-fallback" | "ai";
+      };
+    }) => void;
   activeStageId: string;
 }
 
@@ -88,6 +89,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchantChannel || "Offline Store"),
           merchant: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchant || null),
           merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (localData.aiDetails?.merchantCategory || "Umum"),
+          resolvedBy: "local-confident" as const,
         },
       }); } catch (e) {
         console.error("onParsedResult error (local):", e);
@@ -142,15 +144,26 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     } catch (_) { /* ignore override lookup errors */ }
 
     try {
-      // If local mode (or profile not loaded yet), use parser directly (instant, no network)
-      if (!profile || profile.aiMode === "local") {
-        useLocalResult(fallbackLocalParser(trimmed));
+      // Confidence-based routing (local duluan untuk SEMUA input).
+      const localData = fallbackLocalParser(trimmed);
+      const conf = calculateParseConfidence(trimmed, localData, { gazetteerHit: !!localData.aiDetails?.merchant });
+      const aiMode = profile?.aiMode || "local";
+
+      // Short-circuit: mode lokal tidak pernah panggil AI apapun confidence-nya
+      if (aiMode === "local" || conf.aboveThreshold) {
+        useLocalResult(localData);
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 1500);
         setIsLoading(false);
         setInputText("");
         return;
       }
+
+      // Confidence rendah: tampilkan hasil local dulu (optimistic),
+      // lalu escalate ke AI di background.
+      useLocalResult(localData);
+      setNotification("Memproses lebih akurat…");
+      setTimeout(() => setNotification(null), 8000);
 
       // Otherwise, prepare network payload
       const parseWithPayload = async (p: Record<string, any>): Promise<any> => {
@@ -201,8 +214,15 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchantChannel || "Offline Store"),
             merchant: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchant || null),
             merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (data.aiDetails?.merchantCategory || "Umum"),
+            resolvedBy: "ai" as const,
           },
-        }); } catch (e) {
+        });
+        // Self-learning: simpan token merchant dari AI ke learnedMerchants
+        if (data.aiDetails?.merchant && !finalCategory) {
+          const token = trimmed.toLowerCase().replace(data.aiDetails.item?.toLowerCase() || "", "").trim().split(/\s+/)[0] || trimmed.toLowerCase();
+          learnMerchant(token, data.aiDetails.merchant);
+        }
+      } catch (e) {
           console.error("onParsedResult error (network):", e);
         }
 
