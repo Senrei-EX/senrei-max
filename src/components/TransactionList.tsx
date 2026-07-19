@@ -224,6 +224,8 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
   const isCustomDay = selectedDay != null;
 
+  const dayTotal = filteredTxs.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+
   let dateLabel: string;
   const targetDate = new Date(today.getFullYear(), today.getMonth(), effectiveDay);
   const targetLocal = targetDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
@@ -233,18 +235,18 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
   return (
     <div className="p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm relative">
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-light)]">
-        <div>
+      <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border-light)]">
+        <div className="min-w-0">
           <h3 className="font-display text-base font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
             Riwayat Transaksi
-            <span className="text-xs font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full shrink-0">
-              {filteredTxs.length}
-            </span>
           </h3>
           <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
             {dateLabel}
           </p>
         </div>
+        <span className="text-[11px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
+          {filteredTxs.length} tx • {formatIDR(dayTotal)}
+        </span>
         {isCustomDay && (
           <div className="flex gap-2">
             <button
@@ -313,13 +315,13 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           </div>
 
                           {/* Description and metadata line */}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[var(--text-primary)] leading-tight break-words">
+                          <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                            <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate">
                               {tx.description}
                             </p>
-                            <p className="text-[9px] text-[var(--text-secondary)] font-mono mt-1">
+                            <span className="text-[9px] text-[var(--text-secondary)] font-mono shrink-0 truncate">
                               {getMetadataText(tx)}
-                            </p>
+                            </span>
                           </div>
                         </div>
 
@@ -428,8 +430,8 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       {/* EDIT MODAL DIALOG */}
       {editingTx && (
         <Overlay onClick={() => setEditingTx(null)}>
-          <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5">
+          <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-xl relative animate-scaleIn max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2.5 shrink-0">
               <h3 className="text-xs font-mono font-bold text-[var(--accent)] uppercase tracking-widest flex items-center gap-1.5">
                 <Pencil className="h-4 w-4 text-emerald-855" /> Edit Catatan Transaksi
               </h3>
@@ -441,7 +443,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
               </button>
             </div>
 
-            <div className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="space-y-3.5 overflow-y-auto pr-1 flex-1 min-h-0">
               {/* Description */}
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Deskripsi</label>
@@ -678,7 +680,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-2.5 pt-2">
+            <div className="sticky bottom-0 z-10 flex gap-2.5 pt-2 bg-[var(--card)] -mx-1 px-1">
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}

@@ -89,6 +89,15 @@ export default function TransactionForm({
 
   const allFundingSources: FundingSourceInstance[] = getFundingSources(personalInstances, false);
 
+  // CC / PayLater yang DIMILIKI user saja (bukan daftar default semua)
+  const ownedCcPayLater: { id: string; label: string }[] = [
+    ...getFundingSourcesByCategory("Kartu Kredit", personalInstances, false),
+    ...getFundingSourcesByCategory("PayLater / Limit Kredit", personalInstances, false),
+  ].map((s) => ({
+    id: s.id,
+    label: `${s.category === "Kartu Kredit" ? "💳" : "💸"} ${s.label}`,
+  }));
+
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
   };
@@ -477,22 +486,19 @@ export default function TransactionForm({
                 }}
                 buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
               >
-                {[
-                  { id: "BCA Visa", label: "💳 BCA Visa", category: "Kartu Kredit" },
-                  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: "Kartu Kredit" },
-                  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: "Kartu Kredit" },
-                  { id: "CIMB JCB", label: "💳 CIMB JCB", category: "Kartu Kredit" },
-                  { id: "SPayLater", label: "💸 SPayLater", category: "PayLater" },
-                  { id: "GoPay Later", label: "💸 GoPay Later", category: "PayLater" },
-                  { id: "Kredivo", label: "💸 Kredivo", category: "PayLater" },
-                  { id: "Akulaku", label: "💸 Akulaku", category: "PayLater" },
-                  { id: "Indodana", label: "💸 Indodana", category: "PayLater" },
-                  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: "PayLater" },
-                  { id: "OVO PayLater", label: "💸 OVO PayLater", category: "PayLater" }
-                ].map((item) => (
-                  <option key={item.id} value={item.id}>{item.label}</option>
-                ))}
+                {ownedCcPayLater.length > 0 ? (
+                  ownedCcPayLater.map((item) => (
+                    <option key={item.id} value={item.id}>{item.label}</option>
+                  ))
+                ) : (
+                  <option value="">Belum ada kartu aktif</option>
+                )}
               </CustomSelect>
+              {ownedCcPayLater.length === 0 && (
+                <p className="text-[9px] text-[var(--text-muted)] mt-1">
+                  Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
+                </p>
+              )}
             </div>
           ) : (
             <div className="col-span-2 space-y-1">
@@ -910,20 +916,22 @@ export default function TransactionForm({
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={!description.trim() || !amount}
-          className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-[var(--accent)]/10"
-        >
-          {category === TransactionCategory.Kebutuhan ? (
-            <Wallet className="h-4 w-4 text-[var(--warning-text)]" />
-          ) : category === TransactionCategory.Keinginan ? (
-            <ShoppingBag className="h-4 w-4 text-[var(--danger-text)]" />
-          ) : (
-            <PiggyBank className="h-4 w-4 text-white" />
-          )}
-          Simpan Transaksi Manual
-        </button>
+        <div className="sticky bottom-0 z-10 -mx-1 px-1 pt-2 bg-[var(--card)]">
+          <button
+            type="submit"
+            disabled={!description.trim() || !amount}
+            className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-[var(--accent)]/10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
+          >
+            {category === TransactionCategory.Kebutuhan ? (
+              <Wallet className="h-4 w-4 text-[var(--warning-text)]" />
+            ) : category === TransactionCategory.Keinginan ? (
+              <ShoppingBag className="h-4 w-4 text-[var(--danger-text)]" />
+            ) : (
+              <PiggyBank className="h-4 w-4 text-white" />
+            )}
+            Simpan Transaksi Manual
+          </button>
+        </div>
       </form>
     </div>
   );
