@@ -706,6 +706,8 @@ export default function App() {
     ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly 
     : 0.2;
   const normalSpendingRate = 1 - savingsRate;
+  // Buffer 10% (Revisi 4.0) juga dipotong dari spendable harian
+  const bufferRatio = profile?.bufferRatio ?? 0.10;
   const partialSavings = onboardingRemainingCash !== null 
     ? Math.round(onboardingRemainingCash * savingsRate) 
     : 0;
@@ -725,8 +727,12 @@ export default function App() {
     ? partialSavings
     : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
 
+  // Terapkan buffer: spendable harian dikurangi bufferRatio (sesuai dailyBudget.ts)
+  const spendableBeforeBuffer = allocatedKebutuhan + allocatedKeinginan;
+  const spendableAfterBuffer = Math.max(0, Math.round(spendableBeforeBuffer * (1 - bufferRatio)));
+
   const dailyBudget = totalDaysInMonth > 0
-    ? Math.round((allocatedKebutuhan + allocatedKeinginan) / totalDaysInMonth)
+    ? Math.round(spendableAfterBuffer / totalDaysInMonth)
     : 0;
 
   const categoriesData = {
