@@ -88,12 +88,12 @@ export function calculateDailyBudget(
     if (effectiveLength <= 0) return 0;
 
     // Opsi 1: basis = sisa semua uang pas onboard (SUDAH bersih kos yang lewat).
-    // Buffer 10% dari SISA (dinamis). Tabungan % dari slider (default 20%).
+    // Buffer 10% dari SISA (dinamis). Tabungan = nominal slider / basis.
     const basis = onboardingRemainingCash || 0;
     const partialBuffer = Math.round(basis * bufferRatio);   // 200rb dari 2jt (10% sisa)
     const budgetBersih = Math.max(0, basis - partialBuffer);
     const tabPct = (monthlySavingsContribution !== undefined && monthlySavingsContribution > 0)
-      ? Math.min(100, monthlySavingsContribution) / 100
+      ? Math.min(1, monthlySavingsContribution / Math.max(1, basis))
       : 0.20;
     const partialSavings = Math.round(budgetBersih * tabPct);
     const spendable = Math.max(0, basis - partialBuffer - partialSavings);

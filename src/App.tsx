@@ -722,9 +722,13 @@ export default function App() {
     ? 0 // partial: kos udah lewat, gak dikurang lagi
     : (profile?.fixedRentAmount || 0);
 
-  // Tabungan % dari slider (default 20 kalau gak diset)
+  // Tabungan % dari slider (monthlySavingsContribution = NOMINAL, bukan %).
+  // Konversi: nominal / incomeMonthly. Default 20% kalau gak diset.
+  const incomeForPct = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? (onboardingRemainingCash || 1)
+    : (profile?.incomeMonthly || 1);
   const tabunganPct = (profile?.monthlySavingsContribution !== undefined && profile.monthlySavingsContribution > 0)
-    ? Math.min(100, profile.monthlySavingsContribution) / 100
+    ? Math.min(1, profile.monthlySavingsContribution / incomeForPct)
     : 0.20;
 
   const budgetBersih = Math.max(0, grossBasis - kosForCalc - eff.bufferAmount);
