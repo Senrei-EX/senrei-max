@@ -179,26 +179,20 @@ function getStatementWindow(
   }
 
   const sd = cycle.statementDay;
-  // Statement terakhir = statementDay bulan ini (jika sudah lewat) atau bulan lalu
+  // Outstanding yang BISA dilunasi = statement period yang SUDAH TUTUP & TERBIT.
+  // Yaitu statementDay bulan lalu s.d. statementDay bulan ini (exclusive).
+  // Contoh: hari ini 19 Jul (sd=17) → periode 17 Jun – 16 Jul (tagihan terbit 17 Jul, due 2 Agt).
+  // Transaksi 17 Jul – 16 Agt masuk periode BARU yg belum tutup → belum bisa dilunasi.
   let stmtYear = year;
-  let stmtMonth = month;
-  if (n.getDate() < sd) {
-    stmtMonth -= 1;
-    if (stmtMonth < 0) {
-      stmtMonth = 11;
-      stmtYear -= 1;
-    }
+  let stmtMonth = month - 1;
+  if (stmtMonth < 0) {
+    stmtMonth = 11;
+    stmtYear -= 1;
   }
   const start = new Date(stmtYear, stmtMonth, sd);
   start.setHours(0, 0, 0, 0);
-  // End = statementDay bulan berikutnya (exclusive)
-  let endYear = stmtYear;
-  let endMonth = stmtMonth + 1;
-  if (endMonth > 11) {
-    endMonth = 0;
-    endYear += 1;
-  }
-  const end = new Date(endYear, endMonth, sd).getTime();
+  // End = statementDay bulan ini (exclusive, periode sudah tutup)
+  const end = new Date(year, month, sd).getTime();
   return { start: start.getTime(), end };
 }
 
@@ -260,11 +254,11 @@ export function getStatementInfo(
   const n = new Date(now);
   n.setHours(0, 0, 0, 0);
 
-  // Due date = dueDay di bulan yang sama dengan end (exclusive end = sd bulan berikutnya)
+  // Due date = dueDay di bulan SETELAH statement end (end = sd bulan ini → due bulan depan)
   const endD = new Date(end);
   let dueYear = endD.getFullYear();
-  let dueMonth = endD.getMonth() - 1; // bulan statement berakhir
-  if (dueMonth < 0) { dueMonth = 11; dueYear -= 1; }
+  let dueMonth = endD.getMonth() + 1; // bulan setelah end
+  if (dueMonth > 11) { dueMonth = 0; dueYear += 1; }
   const due = new Date(dueYear, dueMonth, cycle.dueDay).getTime();
 
   let status: "belum_terbit" | "aktif" | "overdue" = "aktif";
