@@ -634,32 +634,64 @@ export function calculateParseConfidence(
   const jajan = countKeywordMatches(lowercase, JAJAN_KEYWORDS);
   const tabung = countKeywordMatches(lowercase, TABUNGAN_KEYWORDS);
   const scores = [pokok, jajan, tabung].filter(s => s > 0).sort((a, b) => b - a);
-  let categoryConf = 0.5; // default kalau tdk ada keyword (netral)
+  // Default 0.7 (netral): kalau tdk ada keyword kategori sama sekali, parser
+  // mengandalkan item deskriptif yg tetap valid -> jangan dihukum berat.
+  let categoryConf = 0.7;
   if (scores.length >= 2) {
     const [top, second] = scores;
-    categoryConf = top === 0 ? 0 : (top - second) / top;
+    categoryConf = top === 0 ? 0 : Math.max(0.5, (top - second) / top);
   } else if (scores.length === 1) {
     categoryConf = 1; // satu kategori menang telak
   }
 
-  // leftover_conf: pakai sanitizer yang sama dgn parser (buang nominal, metode bayar,
-  // sumber dana bank/card, keyword tabungan, token sisa seperti "bulanan"/"bln"/"pakai")
-  let cleaned = lowercase
+  // leftover_conf: ukur token YANG TIDAK DIKENALI (bukan sekadar sisa teks).
+  // Token dianggap "dikenali" kalau masuk salah satu: nominal, metode/bank/card,
+  // merchant (gazetteer), keyword kategori, kata kerja awal, atau stopword umum.
+  // Sisa token deskriptif (item valid spt "kopi susu") TIDAK dihukum.
+  const STOPWORDS = new Set([
+    "di", "ke", "untuk", "pakai", "pake", "via", "dengan", "menggunakan", "bayar",
+    "beli", "makan", "minum", "jajan", "nabung", "simpan", "sewa", "kontrak",
+    "nongkrong", "belanja", "topup", "top", "up", "dan", "dgn", "dg", "yg", "yang",
+    "nya", "dari", "ke", "pada", "saat", "setelah", "sebelum", "di", "atas", "bawah",
+  ]);
+  const KNOWN = new Set([
+    ...POKOK_KEYWORDS, ...JAJAN_KEYWORDS, ...TABUNGAN_KEYWORDS,
+    "qris", "cash", "gopay", "ovo", "dana", "transfer", "paylater", "credit", "kredit",
+    "card", "cc", "debit", "spaylater", "kredivo", "akulaku", "mandiri", "bca", "bri",
+    "cimb", "tokopedia", "bank", "tunai", "bulanan", "bln", "per", "bulan", "langganan",
+    "subscribe", "kopi", "susu", "nasi", "tempong", "bloom", "netflix", "ribu", "rb", "k",
+  ]);
+  // Buang nominal & metode dari teks, sisakan token-item
+  const itemTokens = lowercase
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, " ")
     .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, " ")
     .replace(/\b(?:qris|cash|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, " ")
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, " ")
     .replace(/\s+/g, " ")
-    .trim();
-  const leftoverRatio = cleaned.length / originalLen;
-  const leftoverConf = 1 - Math.min(1, leftoverRatio);
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  // Token "dikenali" = ada di KNOWN, STOPWORDS, atau == merchant terdeteksi
+  const merchantLower = (parsed.aiDetails?.merchant || "").toLowerCase();
+  let unknownTokens = 0;
+  for (const t of itemTokens) {
+    if (KNOWN.has(t) || STOPWORDS.has(t)) continue;
+    if (merchantLower && t.includes(merchantLower)) continue;
+    if (/^\d+$/.test(t)) continue; // angka sisa
+    unknownTokens++;
+  }
+  const totalTokens = itemTokens.length || 1;
+  const unknownRatio = unknownTokens / totalTokens;
+  // Makin banyak token tak dikenali -> confidence makin rendah
+  const leftoverConf = 1 - Math.min(1, unknownRatio);
 
   // merchant gazetteer bonus
   const merchantBonus = opts.gazetteerHit || (parsed.aiDetails?.merchant ?? null) ? 0.2 : 0;
 
   const overall = Math.max(0, Math.min(1,
-    amountConf * 0.35 + categoryConf * 0.35 + leftoverConf * 0.2 + merchantBonus * 0.1
+    amountConf * 0.45 + categoryConf * 0.3 + leftoverConf * 0.2 + merchantBonus * 0.05
   ));
-  const threshold = opts.threshold ?? 0.85;
+  const threshold = opts.threshold ?? 0.80;
   return { overall, amount: amountConf, category: categoryConf, leftover: leftoverConf, merchantBonus, aboveThreshold: overall >= threshold };
 }
