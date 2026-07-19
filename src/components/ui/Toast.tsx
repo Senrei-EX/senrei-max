@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, createContext, useContext } from "react";
-import { AlertTriangle, CheckCircle, AlertCircle, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { Overlay } from "./Overlay";
 
 /* ─── Toast System ─── */
@@ -48,30 +48,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
-      {children}
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold animate-slideUp ${
-              toast.type === "success"
-                ? "bg-[var(--accent)] text-white"
-                : toast.type === "error"
-                ? "bg-[var(--danger-text)] text-white"
-                : "bg-[var(--accent-hover)] text-white"
-            }`}
-          >
-            {toast.type === "success" ? (
-              <CheckCircle className="h-4 w-4 shrink-0" />
-            ) : toast.type === "error" ? (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            ) : null}
-            {toast.message}
-          </div>
-        ))}
-      </div>
-    </ToastContext.Provider>
+      <ToastContext.Provider value={{ showToast }}>
+        {children}
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none">
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className={`pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold animate-slideDown border ${
+                toast.type === "success"
+                  ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
+                  : toast.type === "error"
+                  ? "bg-[var(--danger-bg)] text-[var(--danger-text)] border-[var(--danger-border)]/30"
+                  : "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
+              }`}
+            >
+              {toast.type === "success" ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              ) : toast.type === "error" ? (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              ) : null}
+              {toast.message}
+            </div>
+          ))}
+        </div>
+      </ToastContext.Provider>
   );
 }
 
