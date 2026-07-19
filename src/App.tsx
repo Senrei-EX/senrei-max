@@ -21,7 +21,8 @@ import EdukasiTab from "./components/EdukasiTab";
 import Lenis from "lenis";
 import { 
   getCycleInfo, 
-  calculateDailyBudget, 
+  getEffectiveCycle,
+  calculateDailyBudget,
   computeDailySpendingSummary, 
   getDueDate,
   getStatusStyle,
@@ -703,41 +704,22 @@ export default function App() {
     }
   });
 
-  const savingsRate = (profile?.incomeMonthly || 0) > 0 
-    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly 
+  // GUNAKAN getEffectiveCycle biar KONSISTEN dengan AnalyticsTab
+  const eff = getEffectiveCycle(profile, today);
+  const cycleBudget = eff.cycleBudget;
+
+  const savingsRate = (profile?.incomeMonthly || 0) > 0
+    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round(profile.incomeMonthly * 0.2)) / profile.incomeMonthly
     : 0.2;
-  const normalSpendingRate = 1 - savingsRate;
-  // Buffer 10% (Revisi 4.0) juga dipotong dari spendable harian
-  const bufferRatio = profile?.bufferRatio ?? 0.10;
-  const partialSavings = onboardingRemainingCash !== null 
-    ? Math.round(onboardingRemainingCash * savingsRate) 
-    : 0;
-  const partialSpendingCash = onboardingRemainingCash !== null 
-    ? Math.max(0, onboardingRemainingCash - partialSavings) 
-    : 0;
-
-  const allocatedKebutuhan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round(partialSpendingCash * 0.625)
-    : Math.max(0, Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.625));
-
-  const allocatedKeinginan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round(partialSpendingCash * 0.375)
-    : Math.round((profile?.incomeMonthly || 0) * normalSpendingRate * 0.375);
-
   const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? partialSavings
+    ? Math.round(onboardingRemainingCash * savingsRate)
     : (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.2));
 
-  // Terapkan buffer: spendable harian dikurangi bufferRatio (sesuai dailyBudget.ts)
-  const spendableBeforeBuffer = allocatedKebutuhan + allocatedKeinginan;
-  const spendableAfterBuffer = Math.max(0, Math.round(spendableBeforeBuffer * (1 - bufferRatio)));
+  // Split cycleBudget (sudah dipotong buffer + kos) jadi Kebutuhan/Keinginan 62.5/37.5
+  const allocatedKebutuhan = Math.round(cycleBudget * 0.625);
+  const allocatedKeinginan = Math.round(cycleBudget * 0.375);
 
-  // Tengah-periode: bagi dengan sisa hari (trackedLength), bukan total hari cycle penuh
-  const budgetDivisor = isFirstCyclePartial ? trackedLength : totalDaysInMonth;
-
-  const dailyBudget = budgetDivisor > 0
-    ? Math.round(spendableAfterBuffer / budgetDivisor)
-    : 0;
+  const dailyBudget = eff.dailyMax;
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
