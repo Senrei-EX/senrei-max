@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
-import { Wallet, ShoppingBag, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { Wallet, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { confirmAsync } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
@@ -235,37 +235,39 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
 
   return (
     <div className="p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm relative">
-      <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border-light)]">
-        <div className="min-w-0">
-          <h3 className="font-display text-base font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
+      <div className="mb-4 pb-3 border-b border-[var(--border-light)]">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight">
             Riwayat Transaksi
           </h3>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-            {dateLabel}
-          </p>
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[11px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
+              {filteredTxs.length}
+            </span>
+            {isCustomDay && (
+              <span className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
+                    onAddTransaction?.(ts);
+                  }}
+                  className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--warning-text)] hover:bg-[var(--warning-text)]/100 rounded-lg transition-all active:scale-95 cursor-pointer"
+                >
+                  + Tambah
+                </button>
+                <button
+                  onClick={onResetToToday}
+                  className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-all active:scale-95 cursor-pointer"
+                >
+                  Hari Ini
+                </button>
+              </span>
+            )}
+          </span>
         </div>
-        <span className="text-[11px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
-          {filteredTxs.length} tx • {formatIDR(dayTotal)}
-        </span>
-        {isCustomDay && (
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
-                onAddTransaction?.(ts);
-              }}
-              className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--warning-text)] hover:bg-[var(--warning-text)]/100 rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
-            >
-              + Tambah
-            </button>
-            <button
-              onClick={onResetToToday}
-              className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-all active:scale-95 cursor-pointer shrink-0"
-            >
-              Hari Ini
-            </button>
-          </div>
-        )}
+        <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+          {dateLabel} {filteredTxs.length > 0 && <span className="font-mono">• Total {formatIDR(dayTotal)}</span>}
+        </p>
       </div>
 
       {filteredTxs.length === 0 ? (
@@ -295,47 +297,39 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                       className="flex flex-col p-3 rounded-xl hover:bg-[var(--tab-bar)]/50 transition-all duration-150 cursor-pointer border-b border-[var(--border-light)] last:border-b-0"
                     >
                       {/* Default row view */}
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {/* Category icon with unified theme colors */}
-                          <div className={`p-2.5 rounded-xl shrink-0 border ${
-                            tx.category === TransactionCategory.Kebutuhan
-                              ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
-                              : tx.category === TransactionCategory.Keinginan
-                              ? "bg-[var(--warning-text)]/10 text-[var(--warning-text)] border-amber-150"
-                              : "bg-indigo-50 text-indigo-850 border-indigo-100"
-                          }`}>
-                            {tx.category === TransactionCategory.Kebutuhan ? (
-                              <Wallet className="h-4 w-4" />
-                            ) : tx.category === TransactionCategory.Keinginan ? (
-                              <ShoppingBag className="h-4 w-4" />
-                            ) : (
-                              <PiggyBank className="h-4 w-4" />
-                            )}
-                          </div>
+                      <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3">
+                        {/* Category icon (neutral, consistent) */}
+                        <div className={`p-2.5 rounded-xl shrink-0 border ${
+                          isTabungan
+                            ? "bg-indigo-50 text-indigo-850 border-indigo-100"
+                            : "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
+                        }`}>
+                          {isTabungan ? (
+                            <PiggyBank className="h-4 w-4" />
+                          ) : (
+                            <Wallet className="h-4 w-4" />
+                          )}
+                        </div>
 
-                          {/* Description and metadata line */}
-                          <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate">
-                              {tx.description}
-                            </p>
-                            <span className="text-[9px] text-[var(--text-secondary)] font-mono shrink-0 truncate">
-                              {getMetadataText(tx)}
-                            </span>
-                          </div>
+                        {/* Description + metadata (single line, ellipsis) */}
+                        <div className="min-w-0 flex items-center gap-1.5 overflow-hidden">
+                          <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate">
+                            {tx.description}
+                          </p>
+                          <span className="text-[9px] text-[var(--text-secondary)] font-mono shrink-0 truncate">
+                            {getMetadataText(tx)}
+                          </span>
                         </div>
 
                         {/* Amount aligned to right */}
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className={`text-xs font-mono font-bold ${
-                            isTabungan ? "text-[var(--accent)]" : "text-[var(--danger-text)]"
-                          }`}>
-                            {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
-                          </span>
-                          {hasId && (
-                            <ChevronDown className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
-                          )}
-                        </div>
+                        <span className={`text-xs font-mono font-bold text-right shrink-0 ${
+                          isTabungan ? "text-[var(--accent)]" : "text-[var(--danger-text)]"
+                        }`}>
+                          {isTabungan ? "+" : "-"} {formatIDR(tx.amount)}
+                        </span>
+                        {hasId && (
+                          <ChevronDown className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
+                        )}
                       </div>
 
                       {/* Accordion panel details (shown on tap) */}
