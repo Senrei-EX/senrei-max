@@ -1,5 +1,6 @@
 import { TransactionCategory, PaymentMethod } from "../types";
 import { distance } from "fastest-levenshtein";
+import { db } from "./db";
 import { matchPaymentMethodDetailFromText, matchFundingSourceFromText } from "./paymentRegistry";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
@@ -97,20 +98,36 @@ export const MERCHANT_GAZETTEER: string[] = [
   "chatime", "boba", "jco", "dunkin", "donatelo", "kfc", "mcd", "mcdonald", "burger king",
   "cafe", "kafe", "bloom", "anthropic", "tomoro", "toffin", "ktp", "kopitiam", "phin",
   "soeg", "es teh indonesia", "esteh", "tehsu", "hause", "shiu", "kaldi", "danube",
+  "toastbox", "toms", "kopi taki", "takky", "gulu gulu", "ancoffee", "coffee",
   // Fast food & resto
   "mcdonalds", "wendys", "pizza hut", "ph", "solaria", "hokben", "sate khas senayan",
   "bakmi gm", "gm", "cafetaria", "rico rico", "pezzo", "dominos", "pizza", "resto",
-  "rm sederhana", "sederhana", "padang", "warteg", "warung",
-  // Retail & minimarket
+  "rm sederhana", "sederhana", "padang", "warteg", "warung", "pecel lele", "ayam goreng",
+  "cak kating", "es teler 77", "auntie annies", "breadtalk", "sour sally", "pizza express",
+  // Retail & minimarket (OFFLINE)
   "indomaret", "alfamart", "alfa", "indomarco", "yomart", "circle k", "circlek", "familymart",
   "lawson", "superindo", "giant", "hypermart", "carefour", "carrefour", "transmart",
   "ranch market", "foodhall", "grand lucky", "supermarket", "gramedia", "kinokuniya",
-  // Marketplace & ecommerce
+  "ace hardware", "informa", "depo bangunan", "mitra 10", "borma", "gramedia",
+  "matahari", "ramayana", "centro", "paris van java", "sogo", "galeries lafayette",
+  "uniqlo", "h&m", "zara", "pull&bear", "stradivarius", "mango", "forever 21", "gangstar",
+  "nike", "adidas", "puma", "converse", "vans", "new balance", "reebok", "skechers",
+  "electronic solution", "ace", "erafone", "ibox", "digimap", "bli", "resmi", "istyle",
+  // Marketplace & ecommerce (ONLINE)
   "shopee", "tokopedia", "tokped", "lazada", "blibli", "bukalapak", "buka lapak", "akulaku",
   "tiktok shop", "tiktokshop", "social deal", "erafone", "ibox", "digimap", "bli",
-  // Pharmacy & lainnya
+  "bukalapak", "ponsel", "jd id", "jd.id", "bilna", "ruparupa", "fabelio", "ohayou",
+  // Pharmacy & lainnya (OFFLINE)
   "apotek", "k24", "guardian", "watson", "watsons", "sasa", "century", "kimia farma",
-  "unilever", "indomie", "nestle", "ultrajaya",
+  "unilever", "indomie", "nestle", "ultrajaya", "yogya", "yogyakarta",
+  // Layanan pesan-antar / O2O (ONLINE channel)
+  "gofood", "go food", "grabfood", "grab food", "shopeefood", "shopee food", "maxim",
+  "posindonesia", "jne", "sicepat", "j&t", "jnt", "anteraja", "ninja", "wahana",
+  // Subscription / langganan
+  "netflix", "spotify", "youtube premium", "youtube", "disney", "disney+", "hbo", "hbo go",
+  "prime video", "amazon prime", "apple music", "apple tv", "vidio", "viu", "wetv", "we tv",
+  "canva", "chatgpt", "chat gpt", "notion", "figma", "adobe", "microsoft 365", "ms365",
+  "google one", "icloud", "kompas", "gramedia digital", "majalah", "langganan", "subscribe",
 ];
 
 /** Cari merchant di teks (substring, case-insensitive). Return nama merchant asli dari gazetteer. */
@@ -123,7 +140,110 @@ function findMerchantInText(textLower: string): string | null {
   return null;
 }
 
-export function fallbackLocalParser(text: string) {
+/** Kanonisasi nama merchant: "grabfood" -> "Grab Food", "netflix" -> "Netflix", dsb. */
+const MERCHANT_CANONICAL: Record<string, string> = {
+  "starbucks": "Starbucks",
+  "kopi kenangan": "Kopi Kenangan",
+  "kenangan": "Kopi Kenangan",
+  "janji jiwa": "Janji Jiwa",
+  "mixue": "Mixue",
+  "chatime": "Chatime",
+  "jco": "J.CO",
+  "dunkin": "Dunkin",
+  "kfc": "KFC",
+  "mcd": "McDonald's",
+  "mcdonald": "McDonald's",
+  "mcdonalds": "McDonald's",
+  "burger king": "Burger King",
+  "pizza hut": "Pizza Hut",
+  "solaria": "Solaria",
+  "hokben": "HokBen",
+  "dominos": "Domino's",
+  "padang": "RM Padang",
+  "warteg": "Warteg",
+  "indomaret": "Indomaret",
+  "alfamart": "Alfamart",
+  "alfa": "Alfamart",
+  "circle k": "Circle K",
+  "circlek": "Circle K",
+  "familymart": "FamilyMart",
+  "lawson": "Lawson",
+  "superindo": "Superindo",
+  "giant": "Giant",
+  "hypermart": "Hypermart",
+  "carefour": "Carrefour",
+  "carrefour": "Carrefour",
+  "transmart": "Transmart",
+  "gramedia": "Gramedia",
+  "kinokuniya": "Kinokuniya",
+  "shopee": "Shopee",
+  "tokopedia": "Tokopedia",
+  "tokped": "Tokopedia",
+  "lazada": "Lazada",
+  "blibli": "Blibli",
+  "bukalapak": "Bukalapak",
+  "tiktok shop": "TikTok Shop",
+  "tiktokshop": "TikTok Shop",
+  "akulaku": "Akulaku",
+  "guardian": "Guardian",
+  "watson": "Watsons",
+  "watsons": "Watsons",
+  "k24": "K-24",
+  "apotek": "Apotek",
+  "kimia farma": "Kimia Farma",
+  "gofood": "GoFood",
+  "go food": "GoFood",
+  "grabfood": "Grab Food",
+  "grab food": "Grab Food",
+  "shopeefood": "ShopeeFood",
+  "shopee food": "ShopeeFood",
+  "maxim": "Maxim",
+  "netflix": "Netflix",
+  "spotify": "Spotify",
+  "youtube": "YouTube",
+  "youtube premium": "YouTube Premium",
+  "disney": "Disney+",
+  "disney+": "Disney+",
+  "hbo": "HBO",
+  "hbo go": "HBO GO",
+  "prime video": "Prime Video",
+  "amazon prime": "Amazon Prime",
+  "apple music": "Apple Music",
+  "apple tv": "Apple TV",
+  "vidio": "Vidio",
+  "viu": "Viu",
+  "canva": "Canva",
+  "chatgpt": "ChatGPT",
+  "chat gpt": "ChatGPT",
+  "notion": "Notion",
+  "figma": "Figma",
+  "adobe": "Adobe",
+  "microsoft 365": "Microsoft 365",
+  "ms365": "Microsoft 365",
+  "google one": "Google One",
+  "icloud": "iCloud",
+  "bloom": "Bloom",
+  "fore": "Fore",
+  "tuku": "Tuku",
+  "boba": "Boba",
+  "esteh": "Es Teh Indonesia",
+  "uniqlo": "Uniqlo",
+  "zara": "Zara",
+  "nike": "Nike",
+  "adidas": "Adidas",
+  "ibox": "iBox",
+  "digimap": "Digimap",
+  "erafone": "Erafone",
+};
+
+/** Kanonisasi: kalau token ada di map pakai nama baku, else kapitalisasi tiap kata. */
+function canonicalMerchant(raw: string): string {
+  const key = raw.toLowerCase().trim();
+  if (MERCHANT_CANONICAL[key]) return MERCHANT_CANONICAL[key];
+  return key.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+export async function fallbackLocalParser(text: string) {
   const lowercase = text.toLowerCase().trim();
   
   // 1. Parsing Jumlah Uang (Amount) Heuristics
@@ -380,16 +500,41 @@ export function fallbackLocalParser(text: string) {
 
   // 7. Penentuan Saluran Merchant (Merchant Channel)
   let merchantChannel = null;
-  if (/\b(?:langganan|subscribe|netflix|spotify|youtube|disney)\b/.test(lowercase)) {
+
+  // 7a. Subscription — cek DB langganan aktif user (dynamic, bukan hardcode)
+  let isSubscription = false;
+  try {
+    const activeSubs = await db.subscriptions.where("isActive").equals(1).toArray();
+    for (const sub of activeSubs) {
+      if (sub.name && lowercase.includes(sub.name.toLowerCase())) {
+        merchantChannel = "Subscription";
+        isSubscription = true;
+        break;
+      }
+    }
+  } catch (_) { /* DB mungkin belum ada di context non-async; abaikan */ }
+
+  // 7b. Fallback keyword subscription
+  if (!merchantChannel && /\b(?:langganan|subscribe|netflix|spotify|youtube premium|youtube|disney\+?|hbo|prime video|amazon prime|apple music|apple tv|vidio|viu|canva|chatgpt|chat gpt|notion|figma|adobe|microsoft 365|ms365|google one|icloud)\b/.test(lowercase)) {
     merchantChannel = "Subscription";
-  } else if (/\b(?:shopee|tokopedia|tokped|lazada|blibli|marketplace)\b/.test(lowercase)) {
+    isSubscription = true;
+  }
+
+  // 7c. Marketplace (ecommerce)
+  if (!merchantChannel && /\b(?:shopee|tokopedia|tokped|lazada|blibli|marketplace|tiktok shop|tiktokshop|bukalapak|jd\.?id|bilna|ruparupa|fabelio|ohayou)\b/.test(lowercase)) {
     merchantChannel = "Marketplace";
-  } else if (/\b(?:online|gojek|grab|gofood|grabfood|maxim|shopeefood)\b/.test(lowercase)) {
+  }
+
+  // 7d. Online Store (aplikasi pesan-antar / website / app)
+  if (!merchantChannel && /\b(?:online|website|aplikasi|app\b|gojek|grab|gofood|go food|grabfood|grab food|shopeefood|shopee food|maxim|foodhall|shopeefood)\b/.test(lowercase)) {
     merchantChannel = "Online Store";
-  } else if (location) {
-    merchantChannel = "Offline Store";
-  } else if (detectedMerchant) {
-    merchantChannel = "Offline Store";
+  }
+
+  // 7e. Offline default: ada lokasi atau merchant dikenali
+  if (!merchantChannel) {
+    if (location || detectedMerchant) {
+      merchantChannel = "Offline Store";
+    }
   }
 
   // 8. Penentuan Kategori Merchant
@@ -443,7 +588,7 @@ export function fallbackLocalParser(text: string) {
       paymentMethodDetail: category === "tabungan" ? null : paymentMethodDetail,
       fundingSource,
       merchantChannel: category === "tabungan" ? null : (isCcPayment ? "Offline Store" : merchantChannel),
-      merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (detectedMerchant || location || null)),
+      merchant: category === "tabungan" ? null : (isCcPayment ? paidCardId : (detectedMerchant ? canonicalMerchant(detectedMerchant) : (location || null))),
       merchantCategory: category === "tabungan" ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory),
     },
     isFallback: true,

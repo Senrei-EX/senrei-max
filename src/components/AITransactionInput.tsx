@@ -145,7 +145,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
 
     try {
       // Confidence-based routing (local duluan untuk SEMUA input).
-      const localData = fallbackLocalParser(trimmed);
+      const localData = await fallbackLocalParser(trimmed);
       const conf = calculateParseConfidence(trimmed, localData, { gazetteerHit: !!localData.aiDetails?.merchant });
       const aiMode = profile?.aiMode || "local";
 
@@ -259,7 +259,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             console.warn("Gemini & Custom AI both failed, using local fallback:", customErr.message);
             setNotification("Gemini & Custom AI gagal, pakai parser lokal.");
             setTimeout(() => setNotification(null), 4000);
-            const localData = fallbackLocalParser(trimmed);
+      const localData = await fallbackLocalParser(trimmed);
             useLocalResult(localData);
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 1500);
@@ -284,7 +284,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           return;
         } catch (err: any) {
           console.warn("AI parsing failed, using local fallback:", err.message);
-          const localData = fallbackLocalParser(trimmed);
+          const localData = await fallbackLocalParser(trimmed);
           useLocalResult(localData);
           setShowSuccess(true);
           setTimeout(() => setShowSuccess(false), 1500);
