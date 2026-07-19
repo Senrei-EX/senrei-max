@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { PiggyBank, X } from "lucide-react";
 import { PaymentMethod, TransactionCategory } from "../types";
-import { getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
+import { getFundingSources, FUNDING_CATEGORY_NAMES, type FundingSourceInstance } from "../lib/paymentRegistry";
 import { db, getPersonalFundingInstances } from "../lib/db";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
@@ -110,12 +110,15 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
             value={source}
             onChange={(v) => setSource(v)}
           >
-            {["Tunai / Kas Kecil", "Bank Account", "E-Wallet"].map((catName) => {
+            {Object.values(FUNDING_CATEGORY_NAMES).map((catName) => {
               const personal = (profile?.customFundingSources || []).map((c: any) => ({
                 id: c.id, label: c.label, category: c.category, isActive: true,
               } as FundingSourceInstance));
               const combinedSources = getFundingSources(personal, true);
-              const sourcesInCat = combinedSources.filter((s) => s.category === catName);
+              const preferred = profile?.preferredFundingSources || [];
+              const sourcesInCat = combinedSources.filter(
+                (s) => s.category === catName && preferred.includes(s.id)
+              );
               if (sourcesInCat.length === 0) return null;
               return (
                 <optgroup key={catName} label={catName}>
