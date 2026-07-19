@@ -310,7 +310,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         </div>
 
                         {/* Metadata: [Metode] • [Bank] • [Jam] — truncate CSS, konten tetap */}
-                        <p className="min-w-0 truncate text-xs font-normal text-[var(--text-secondary)] leading-tight font-mono">
+                        <p className="min-w-0 truncate text-[10px] font-normal text-[var(--text-secondary)] leading-tight font-mono">
                           {getMetadataText(tx)}
                         </p>
 
