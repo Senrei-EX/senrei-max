@@ -1270,6 +1270,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 <p className="text-[9px] text-[var(--text-secondary)] leading-relaxed mt-1">
                   Persentase dari gaji yang dialokasikan ke Tabungan Aktif setiap siklus. Naikkan untuk capai target lebih cepat.
                 </p>
+                <p className="text-[9px] text-[var(--text-muted)] leading-relaxed mt-0.5 italic">
+                  Aktual di budget bersih (setelah buffer & biaya tetap): {formatIDR(Math.round((profile.incomeMonthly || 0) * (savingsContribution / Math.max(1, profile.incomeMonthly || 1)) * (1 - (profile.bufferRatio || 0.10)) - (profile.fixedRentAmount || 0)))}
+                </p>
               </div>
 
               {/* Buffer Ratio */}

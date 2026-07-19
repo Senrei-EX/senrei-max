@@ -723,10 +723,8 @@ export default function App() {
     : (profile?.fixedRentAmount || 0);
 
   // Tabungan % dari slider (monthlySavingsContribution = NOMINAL, bukan %).
-  // Konversi: nominal / incomeMonthly. Default 20% kalau gak diset.
-  const incomeForPct = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? (onboardingRemainingCash || 1)
-    : (profile?.incomeMonthly || 1);
+  // Konversi: nominal / incomeMonthly PENUH (bukan sisa partial). Default 20%.
+  const incomeForPct = (profile?.incomeMonthly || 1);
   const tabunganPct = (profile?.monthlySavingsContribution !== undefined && profile.monthlySavingsContribution > 0)
     ? Math.min(1, profile.monthlySavingsContribution / incomeForPct)
     : 0.20;
