@@ -429,7 +429,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
 
     setSaveSuccess(true);
-    showToast("Perubahan berhasil disimpan!", "success");
     setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
       console.error("Gagal menyimpan profil:", err);
@@ -556,11 +555,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
   return (
     <div className="space-y-4 animate-fadeIn pb-8 relative">
-      {/* Toast Notification */}
+      {/* Toast Notification — soft hijau elegan */}
       {saveSuccess && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent)] text-white p-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border border-[var(--border)] animate-slideDown">
-          <ShieldCheck className="h-5 w-5 text-[var(--text-secondary)] shrink-0" />
-          <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan!</span>
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[999] w-72 bg-[var(--accent-light)] text-[var(--accent)] p-3 rounded-2xl shadow-lg flex items-center gap-2.5 border border-[var(--accent)]/20 animate-slideDown">
+          <CheckCircle2 className="h-5 w-5 text-[var(--accent)] shrink-0" />
+          <span className="text-xs font-bold font-sans">Perubahan berhasil disimpan</span>
         </div>
       )}
 
@@ -2249,12 +2248,6 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
           >
             <Check className="h-4 w-4" /> Simpan Perubahan
           </button>
-
-          {saveSuccess && (
-            <p className="text-center text-[10px] text-[var(--accent)] font-bold tracking-wide mt-2 animate-pulse">
-              🎉 Profil & Target Tangga berhasil diperbarui & disinkronisasi!
-            </p>
-          )}
         </div>
         )}
       </div>
