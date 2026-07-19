@@ -70,23 +70,23 @@ interface MoneyPersonalityQuizProps {
 }
 
 // Display name + deskripsi persona (tema perjalanan, terinspirasi filosofi assassins).
-// Enum internal tetap tidak diubah.
+// Enum internal tetap tidak diubah. Flavor tetap pendek & jelas seperti sebelumnya.
 export const PERSONA_MAP: Record<MoneyPersonality, { name: string; flavor: string }> = {
   [MoneyPersonality.Avoider]: {
     name: "THE INITIATE",
-    flavor: "Engkau masih menghindari realitas finansial, baru memulai membangun kebiasaan. Langkah pertamamu adalah berani melihat yang selama ini engkau hindari.",
+    flavor: "Masih menghindari realitas finansial, baru memulai membangun kebiasaan.",
   },
   [MoneyPersonality.Vigilance]: {
     name: "THE OBSERVER",
-    flavor: "Engkau sangat waspada dan teliti menjaga setiap rupiah, bak benteng yang tak tertembus. Namun waspadalah agar kehati-hatian tidak mengurungmu dalam keragu-raguan.",
+    flavor: "Sangat waspada dan teliti menjaga setiap rupiah, namun berpotensi terlalu berhati-hati.",
   },
   [MoneyPersonality.Status]: {
     name: "THE CHASER",
-    flavor: "Engkau terdorong oleh pencapaian dan pengakuan, rentan mengejar status hingga lupa pada porsi yang sejati. Pahami bahwa nilai tidak diukur dari gemerlap semu.",
+    flavor: "Terdorong oleh pencapaian dan pengakuan, sehingga rentan belanja demi status.",
   },
   [MoneyPersonality.Focus]: {
     name: "THE MENTOR",
-    flavor: "Engkau disiplin, konsisten, dan mampu mengelola keuangan dengan tajam. Fokusmu kini: menyempurnakan rencana jangka panjang bak seorang yang membimbing jalannya sendiri.",
+    flavor: "Disiplin, konsisten, dan mampu mengelola keuangan dengan baik; fokus berikutnya adalah optimasi jangka panjang.",
   },
 };
 
@@ -135,7 +135,7 @@ export default function MoneyPersonalityQuiz({ onComplete }: MoneyPersonalityQui
     return (
       <div className="w-full max-w-lg mx-auto bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm text-center animate-fadeIn space-y-4">
         <span className="text-[9px] tracking-[0.35em] uppercase text-[var(--accent)]/60 font-sans block">
-          Profil Perjalananmu
+          Profil Keuanganmu
         </span>
         <h3 className="font-display text-2xl font-bold text-[var(--text-primary)] tracking-tight">
           {persona.name}
