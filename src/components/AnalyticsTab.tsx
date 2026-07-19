@@ -1091,6 +1091,15 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             const projectedRemaining = Math.max(0, eff.cycleBudget - projectedTotalSpend);
             const netCashflow = eff.cycleBudget - spentSoFar - ccPaylaterBills;
 
+            // Kelebihan uang di HARI TERAKHIR siklus = sisa buffer + sisa budget (bisa dialihkan ke tabungan/lain)
+            const isLastDay = daysElapsed >= totalDays;
+            const bufferTotal = eff.bufferAmount;
+            const bufferSpentSoFar = (transactions || []).filter((t) =>
+              t.isFixedExpense && t.timestamp >= (eff.isPartial ? (profile?.onboardedAt || 0) : 0) && t.timestamp <= realToday.getTime()
+            ).reduce((s, t) => s + t.amount, 0);
+            const bufferRemaining = Math.max(0, bufferTotal - bufferSpentSoFar);
+            const kelebihanUang = isLastDay ? (bufferRemaining + Math.max(0, netCashflow)) : 0;
+
             return (
               <div className="space-y-2 text-xs text-[var(--text-secondary)]">
                 <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
@@ -1117,6 +1126,26 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   <span className="text-[var(--text-primary)]">Net Arus Kas:</span>
                   <span className="font-mono text-[#065f46]">{formatIDR(netCashflow)}</span>
                 </div>
+                {isLastDay && (
+                  <div className="flex flex-col gap-1.5 pt-2 pb-2 border-b border-[var(--border)] bg-[var(--accent-light)]/40 rounded-xl p-2.5">
+                    <span className="text-[var(--accent)] font-bold text-[11px] uppercase tracking-wide">💡 Kelebihan Uang Bulan Ini</span>
+                    <div className="flex justify-between items-center">
+                      <span>Sisa Buffer:</span>
+                      <span className="font-mono text-[var(--accent)] font-bold">{formatIDR(bufferRemaining)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>Sisa Budget:</span>
+                      <span className="font-mono text-[var(--accent)] font-bold">{formatIDR(Math.max(0, netCashflow))}</span>
+                    </div>
+                    <div className="flex justify-between items-center font-bold border-t border-[var(--accent)]/20 pt-1.5">
+                      <span className="text-[var(--accent)]">Total Kelebihan:</span>
+                      <span className="font-mono text-[var(--accent)]">{formatIDR(kelebihanUang)}</span>
+                    </div>
+                    <p className="text-[9px] leading-relaxed text-[var(--text-muted)] pt-1">
+                      Uang ini bebas dialokasikan: tabungan tambahan, cicilan dipercepat, atau dana darurat. Direset saat gaji masuk.
+                    </p>
+                  </div>
+                )}
                 <p className="text-[9px] leading-relaxed pt-1 text-[var(--text-muted)]">
                   Proyeksi berdasar rata-rata harian riil × sisa hari. Net arus kas = anggaran − terpakai − tagihan CC/PL yang jatuh tempo di siklus ini.
                 </p>

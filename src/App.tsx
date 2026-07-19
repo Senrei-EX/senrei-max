@@ -671,6 +671,7 @@ export default function App() {
   let spentKeinginan = 0;
   let savedTabungan = 0;
   let spentTetap = 0;
+  let bufferSpent = 0; // uang yg KELUAR dari buffer (langganan/kos/listrik manual Tetap)
 
   // Kos/sewa (fixedRentAmount) dipotong dari daily budget via calculateDailyBudget.
   // Untuk badge "Terpotong biaya tetap" di PaceBar.
@@ -699,8 +700,10 @@ export default function App() {
 
       // CC/PL non-cicilan TETAP masuk kategori (akrual hari itu), cicilan juga.
       // isFixedExpense (kos/listrik/langganan) -> reflektif ke spentTetap, gak potong Pokok/Jajan.
+      // DAN potong buffer (karena buffer khusus biaya tetap esensial).
       if (tx.isFixedExpense) {
         spentTetap += tx.amount;
+        bufferSpent += tx.amount;
       } else {
         if (tx.category === "kebutuhan") spentKebutuhan += tx.amount;
         else if (tx.category === "keinginan") spentKeinginan += tx.amount;
@@ -1125,6 +1128,8 @@ export default function App() {
                 moneyPersonality={profile.moneyPersonality}
                 fixedExpenses={fixedExpenses}
                 incomeMonthly={cycleBasis}
+                bufferTotal={eff.bufferAmount}
+                bufferSpent={bufferSpent}
                 activeStageId={activeStage?.id || "dana_darurat"}
                 onQuickDeposit={handleTriggerQuickDeposit}
               />
