@@ -726,23 +726,23 @@ export default function App() {
       ? profile.monthlySavingsContribution
       : Math.round((profile?.incomeMonthly || 0) * 0.1));
 
-  // Partial: basis spendable = sisa kas (onboarding_remaining_cash) yang SUDAH bersih
-  // (tabungan+buffer udah dipotong pas onboarding). Kebutuhan/Keinginan split dari sini.
-  // Fresh: basis = income - tabungan (tabungan udah dipotong, buffer dipotong di dailyMax).
+  // Partial: sisa kas (onboarding_remaining_cash) SUDAH BERSIH dari kos yang udah lewat
+  // (misal kos dibayar tgl 10, onboard tgl 19 → kos gak dikurang lagi).
+  // Jadi basis spendable = sisa − tabungan − buffer saja.
+  // Fresh: basis = income - tabungan - buffer (dari gross), kos terpisah via fixedRent.
   const baseSpendable = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? onboardingRemainingCash
-    : (profile?.incomeMonthly || 0) - allocatedTabungan;
+    ? Math.max(0, (onboardingRemainingCash || 0) - allocatedTabungan - eff.bufferAmount)
+    : Math.max(0, (profile?.incomeMonthly || 0) - (profile?.fixedRentAmount || 0) - allocatedTabungan - eff.bufferAmount);
   const allocatedKebutuhan = Math.round(baseSpendable * 0.625);
   const allocatedKeinginan = Math.round(baseSpendable * 0.375);
 
   const dailyBudget = eff.dailyMax;
 
-  // Total budget siklus buat basis persen PaceBar.
-  // Partial: sisa semua uang (2jt) = basis siklus ini.
-  // Fresh: income penuh (8jt).
+  // Total basis persen = sisa spendable + tabungan + buffer + kos.
+  // Partial: kos = 0 (udah lewat, gak masuk basis).
   const cycleBasis = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? onboardingRemainingCash
-    : (profile?.incomeMonthly || 0);
+    ? Math.max(1, baseSpendable + allocatedTabungan + eff.bufferAmount)
+    : Math.max(1, baseSpendable + allocatedTabungan + eff.bufferAmount + (profile?.fixedRentAmount || 0));
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },
