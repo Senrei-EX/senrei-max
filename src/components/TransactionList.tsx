@@ -237,36 +237,34 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     <div className="p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm relative">
       <div className="mb-4 pb-3 border-b border-[var(--border-light)]">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight">
+          <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-tight flex items-center gap-2">
             Riwayat Transaksi
-          </h3>
-          <span className="flex items-center gap-1.5 shrink-0">
             <span className="text-[11px] font-mono font-bold bg-[var(--tab-bar)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
               {filteredTxs.length}
             </span>
-            {isCustomDay && (
-              <span className="flex gap-2">
-                <button
-                  onClick={() => {
-                    const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
-                    onAddTransaction?.(ts);
-                  }}
-                  className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--warning-text)] hover:bg-[var(--warning-text)]/100 rounded-lg transition-all active:scale-95 cursor-pointer"
-                >
-                  + Tambah
-                </button>
-                <button
-                  onClick={onResetToToday}
-                  className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-all active:scale-95 cursor-pointer"
-                >
-                  Hari Ini
-                </button>
-              </span>
-            )}
-          </span>
+          </h3>
+          {isCustomDay && (
+            <span className="flex gap-2 shrink-0">
+              <button
+                onClick={() => {
+                  const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
+                  onAddTransaction?.(ts);
+                }}
+                className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--warning-text)] hover:bg-[var(--warning-text)]/100 rounded-lg transition-all active:scale-95 cursor-pointer"
+              >
+                + Tambah
+              </button>
+              <button
+                onClick={onResetToToday}
+                className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg transition-all active:scale-95 cursor-pointer"
+              >
+                Hari Ini
+              </button>
+            </span>
+          )}
         </div>
         <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-          {dateLabel} {filteredTxs.length > 0 && <span className="font-mono">• Total {formatIDR(dayTotal)}</span>}
+          {dateLabel} {filteredTxs.length > 0 && <span className="font-mono">• {filteredTxs.length} transaksi • Total {formatIDR(dayTotal)}</span>}
         </p>
       </div>
 
@@ -312,7 +310,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                         </div>
 
                         {/* Description + metadata (single line, ellipsis) */}
-                        <div className="min-w-0 flex items-center gap-1.5 overflow-hidden">
+                        <div className="min-w-0 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
                           <p className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate">
                             {tx.description}
                           </p>

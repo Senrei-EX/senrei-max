@@ -89,14 +89,17 @@ export default function TransactionForm({
 
   const allFundingSources: FundingSourceInstance[] = getFundingSources(personalInstances, false);
 
-  // CC / PayLater yang DIMILIKI user saja (bukan daftar default semua)
+  // CC / PayLater yang DIDAFTARKAN user di Settings > Akun (preferredFundingSources)
+  // bukan semua provider default sistem.
   const ownedCcPayLater: { id: string; label: string }[] = [
     ...getFundingSourcesByCategory("Kartu Kredit", personalInstances, false),
     ...getFundingSourcesByCategory("PayLater / Limit Kredit", personalInstances, false),
-  ].map((s) => ({
-    id: s.id,
-    label: `${s.category === "Kartu Kredit" ? "💳" : "💸"} ${s.label}`,
-  }));
+  ]
+    .filter((s) => (profile?.preferredFundingSources || []).includes(s.id))
+    .map((s) => ({
+      id: s.id,
+      label: s.label, // emoji sudah termasuk di s.label (hindari dobel)
+    }));
 
   const formatNumberWithDots = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
@@ -457,9 +460,14 @@ export default function TransactionForm({
             }}
             className="rounded text-[var(--accent)] focus:ring-emerald-850 cursor-pointer h-4 w-4"
           />
-          <label htmlFor="isCcPayment" className="text-xs font-bold text-[var(--text-primary)] cursor-pointer select-none">
-            Ini Pembayaran Tagihan CC / PayLater (Pelunasan Utang)
-          </label>
+          <div className="min-w-0">
+            <label htmlFor="isCcPayment" className="text-xs font-bold text-[var(--text-primary)] cursor-pointer select-none block">
+              Pembayaran Tagihan
+            </label>
+            <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-0.5">
+              Pelunasan utang Kartu Kredit / PayLater
+            </p>
+          </div>
         </div>
 
         {/* Basic Information section */}
