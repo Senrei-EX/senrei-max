@@ -15,7 +15,7 @@ interface OnboardingProps {
 
 export default function Onboarding({ onComplete }: OnboardingProps) {
   const [step, setStep] = useState(1);
-  const [name, setName] = useState("Devasena");
+  const [name, setName] = useState("");
   const [incomeMonthly, setIncomeMonthly] = useState<number>(5000000);
   const [city, setCity] = useState("Jakarta");
   const [maritalStatus, setMaritalStatus] = useState<"single" | "married" | "married_with_kids">("single");
@@ -460,7 +460,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Misal: Devasena"
+                  placeholder="Misal: Budi"
                   className="w-full text-sm rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40 text-[16px]"
                 />
               </div>
