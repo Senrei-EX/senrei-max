@@ -214,6 +214,9 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
                 Disalurkan langsung ke: <strong className="text-[var(--accent)] font-semibold">{categories.tabungan.activeStageName}</strong>
               </p>
+              <p className="text-[9px] text-[var(--text-muted)] mt-0.5 italic">
+                20% dari budget bersih (setelah biaya tetap & buffer)
+              </p>
             </div>
             <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--text-secondary)]/10 text-[var(--accent)] border border-teal-500/20 shrink-0">
               <TrendingDown className="h-3 w-3 rotate-180" /> Prioritas

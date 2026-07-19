@@ -712,37 +712,34 @@ export default function App() {
     }
   });
 
-  // Tabungan DIKUNCI ke set user, declare di awal siklus.
-  // Partial: 10% dari SISA KAS (onboarding_remaining_cash) — karena sisa 2jt
-  //   SUDAH bersih dari tabungan+buffer 10% yang dipotong pas gaji masuk tgl 28.
-  //   Jadi tabungan siklus ini = 10% * 2jt = 200rb (bukan 800rb dari gaji penuh).
-  // Fresh: 10% dari income penuh (800rb dari 8jt).
-  const savingsRate = (profile?.incomeMonthly || 0) > 0
-    ? (profile?.monthlySavingsContribution !== undefined ? profile.monthlySavingsContribution : Math.round((profile?.incomeMonthly || 0) * 0.1)) / (profile?.incomeMonthly || 0)
-    : 0.1;
-  const allocatedTabungan = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.round((onboardingRemainingCash || 0) * savingsRate)
-    : (profile?.monthlySavingsContribution !== undefined
-      ? profile.monthlySavingsContribution
-      : Math.round((profile?.incomeMonthly || 0) * 0.1));
+  // Model 50/30/20 dari BUDGET BERSIH (setelah kos + buffer dikurangi).
+  // Tabungan = 20% dari budget bersih. Fresh: floor ke 20% total gaji kalau muat.
+  // Partial: tabungan 20% dari sisa (gak floor, karena gaji udah kepakai).
+  const grossBasis = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? (onboardingRemainingCash || 0)
+    : (profile?.incomeMonthly || 0);
+  const kosForCalc = isFirstCyclePartial && onboardingRemainingCash !== null
+    ? 0 // partial: kos udah lewat, gak dikurang lagi
+    : (profile?.fixedRentAmount || 0);
 
-  // Partial: sisa kas (onboarding_remaining_cash) SUDAH BERSIH dari kos yang udah lewat
-  // (misal kos dibayar tgl 10, onboard tgl 19 → kos gak dikurang lagi).
-  // Jadi basis spendable = sisa − tabungan − buffer saja.
-  // Fresh: basis = income - tabungan - buffer (dari gross), kos terpisah via fixedRent.
-  const baseSpendable = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.max(0, (onboardingRemainingCash || 0) - allocatedTabungan - eff.bufferAmount)
-    : Math.max(0, (profile?.incomeMonthly || 0) - (profile?.fixedRentAmount || 0) - allocatedTabungan - eff.bufferAmount);
-  const allocatedKebutuhan = Math.round(baseSpendable * 0.625);
-  const allocatedKeinginan = Math.round(baseSpendable * 0.375);
+  const budgetBersih = Math.max(0, grossBasis - kosForCalc - eff.bufferAmount);
+  const allocatedTabunganBersih = Math.round(budgetBersih * 0.20);
+
+  // Floor 20% total gaji (fresh only, kalau muat di budget)
+  const floorTabungan = Math.round((profile?.incomeMonthly || 0) * 0.20);
+  const allocatedTabungan = (!isFirstCyclePartial && floorTabungan <= budgetBersih)
+    ? floorTabungan
+    : allocatedTabunganBersih;
+
+  // Base spendable setelah tabungan dikurangi dari budget bersih
+  const baseSpendable = Math.max(0, budgetBersih - allocatedTabungan);
+  const allocatedKebutuhan = Math.round(baseSpendable * 0.50);
+  const allocatedKeinginan = Math.round(baseSpendable * 0.30);
 
   const dailyBudget = eff.dailyMax;
 
-  // Total basis persen = sisa spendable + tabungan + buffer + kos.
-  // Partial: kos = 0 (udah lewat, gak masuk basis).
-  const cycleBasis = isFirstCyclePartial && onboardingRemainingCash !== null
-    ? Math.max(1, baseSpendable + allocatedTabungan + eff.bufferAmount)
-    : Math.max(1, baseSpendable + allocatedTabungan + eff.bufferAmount + (profile?.fixedRentAmount || 0));
+  // Total basis persen = budget bersih + buffer + kos (biar % jumlah 100%).
+  const cycleBasis = Math.max(1, budgetBersih + eff.bufferAmount + kosForCalc);
 
   const categoriesData = {
     kebutuhan: { spent: spentKebutuhan, allocated: allocatedKebutuhan, label: "Kebutuhan" },

@@ -87,25 +87,23 @@ export function calculateDailyBudget(
     const effectiveLength = totalDays - onboardingCycleDay + 1;
     if (effectiveLength <= 0) return 0;
 
-    // Opsi 1: basis = sisa semua uang pas onboard (BELUM dipotong apa pun).
-    // Tabungan 10% & Buffer 10% diambil LANGSUNG dari basis (parallel, bukan berurutan).
-    // Kos (fixedRent) terpisah sendiri, BUKAN bagian buffer.
+    // Opsi 1: basis = sisa semua uang pas onboard (SUDAH bersih kos yang lewat).
+    // Buffer 10% dari SISA (dinamis). Tabungan 20% dari budget bersih (sisa - buffer).
     const basis = onboardingRemainingCash || 0;
-    const savingsRate = incomeMonthly > 0 ? (monthlySavingsContribution || 0) / incomeMonthly : 0.1;
-    const partialSavings = Math.round(basis * savingsRate); // 200rb dari 2jt
-    const partialBuffer = Math.round(basis * bufferRatio);   // 200rb dari 2jt (dari gross, bukan sisa)
-    const spendable = Math.max(0, basis - fixedRentAmount - partialSavings - partialBuffer);
+    const partialBuffer = Math.round(basis * bufferRatio);   // 200rb dari 2jt (10% sisa)
+    const budgetBersih = Math.max(0, basis - partialBuffer);
+    const partialSavings = Math.round(budgetBersih * 0.20); // 360rb (20% budget bersih 1.8jt)
+    const spendable = Math.max(0, basis - partialBuffer - partialSavings);
     return Math.round(spendable / effectiveLength);
   }
 
   if (incomeMonthly <= 0 || totalDays <= 0) return 0;
   
-  // Opsi 1: Tabungan & Buffer dari GROSS income (parallel), Kos terpisah.
-  const savingsPortion = monthlySavingsContribution !== undefined 
-    ? monthlySavingsContribution 
-    : Math.round(incomeMonthly * 0.1);
-  const buffer = Math.round(incomeMonthly * bufferRatio); // 10% dari gross, BUKAN sisa
-  const spendable = Math.max(0, incomeMonthly - fixedRentAmount - savingsPortion - buffer);
+  // Model 50/30/20 dari BUDGET BERSIH. Buffer 10% gross, Tabungan 20% budget bersih.
+  const buffer = Math.round(incomeMonthly * bufferRatio); // 10% dari gross
+  const budgetBersih = Math.max(0, incomeMonthly - fixedRentAmount - buffer);
+  const savingsPortion = Math.round(budgetBersih * 0.20); // 20% budget bersih
+  const spendable = Math.max(0, budgetBersih - savingsPortion);
   return Math.round(spendable / totalDays);
 }
 
@@ -338,7 +336,7 @@ export function getDueDate(
 export function getEffectiveCycle(
   profile: { incomeMonthly?: number; onboardedAt?: number | string; onboarding_remaining_cash?: number | null; cycleStartDay?: number; fixedRentAmount?: number; monthlySavingsContribution?: number; bufferRatio?: number } | undefined,
   today: Date = new Date()
-): { isPartial: boolean; cycleBudget: number; dailyMax: number; baseAmount: number; bufferAmount: number; tabunganAmount: number; kosAmount: number } {
+): { isPartial: boolean; cycleBudget: number; dailyMax: number; baseAmount: number; bufferAmount: number; kosAmount: number } {
   const cycleStartDay = profile?.cycleStartDay || 1;
   const income = profile?.incomeMonthly || 0;
   const fixedRent = profile?.fixedRentAmount || 0;
@@ -368,10 +366,8 @@ export function getEffectiveCycle(
     isPartial
   );
 
-  // Buffer & tabungan dihitung dari GROSS basis (Opsi 1).
-  const savingsRate = income > 0 ? (savings || 0) / income : 0.1;
+  // Buffer dihitung dari GROSS basis (Opsi 1). Tabungan dihitung di App (20% budget bersih).
   const bufferAmount = Math.round(baseAmount * buffer);
-  const tabunganAmount = Math.round(baseAmount * (savings !== undefined ? savingsRate : 0.1));
   const kosAmount = fixedRent;
 
   // cycleBudget = dailyMax * sisa hari (atau totalDays kalau fresh)
@@ -379,5 +375,5 @@ export function getEffectiveCycle(
     ? Math.round(dailyMax * (totalDays - onboardingCycleDay + 1))
     : Math.round(dailyMax * totalDays);
 
-  return { isPartial, cycleBudget, dailyMax, baseAmount, bufferAmount, tabunganAmount, kosAmount };
+  return { isPartial, cycleBudget, dailyMax, baseAmount, bufferAmount, kosAmount };
 }
