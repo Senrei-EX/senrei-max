@@ -122,7 +122,7 @@ export default function TransactionForm({
   const [merchant, setMerchant] = useState<string>("");
   const [merchantCategory, setMerchantCategory] = useState<string>("Umum");
 
-  const [allocationLink, setAllocationLink] = useState<string>(`stage:${activeStageId}`);
+  const [allocationLink, setAllocationLink] = useState<string>("");
   const [subCategory, setSubCategory] = useState<"cash" | "investasi">("cash");
   const [investmentType, setInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
 
@@ -196,7 +196,7 @@ export default function TransactionForm({
           ? `stage:${initialData.stageLink}` 
           : initialData.goalLink 
           ? `goal:${initialData.goalLink}` 
-          : `stage:${activeStageId}`
+          : ""
       );
       setSubCategory(initialData.subCategory || "cash");
       setInvestmentType(initialData.investmentType || "reksadana");
@@ -329,6 +329,10 @@ export default function TransactionForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!description.trim() || !amount) return;
+    if (category === TransactionCategory.Tabungan && !allocationLink) {
+      alert("Pilih target alokasi tabungan terlebih dahulu.");
+      return;
+    }
 
     const isTabungan = category === TransactionCategory.Tabungan;
     
@@ -415,7 +419,7 @@ export default function TransactionForm({
     setMerchantChannel("Offline Store");
     setMerchant("");
     setMerchantCategory("Umum");
-    setAllocationLink(`stage:${activeStageId}`);
+    setAllocationLink("");
     setSubCategory("cash");
     setInvestmentType("reksadana");
     setIsInstallment(false);
@@ -596,7 +600,7 @@ export default function TransactionForm({
                   const cat = v as TransactionCategory;
                   setCategory(cat);
                   if (cat === TransactionCategory.Tabungan) {
-                    setAllocationLink(`stage:${activeStageId}`);
+    setAllocationLink("");
                     setMerchantCategory("Investasi");
                   } else {
                     setMerchantCategory("Umum");
@@ -874,18 +878,19 @@ export default function TransactionForm({
           <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[var(--accent-light)]/40 border border-[var(--accent)]/20/60 text-xs">
             <div className="space-y-1">
               <label className="text-[10px] text-[var(--accent)] uppercase tracking-wider font-bold">Target Alokasi</label>
-              <CustomSelect
-                value={allocationLink}
-                onChange={(v) => {
-                  const nextLink = v;
-                  setAllocationLink(nextLink);
-                  if (nextLink === "stage:dana_darurat") {
-                    setSubCategory("cash");
-                  }
-                }}
-                buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
-              >
-                <optgroup label="Tangga Prioritas">
+                <CustomSelect
+                  value={allocationLink}
+                  onChange={(v) => {
+                    const nextLink = v;
+                    setAllocationLink(nextLink);
+                    if (nextLink === "stage:dana_darurat") {
+                      setSubCategory("cash");
+                    }
+                  }}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+                >
+                  <option value="" disabled>-- Pilih Target Alokasi --</option>
+                  <optgroup label="Tangga Prioritas">
                   {validStagesForSaving.map((stg) => (
                     <option key={stg.id} value={`stage:${stg.id}`}>
                       Tangga {stg.order}: {stg.name.split(" (")[0]}
