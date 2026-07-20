@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
+import ReactMarkdown from "react-markdown";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
 import { formatIDR } from "../lib/formatters";
@@ -833,8 +834,8 @@ export function ReportTab() {
 
         {fullInsight && !isInsightLoading && (
           <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm">
-            <div className="text-xs leading-relaxed text-[var(--text-primary)] font-sans whitespace-pre-line [&_strong]:text-[var(--accent)] [&_strong]:font-bold">
-              {fullInsight}
+            <div className="prose prose-sm max-w-none text-[var(--text-primary)] [&_h1]:text-base [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_h2]:mt-3 [&_h1]:mt-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-2 [&_li]:mb-0.5 [&_p]:mb-2 [&_p]:text-xs [&_strong]:text-[var(--accent)] [&_code]:bg-[var(--tab-bar)] [&_code]:px-1 [&_code]:rounded [&_code]:text-xs">
+              <ReactMarkdown>{fullInsight}</ReactMarkdown>
             </div>
           </div>
         )}
