@@ -119,6 +119,32 @@ export default function App() {
   } | null>(null);
   const [loadingStuck, setLoadingStuck] = useState(false);
   const [loadingError, setLoadingError] = useState<string | null>(null);
+  const migrationRan = useRef(false);
+
+  // One-time migration: clean description existing transaksi (nominal angka + kata kerja "Beli")
+  useEffect(() => {
+    if (migrationRan.current) return;
+    migrationRan.current = true;
+    const key = "senrei_migrate_desc_v1";
+    if (localStorage.getItem(key)) return;
+    (async () => {
+      const all = await db.transactions.toArray();
+      let changed = 0;
+      for (const tx of all) {
+        let d = tx.description || "";
+        const orig = d;
+        d = d.replace(/\b\d{3,}\b/g, "").replace(/\s+/g, " ").trim();
+        const verbMatch = d.match(/^(Beli|Makan|Minum|Jajan|Bayar|Nabung|Simpan|Sewa|Kontrak|Nongkrong|Belanja|Topup|Top\s+Up)\s+(.+)/i);
+        if (verbMatch) d = verbMatch[2].trim();
+        if (d !== orig && d.length > 0) {
+          await db.transactions.update(tx.id!, { description: d });
+          changed++;
+        }
+      }
+      if (changed > 0) console.log(`Migrasi deskripsi: ${changed} transaksi diperbaiki`);
+      localStorage.setItem(key, "1");
+    })();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
