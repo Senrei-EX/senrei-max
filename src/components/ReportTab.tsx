@@ -4,7 +4,7 @@ import { db } from "../lib/db";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
 import { formatIDR } from "../lib/formatters";
-import { useToast } from "./ui/Toast";
+import { useToast, confirmAsync } from "./ui/Toast";
 
 export function ReportTab() {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
@@ -18,15 +18,18 @@ export function ReportTab() {
   const [error, setError] = useState<string>("");
   const [clusters, setClusters] = useState<any[]>([]);
   const [cycleBreakdowns, setCycleBreakdowns] = useState<any[]>([]);
-  const [fullInsight, setFullInsight] = useState<string>("");
+  const FULL_INSIGHT_KEY = "senrei_full_insight";
+  const [fullInsight, setFullInsight] = useState<string>(() => {
+    try { return localStorage.getItem(FULL_INSIGHT_KEY) || ""; } catch { return ""; }
+  });
   const [isInsightLoading, setIsInsightLoading] = useState(false);
   const [insightError, setInsightError] = useState("");
   const lastAiCallRef = useRef(0);
   const AI_COOLDOWN_MS = 30000;
 
-  const checkConsent = (): boolean => {
+  const checkConsent = async (): Promise<boolean> => {
     if (!profile?.aiMode || profile.aiMode === "local") return true;
-    return window.confirm("Data pengeluaran Anda akan dikirim ke server AI eksternal untuk dianalisis. Lanjutkan?");
+    return await confirmAsync("Data pengeluaran Anda akan dikirim ke server AI eksternal untuk dianalisis. Lanjutkan?");
   };
 
 
@@ -74,6 +77,11 @@ export function ReportTab() {
       setClusters([]);
     }
   }, [cache]);
+
+  // Persist fullInsight on change
+  useEffect(() => {
+    try { localStorage.setItem(FULL_INSIGHT_KEY, fullInsight); } catch {}
+  }, [fullInsight]);
 
   // Load cycle composition data reactively on load
   useEffect(() => {
@@ -157,7 +165,7 @@ export function ReportTab() {
       setError(`Tunggu ${Math.ceil((AI_COOLDOWN_MS - (now - lastAiCallRef.current)) / 1000)} detik sebelum analisis ulang.`);
       return;
     }
-    if (!checkConsent()) return;
+    if (!(await checkConsent())) return;
     lastAiCallRef.current = now;
 
     setIsLoading(true);
@@ -284,7 +292,7 @@ export function ReportTab() {
       setInsightError(`Tunggu ${Math.ceil((AI_COOLDOWN_MS - (now - lastAiCallRef.current)) / 1000)} detik sebelum analisis ulang.`);
       return;
     }
-    if (!checkConsent()) return;
+    if (!(await checkConsent())) return;
     lastAiCallRef.current = now;
 
     setIsInsightLoading(true);
@@ -824,9 +832,8 @@ export function ReportTab() {
         )}
 
         {fullInsight && !isInsightLoading && (
-          <div className="p-4 bg-gradient-to-tr from-[var(--accent)] to-[var(--card)] text-white rounded-2xl border border-[var(--accent)]/30 shadow-md relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
-            <div className="text-xs leading-relaxed text-[var(--text-muted)] font-sans font-light whitespace-pre-line relative z-10 [&_strong]:text-white [&_strong]:font-bold">
+          <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm">
+            <div className="text-xs leading-relaxed text-[var(--text-primary)] font-sans whitespace-pre-line [&_strong]:text-[var(--accent)] [&_strong]:font-bold">
               {fullInsight}
             </div>
           </div>
