@@ -177,7 +177,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
     let status: "Aman" | "Perlu Perhatian" | "Melebihi Batas" = "Aman";
     if (pctUsed > 100) status = "Melebihi Batas";
-    else if (pctUsed > 75) status = "Perlu Perhatian";
+    else if (pctUsed > limitAman) status = "Perlu Perhatian";
 
     return {
       spentToday,
@@ -190,7 +190,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       status,
       maxTx
     };
-  }, [transactions, dailyLimit, selectedMonth, isCurrentMonth, realToday, totalDaysInMonth]);
+  }, [transactions, dailyLimit, selectedMonth, isCurrentMonth, realToday, totalDaysInMonth, limitAman]);
 
   // 2. MINGGUAN REPORT CALCULATION (Last 7 Days)
   const mingguanStats = useMemo(() => {
@@ -360,7 +360,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       }
     });
 
-    const complianceRate = currentDay > 0 ? (daysUnder / currentDay) * 100 : 100;
+    const complianceRate = currentDay > 0 ? ((daysUnder + daysNear) / currentDay) * 100 : 100;
     
     // Find longest consecutive days streak under limit in this month
     let maxStreak = 0;
@@ -425,7 +425,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   const stages = useLiveQuery(() => db.stages.toArray(), []) || [];
   const emergencyFundStats = useMemo(() => {
     const stage = stages.find((s) => s.id === "dana_darurat");
-    const target = stage?.targetAmount || (monthlyIncome > 0 ? monthlyIncome : 5000000) * 3;
+    const target = stage?.targetAmount || 0;
     const accumulated = stage?.currentAmount || 0;
     const percentage = target > 0 ? Math.round((accumulated / target) * 100) : 0;
     const shortfall = Math.max(0, target - accumulated);

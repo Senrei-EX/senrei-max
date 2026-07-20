@@ -381,8 +381,8 @@ export function calculateStageTargets(profile: UserProfile): Record<string, numb
     ? profile.customChildTarget
     : recommendedChildFund;
 
-  // 4. Dana Pensiun (Default: 120x estimatedExpense, atau custom)
-  const recommendedRetirement = Math.round(estimatedExpense * 100);
+  // 4. Dana Pensiun (Default: 300x estimatedExpense ≈ 25 tahun × 12 bulan, basis Trinity Study / 4% SWR)
+  const recommendedRetirement = Math.round(estimatedExpense * 300);
   const retirementTarget = profile.customRetirementTarget !== undefined
     ? profile.customRetirementTarget
     : recommendedRetirement;

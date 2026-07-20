@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
@@ -18,6 +18,13 @@ export function ReportTab() {
   const [fullInsight, setFullInsight] = useState<string>("");
   const [isInsightLoading, setIsInsightLoading] = useState(false);
   const [insightError, setInsightError] = useState("");
+  const lastAiCallRef = useRef(0);
+  const AI_COOLDOWN_MS = 30000;
+
+  const checkConsent = (): boolean => {
+    if (!profile?.aiMode || profile.aiMode === "local") return true;
+    return window.confirm("Data pengeluaran Anda akan dikirim ke server AI eksternal untuk dianalisis. Lanjutkan?");
+  };
 
 
   // Helper to determine cycle key as a range (e.g. "28 Jun–27 Jul 2026")
@@ -107,8 +114,18 @@ export function ReportTab() {
 
   const handleGenerate = async () => {
     if (!transactions || !profile) return;
+
+    const now = Date.now();
+    if (now - lastAiCallRef.current < AI_COOLDOWN_MS) {
+      setError(`Tunggu ${Math.ceil((AI_COOLDOWN_MS - (now - lastAiCallRef.current)) / 1000)} detik sebelum analisis ulang.`);
+      return;
+    }
+    if (!checkConsent()) return;
+    lastAiCallRef.current = now;
+
     setIsLoading(true);
     setError("");
+    let processedClusters: any[] = [];
     try {
       const currentTetap = transactions.filter(t => t.category === "tetap");
       const cleanDesc = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -153,7 +170,7 @@ export function ReportTab() {
         }
       });
 
-      const processedClusters = tempClusters.map(c => {
+      processedClusters = tempClusters.map(c => {
         const avg = Math.round(c.sum / c.count);
         const minAmt = Math.min(...c.amounts);
         const maxAmt = Math.max(...c.amounts);
@@ -180,8 +197,8 @@ export function ReportTab() {
           userName: profile?.name || "Kawan Senrei",
           customCityName: profile?.customCityName || profile?.city || "Lainnya",
           incomeMonthly: profile?.incomeMonthly || 0,
-          clusters: processedClusters.map(c => ({
-            name: c.name,
+          clusters: processedClusters.map((c, i) => ({
+            name: profile?.aiMode && profile.aiMode !== "local" ? `Biaya Tetap #${i + 1}` : c.name,
             averageAmount: c.avg,
             amounts: c.amounts,
             frequency: c.count
@@ -210,7 +227,8 @@ export function ReportTab() {
       setClusters(processedClusters);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Gagal menghubungkan ke asisten AI.");
+      setAiNarrative(`# 📋 Analisis Dasar (Mode Lokal)\n\nMaaf, layanan AI tidak merespons. Berikut ringkasan data yang tersedia:\n\n- **Total biaya tetap**: ${formatIDR(processedClusters.reduce((s: number, c: any) => s + c.avg, 0))}\n- **Jenis pengeluaran**: ${processedClusters.length} item terdeteksi\n\n*Tip Senrei: Periksa koneksi internet atau coba lagi nanti.*`);
+      setError("");
     } finally {
       setIsLoading(false);
     }
@@ -218,13 +236,23 @@ export function ReportTab() {
 
   const handleFullInsight = async () => {
     if (!transactions || !profile) return;
+
+    const now = Date.now();
+    if (now - lastAiCallRef.current < AI_COOLDOWN_MS) {
+      setInsightError(`Tunggu ${Math.ceil((AI_COOLDOWN_MS - (now - lastAiCallRef.current)) / 1000)} detik sebelum analisis ulang.`);
+      return;
+    }
+    if (!checkConsent()) return;
+    lastAiCallRef.current = now;
+
     setIsInsightLoading(true);
     setInsightError("");
+    let totalSpent = 0, pokok = 0, jajan = 0, tetap = 0, tabungan = 0;
     try {
       const now = Date.now();
       const cycleStartDay = profile.cycleStartDay || 25;
       const income = profile.incomeMonthly || 0;
-      let totalSpent = 0, pokok = 0, jajan = 0, tetap = 0, tabungan = 0;
+      totalSpent = 0; pokok = 0; jajan = 0; tetap = 0; tabungan = 0;
 
       transactions.forEach(t => {
         const amt = t.amount || 0;
@@ -262,7 +290,11 @@ export function ReportTab() {
       setFullInsight(data.narrative || "");
     } catch (err: any) {
       console.error(err);
-      setInsightError(err.message || "Gagal menghubungkan ke asisten AI.");
+      const income = profile?.incomeMonthly || 0;
+      const total = totalSpent || 0;
+      const ratio = income > 0 ? Math.round((total / income) * 100) : 0;
+      setFullInsight(`# 📋 Analisis Dasar (Mode Lokal)\n\nMaaf, layanan AI tidak merespons. Berdasarkan data yang tersedia:\n\n- **Total pengeluaran**: ${formatIDR(total)} (${ratio}% dari pendapatan)\n- **Kebutuhan**: ${formatIDR(pokok)}\n- **Keinginan**: ${formatIDR(jajan)}\n- **Biaya tetap**: ${formatIDR(tetap)}\n- **Tabungan**: ${formatIDR(tabungan)}\n\n*Tip Senrei: Periksa koneksi internet atau coba lagi nanti.*`);
+      setInsightError("");
     } finally {
       setIsInsightLoading(false);
     }
