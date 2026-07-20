@@ -33,6 +33,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalTarget, setNewGoalTarget] = useState("");
   const [newGoalDate, setNewGoalDate] = useState("");
+  const [newGoalCurrent, setNewGoalCurrent] = useState("");
 
   // Quick Nabung State per Goal ID
   const [activeDepositGoalId, setActiveDepositGoalId] = useState<number | null>(null);
@@ -77,13 +78,15 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
     const targetNum = parseFloat(newGoalTarget.replace(/[^0-9]/g, ""));
     if (isNaN(targetNum) || targetNum <= 0) return;
 
+    const currentNum = parseFloat(newGoalCurrent.replace(/[^0-9]/g, "")) || 0;
+
     const newGoal: Goal = {
       name: newGoalName.trim(),
       targetAmount: targetNum,
-      currentAmount: 0,
+      currentAmount: currentNum,
       targetDate: newGoalDate || undefined,
       fundingSources: {
-        cashContribution: 0,
+        cashContribution: currentNum,
         investmentContribution: 0,
       },
       status: "active",
@@ -96,6 +99,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
     setNewGoalName("");
     setNewGoalTarget("");
     setNewGoalDate("");
+    setNewGoalCurrent("");
     setShowAddGoal(false);
   };
 
@@ -288,6 +292,20 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                   className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-sans"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Sudah Terkumpul (Opsional, Rp)</label>
+              <input
+                type="text"
+                placeholder="Rp 0"
+                value={newGoalCurrent}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                  setNewGoalCurrent(cleaned ? formatIDR(parseInt(cleaned)) : "");
+                }}
+                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
+              />
             </div>
           </div>
 

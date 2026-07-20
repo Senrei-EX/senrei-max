@@ -162,6 +162,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     let maxTx: Transaction | null = null;
 
     todayTxs.forEach(tx => {
+      if (tx.category === TransactionCategory.Tabungan) return;
       spentToday += tx.amount;
       if (tx.category === TransactionCategory.Kebutuhan) kebutuhanToday += tx.amount;
       else if (tx.category === TransactionCategory.Keinginan) keinginanToday += tx.amount;
@@ -203,8 +204,12 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     const fourteenDaysAgo = baseDate.getTime() - 14 * 24 * 60 * 60 * 1000;
     const prevWeekTxs = transactions.filter(tx => tx.timestamp >= fourteenDaysAgo && tx.timestamp < sevenDaysAgo);
 
-    const totalSpentThisWeek = pastSevenDaysTxs.reduce((sum, tx) => sum + tx.amount, 0);
-    const totalSpentPrevWeek = prevWeekTxs.reduce((sum, tx) => sum + tx.amount, 0);
+    const totalSpentThisWeek = pastSevenDaysTxs
+      .filter(tx => tx.category !== TransactionCategory.Tabungan)
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const totalSpentPrevWeek = prevWeekTxs
+      .filter(tx => tx.category !== TransactionCategory.Tabungan)
+      .reduce((sum, tx) => sum + tx.amount, 0);
 
     const avgSpentPerDay = totalSpentThisWeek / 7;
     const diffPct = totalSpentPrevWeek > 0 ? ((totalSpentThisWeek - totalSpentPrevWeek) / totalSpentPrevWeek) * 100 : 0;
@@ -220,6 +225,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     }
 
     pastSevenDaysTxs.forEach(tx => {
+      if (tx.category === TransactionCategory.Tabungan) return;
       const dayName = daysName[new Date(tx.timestamp).getDay()];
       if (dayName in dailySpending) {
         dailySpending[dayName] += tx.amount;
@@ -253,6 +259,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     let daysOverLimit = 0;
     const dailySums: Record<string, number> = {};
     pastSevenDaysTxs.forEach(tx => {
+      if (tx.category === TransactionCategory.Tabungan) return;
       const dateStr = new Date(tx.timestamp).toDateString();
       dailySums[dateStr] = (dailySums[dateStr] || 0) + tx.amount;
     });
@@ -287,7 +294,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     // Partial: only count spending since onboarding
     const spendStartConstraint = eff.isPartial ? (profile?.onboardedAt || 0) : 0;
     const cycleSpent = currentMonthTransactions
-      .filter(tx => tx.timestamp >= spendStartConstraint)
+      .filter(tx => tx.category !== TransactionCategory.Tabungan && tx.timestamp >= spendStartConstraint)
       .reduce((sum, tx) => sum + tx.amount, 0);
     const cycleRemaining = Math.max(0, cycleBudget - cycleSpent);
 
@@ -329,6 +336,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
     }
     
     currentMonthTransactions.forEach(tx => {
+      if (tx.category === TransactionCategory.Tabungan) return;
       const dateNum = new Date(tx.timestamp).getDate();
       if (dateNum in dailyTotals) {
         dailyTotals[dateNum] += tx.amount;

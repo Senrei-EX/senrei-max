@@ -178,6 +178,9 @@ export function computeDailySpendingSummary(
     const isToday = tx.timestamp >= startOfTodayTime && tx.timestamp <= endOfTodayTime;
     if (!isToday) return;
 
+    // Skip tabungan — savings are not spending
+    if (tx.category === TransactionCategory.Tabungan) return;
+
     const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
     const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
                            tx.paymentMethod === "pinjol" || 
