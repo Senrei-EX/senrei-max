@@ -1491,7 +1491,27 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                 <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Data Transaksi</span>
                 <p className="text-[var(--text-secondary)] font-sans">Unduh seluruh data transaksi dalam format standar (.csv) untuk diolah di Excel/Google Sheets.</p>
                 <button 
-                  onClick={() => alert("Mengunduh ekspor berkas data transaksi Senrei...")}
+                  onClick={() => {
+                    const csvRows: string[] = ['"Tanggal","Deskripsi","Kategori","Sub-Kategori","Metode Bayar","Funding Source","Nominal","Tipe"'];
+                    (transactions || []).forEach(tx => {
+                      const date = tx.timestamp ? new Date(tx.timestamp).toLocaleDateString("id-ID") : "";
+                      const desc = (tx.description || "").replace(/"/g, '""');
+                      const cat = tx.category || "";
+                      const sub = (tx.aiDetails?.merchantCategory || "").replace(/"/g, '""');
+                      const method = tx.paymentMethod || "";
+                      const fund = (tx.aiDetails?.fundingSource || "").replace(/"/g, '""');
+                      csvRows.push(`"${date}","${desc}","${cat}","${sub}","${method}","${fund}",${tx.amount},"${tx.isCcPayment ? "CC" : tx.isInstallment ? "Cicilan" : "Reguler"}"`);
+                    });
+                    const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `senrei-transaksi-${new Date().toISOString().slice(0, 10)}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
                   className="w-full bg-[#065f46] hover:bg-[#065f46]/95 text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <FileSpreadsheet className="h-4 w-4" />
