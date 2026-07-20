@@ -26,14 +26,16 @@ interface GoalsTabProps {
   goals: Goal[];
   incomeMonthly: number;
   stages: Stage[];
+  monthlySavingsContribution?: number;
 }
 
-export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: GoalsTabProps) {
+export default function GoalsTab({ goals = [], incomeMonthly, stages = [], monthlySavingsContribution = 0 }: GoalsTabProps) {
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState("");
   const [newGoalTarget, setNewGoalTarget] = useState("");
   const [newGoalDate, setNewGoalDate] = useState("");
   const [newGoalCurrent, setNewGoalCurrent] = useState("");
+  const [newGoalSubCategory, setNewGoalSubCategory] = useState<"cash" | "investasi">("cash");
 
   // Quick Nabung State per Goal ID
   const [activeDepositGoalId, setActiveDepositGoalId] = useState<number | null>(null);
@@ -85,9 +87,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
       targetAmount: targetNum,
       currentAmount: currentNum,
       targetDate: newGoalDate || undefined,
+      subCategory: newGoalSubCategory,
       fundingSources: {
-        cashContribution: currentNum,
-        investmentContribution: 0,
+        cashContribution: newGoalSubCategory === "cash" ? currentNum : 0,
+        investmentContribution: newGoalSubCategory === "investasi" ? currentNum : 0,
       },
       status: "active",
     };
@@ -145,6 +148,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
   const getSavingsRecommendation = (goal: Goal) => {
     const needed = Math.max(0, goal.targetAmount - goal.currentAmount);
     
+    // Cross-check with existing monthly savings commitment
+    const existingSavingsPct = incomeMonthly > 0 ? (monthlySavingsContribution / incomeMonthly) * 100 : 0;
+    
     if (needed === 0) {
       return {
         status: "success",
@@ -162,7 +168,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
       const months = Math.max(1, Math.ceil(diffDays / 30.4));
       
       const monthlySaving = Math.round(needed / months);
+      const totalMonthlySaving = monthlySaving + monthlySavingsContribution;
       const isOverBudget = monthlySaving > incomeMonthly * 0.3;
+      const isCombinedOverBudget = !isOverBudget && totalMonthlySaving > incomeMonthly * 0.3;
 
       let instrument = "";
       let rationale = "";
@@ -182,9 +190,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
       }
 
       return {
-        status: isOverBudget ? "warning" : "info",
+        status: isOverBudget ? "warning" : isCombinedOverBudget ? "warning" : "info",
         headline: `${formatIDR(monthlySaving)} / bulan selama ${months} bulan`,
-        details: rationale,
+        details: (isCombinedOverBudget ? `⚠️ Dengan komitmen tabungan existing ${formatIDR(monthlySavingsContribution)}/bln, total alokasi tabungan mencapai ${Math.round((totalMonthlySaving / incomeMonthly) * 100)}% dari pendapatan. ` : "") + rationale,
         recommendation: `Instrumen Terbaik: ${instrument}`,
         isOverBudget,
         monthlySaving
@@ -306,6 +314,18 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [] }: Goa
                 }}
                 className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
               />
+            </div>
+
+            <div>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Jenis Tabungan</label>
+              <CustomSelect
+                value={newGoalSubCategory}
+                onChange={(v) => setNewGoalSubCategory(v as "cash" | "investasi")}
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+              >
+                <option value="cash">Tabungan Cash</option>
+                <option value="investasi">Investasi / Portofolio</option>
+              </CustomSelect>
             </div>
           </div>
 

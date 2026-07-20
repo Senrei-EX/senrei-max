@@ -406,7 +406,7 @@ Output cluster per item:
 }
 ```
 
-#### Tahap 2: Payload ke AI
+#### Tahap 2: Payload ke AI (dengan Precompute Signal Flags)
 
 ```typescript
 {
@@ -414,8 +414,8 @@ Output cluster per item:
   userName: profile?.name || "Kawan Senrei",
   customCityName: profile?.customCityName || profile?.city || "Lainnya",
   incomeMonthly: profile?.incomeMonthly || 0,
-  clusters: processedClusters.map(c => ({
-    name: c.name,
+  clusters: processedClusters.map((c, i) => ({
+    name: profile?.aiMode && profile.aiMode !== "local" ? `Biaya Tetap #${i + 1}` : c.name,
     averageAmount: c.avg,
     amounts: c.amounts,
     frequency: c.count
@@ -423,40 +423,65 @@ Output cluster per item:
 }
 ```
 
-#### Tahap 3: System Prompt (server side)
+**Precompute signal flags** (server-side, dari `amounts` + `incomeMonthly`):
+| Flag | Rumus | Tujuan |
+|------|-------|--------|
+| `priceChangePct` | `(newest - oldest) / oldest × 100` | Deteksi kenaikan/penurunan biaya antar siklus |
+| `trendDirection` | `"increasing"` / `"decreasing"` / `"stable"` (threshold 5%) | Arah tren biaya per item |
+| `incomeRatio` | `avg / incomeMonthly × 100` | Persentase item terhadap pendapatan |
+| `lowFrequencyHighCost` | `avg > income × 0.1 && count ≤ 2` | Kandidat langganan value rendah |
+| `isDuplicateCategory` | Overlap nama antar-cluster | Deteksi redundansi kategori |
+
+#### Tahap 3: System Prompt (v2 — find & rank)
 
 ```
 Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei.
-Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna 
-yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown 
-yang memperkirakan biaya hidup bulanan mereka.
+Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna
+yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown.
+
+Kamu TIDAK boleh sekadar mendeskripsikan ulang angka-angka di bawah. Tugasmu
+adalah menemukan dan mengurutkan peluang penghematan atau perbaikan dari data yang ada.
 
 Aturan Penulisan:
 1. Sapa pengguna dengan hangat.
 2. Buat estimasi total biaya hidup rutin di baris pertama.
 3. Berikan rincian bullet-point per item pengeluaran.
-4. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat).
-5. Gunakan bahasa Indonesia santai tapi profesional.
-6. HANYA kembalikan teks markdown hasil narasi, jangan bungkus dalam 
-   kode markdown block ataupun format JSON.
+4. Wajib sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang
+   penghematan paling berdampak, diurutkan dari yang paling signifikan.
+5. Berikan komentar singkat yang menyemangati atau tip keuangan pendek.
+6. Gunakan bahasa Indonesia santai tapi profesional.
+7. HANYA kembalikan teks markdown hasil narasi.
 
-Data Cluster: [clusters JSON]
+Flag Signal yang tersedia (gunakan untuk deteksi opportunity):
+- priceChangePct — persen perubahan harga antar siklus
+- trendDirection — "increasing" | "decreasing" | "stable"
+- incomeRatio — persen terhadap pendapatan bulanan
+- lowFrequencyHighCost — biaya besar jarang muncul
+- isDuplicateCategory — redundansi kategori
+
+Data Cluster dengan Signal Flags: {enrichedClusters JSON}
 ```
 
 #### Tahap 4: Routing AI (server)
 
 ```
 IF aiMode === "local"
-  → Return local fallback narrative (built-in)
+  → Return local fallback narrative (mode: "local")
 ELSE IF customAiEndpoint is set
   → POST {model, messages, stream} ke customAiEndpoint/chat/completions
   → header: Authorization Bearer customAiKey
+  → Success: return narrative (mode: "custom")
+  → Failure: return local fallback (mode: "local")
 ELSE IF geminiApiKey is set
   → POST ke https://generativelanguage.googleapis.com/v1beta/.../gemini-3.5-flash:generateContent
   → API key di query param: ?key={GEMINI_API_KEY}
+  → Success: return narrative (mode: "gemini")
+  → Failure: return local fallback (mode: "local")
 ELSE
-  → Return local fallback narrative
+  → Return local fallback narrative (mode: "local")
 ```
+
+**Response format**: `{ narrative: string, mode: "local" | "gemini" | "custom" }` — mode digunakan client untuk badge status dan toast fallback.
 
 #### Tahap 5: Response → Cache + Render
 
@@ -483,9 +508,9 @@ Cache di-reuse sampai user klik "Analisis" lagi → data clusters baru.
 
 **Trigger**: Tombol "Analisis Sekarang" di ReportTab.tsx (baris 555).
 
-#### Tahap 1: Komputasi Frontend
+#### Tahap 1: Komputasi Frontend (dengan Precompute Signal Flags)
 
-Agregasi SEMUA transaksi (bukan hanya "tetap"):
+Agregasi SEMUA transaksi (bukan hanya "tetap") + hitung signal flags lokal:
 
 ```typescript
 {
@@ -500,8 +525,31 @@ Agregasi SEMUA transaksi (bukan hanya "tetap"):
   ];
   transactionCount: number;
   topSpendingCategories: [{ category, amount }];
+  signals: {                              // ← precompute flags
+    cycleTrends: {
+      pokok: { direction, change },       // trend 3 siklus terakhir
+      jajan: { direction, change },
+      tetap: { direction, change },
+      tabungan: { direction, change }
+    },
+    ratioFlags: {
+      totalSpentPct, pokokPct, jajanPct,
+      tetapPct, tabunganPct,
+      jajanExceedsPokok: boolean
+    },
+    anomalies: string[]                   // deteksi anomali otomatis
+  }
 }
 ```
+
+Signal flags detail:
+
+| Flag | Sumber | Tujuan |
+|------|--------|--------|
+| `cycleTrends.{kategori}.direction` | Perbandingan 3 siklus (>10% = increasing, <-10% = decreasing) | Deteksi tren membengkak |
+| `ratioFlags.*Pct` | `kategori / income × 100` | Persentase tiap kategori thd income |
+| `ratioFlags.jajanExceedsPokok` | `jajan > pokok` | Peringatan prioritas |
+| `anomalies[]` | Deteksi: jajan > 1.5× pokok, biaya tetap > 50% income, tabungan = 0 | Insight instan tanpa AI |
 
 Opsional dikirim ke payload jika di-set:
 - `customAiEndpoint` — override URL AI
@@ -509,7 +557,7 @@ Opsional dikirim ke payload jika di-set:
 - `customAiModel` — override model name
 - `aiMode` — paksa mode ("local" | "custom" | "gemini")
 
-#### Tahap 2: System Prompt (server side)
+#### Tahap 2: System Prompt (v2 — find & rank)
 
 ```
 Kamu adalah asisten keuangan pribadi yang cerdas bernama Senrei.
@@ -532,21 +580,37 @@ Gunakan bahasa Indonesia yang hangat, santai, tapi profesional. Struktur:
 # 🔍 Insight Utama
 - [2-3 temuan menarik dari pola belanja]
 
+# 💰 Opportunity Terdeteksi
+- [1-3 peluang penghematan paling berdampak, diurutkan dari yang paling
+  signifikan. Gunakan signal flags: trendDirection, ratioFlags, anomalyFlags.]
+
 # 💡 Saran Senrei
 - [2-3 saran spesifik berdasarkan data]
 
 Jangan bungkus dalam code block. HANYA output markdown.
 
-Data:
-[data JSON]
+Data + Signal Flags:
+```json
+{enrichedData JSON}
+```
 ```
 
-#### Tahap 3: Response → Render
+#### Tahap 3: Response → Render + Fallback Handling
 
 ```typescript
 const data = await response.json();
+
+// Jika response mode ≠ configured mode, beri notifikasi
+if (data.mode === "local" && profile.aiMode !== "local") {
+  showToast("AI tidak merespons — menampilkan analisis dasar (mode lokal).");
+}
+
 setFullInsight(data.narrative || "");  // Langsung render ke gradient card
 ```
+
+**Response format**: `{ narrative: string, mode: "local" | "gemini" | "custom" }`
+
+**Fallback toast**: Muncul jika configured mode adalah `custom`/`gemini` tapi server mengembalikan `mode: "local"` (karena timeout/key error/dll).
 
 Tidak di-cache (berbeda dengan living cost). Setiap klik menghasilkan insight baru.
 
@@ -555,36 +619,52 @@ Tidak di-cache (berbeda dengan living cost). Setiap klik menghasilkan insight ba
 ```
 api/
 ├── generate-living-cost-estimate.ts    → POST handler
-│   ├── systemPrompt (hardcoded)         → lihat 2.4.1 Tahap 3
+│   ├── precompute signal flags          → priceChangePct, trendDirection, dll
+│   ├── systemPrompt (v2)                → find & rank, opportunity detection
 │   ├── routing logic                    → local/custom/gemini fallback
-│   └── response format: { narrative: string }
+│   └── response format: { narrative: string, mode: string }
 │
 ├── generate-financial-insight.ts        → POST handler
-│   ├── systemPrompt (hardcoded)         → lihat 2.4.2 Tahap 2
+│   ├── signal flags input               → cycleTrends, ratioFlags, anomalies
+│   ├── systemPrompt (v2)                → find & rank, opportunity detection
 │   ├── routing logic                    → local/custom/gemini fallback
-│   └── response format: { narrative: string }
+│   └── response format: { narrative: string, mode: string }
 │
 └── (shared utilities)
-    ├── fallback narrative builder       → built-in tanpa API call
+    ├── fallback narrative builder       → berbasis signal flags (bukan generik)
     ├── OpenAI-compatible chat caller    → reusable
     └── Gemini API caller                → reusable
 ```
 
 ### 2.4.4 Fallback Narrative (Local Mode / Error)
 
-Jika semua AI gagal atau mode "local", server mengembalikan narasi berbasis aturan (rule-based):
-- Estimasi biaya tetap dari rata-rata clusters
-- Persentase terhadap income
-- Saran generik
+Jika semua AI gagal atau mode "local", server mengembalikan narasi berbasis aturan (rule-based) yang **memperkuat template dengan signal flags**:
+
+**Living Cost Estimate fallback** (v2 — enriched):
+- Estimasi biaya tetap dari rata-rata clusters + persentase income
+- Per item: flag `priceChangePct` (⬆️ naik X% / ⬇️ turun X%), `incomeRatio`, `lowFrequencyHighCost`
+- Bagian "💰 Opportunity Terdeteksi": urutkan cluster dari incomeRatio tertinggi → 3 peluang teratas
+- Saran generik di akhir
+
+**Financial Insight fallback** (v2 — enriched):
+- Ringkasan + breakdown seperti sebelumnya
+- Insight bertambah: `cycleTrends.jajan.direction` → peringatan tren naik/turun
+- Anomali: `anomalies[]` ditampilkan jika ada
+- Opportunity: kalkulasi potensi hemat berdasarkan flag (`jajan > pokok` → hemat 30% jajan, `ratio > 70` → target rasio 65%)
+- Saran spesifik berbasis data, bukan generik
 
 Tidak ada data yang dikirim ke server eksternal saat mode local.
 
-### 2.4.5 Catatan Keamanan & Privasi
+### 2.4.5 Catatan Keamanan, Privasi & Transparansi
 
 - **Mode local**: Semua data tetap di perangkat user. Tidak ada transaksi keluar.
 - **Mode custom endpoint**: Data dikirim ke URL yang ditentukan user. Bertanggung jawab penuh atas endpoint yang dipilih.
 - **Mode Gemini**: Data dikirim ke Google Gemini API via key user. Tidak disimpan oleh Google (berdasarkan kebijakan Gemini API).
 - Client ID (`userId: "current"`) bersifat konstan — bukan identifier personal yang bisa dilacak.
+- **Badge status AI**: Setiap narrative card menampilkan badge eksplisit:
+  - "🤖 Gemini" / "🤖 Custom AI" (bg purple) — hasil dari LLM eksternal
+  - "📋 Mode Lokal" (bg teal) — hasil rule-based lokal
+- **Toast fallback**: Jika AI eksternal gagal (timeout, key error, dll) dan sistem jatuh ke local, notifikasi singkat muncul: *"Endpoint AI tidak merespons — menampilkan analisis dasar (mode lokal)."*
 
 ---
 
@@ -866,6 +946,7 @@ Mengapa urutan 4 tangga prioritas seperti itu:
 # 🔗 RELASI & DEPENDENSI ANTAR MENU
 
 ```
+
 Input User                      → Efek
 ──────────────────────────────────────────────────
 Tambah/edit/hapus transaksi     → Semua menu (trigger ulang useMemo + syncStagesProgress)
@@ -883,6 +964,50 @@ Isi custom target di Profile    → override target tangga
 Edit AI endpoint/key            → AI narrative di Biaya & Pola pakai endpoint baru
 Selected month (Analytics)      → Semua stat di Ringkasan/Pengeluaran/Anggaran bergeser
 ```
+
+---
+
+# ⚠️ KNOWN FLOW CONFLICTS & RESOLUTIONS
+
+## 1. `monthlySavingsContribution` (Rp) vs `tabunganPct` (%)
+
+**Konflik**: Dua cara paralel untuk menentukan target tabungan. Yang satu rupiah tetap per siklus, yang lain persentase dari budget bersih yang dinamis per siklus.
+
+**Resolusi saat ini**: Keduanya coexists. `monthlySavingsContribution` dipakai untuk evaluasi siklus (cek apakah target Rp tercapai), sedangkan `tabunganPct` dipakai untuk pacing harian di PaceBar. Tidak ada singkronisasi otomatis — user bisa punya target Rp 1jt tapi PaceBar menunjukkan alokasi 30% budget bersih.
+
+**Potensi masalah**: Pada siklus dengan budget bersih kecil (partial), PaceBar bisa menunjukkan alokasi tabungan yang lebih rendah dari target rupiah, menyebabkan modal evaluasi gagal meskipun user sudah menabung sesuai PaceBar.
+
+## 2. `isEstimasiAwal` Auto-Recalculate vs Manual Override Target
+
+**Konflik**: App otomatis recalculate target dana darurat (`isEstimasiAwal === true`) setelah 2 siklus data real. Tapi jika user sudah manual mengatur target (`isEstimasiAwal === false`), auto-recalculate tidak jalan.
+
+**Resolusi**: Flag `isEstimasiAwal` di set `false` saat user edit target di Profile atau saat recalculate sekali. Tidak ada mekanisme re-enable — sekali disable, target statis selamanya.
+
+**Potensi masalah**: User yang awalnya recalculate (otomatis jadi `false`) lalu ingin reset ke estimasi awal tidak bisa — tidak ada tombol "Reset ke Estimasi Awal".
+
+## 3. Savings Advisor (GoalsTab) vs Stage Commitment
+
+**Konflik**: Savings Advisor di GoalsTab merekomendasikan tabungan bulanan untuk goal tertentu berdasarkan `incomeMonthly`, tapi tidak memperhitungkan komitmen tabungan ke stage aktif (dana darurat/dll) yang sudah berjalan via `monthlySavingsContribution`.
+
+**Resolusi**: Mulai v0.3.1, GoalsTab menerima prop `monthlySavingsContribution` dan menampilkan warning jika total tabungan (stage + goal) melebihi 30% income. Nilai `monthlySaving` di Savings Advisor sekarang include cross-check `existingSavingsPct`.
+
+**Sisa masalah**: Advisor tetap tidak tahu stage mana yang aktif atau berapa target stage — hanya tahu angka komitmen bulanan dari profile.
+
+## 4. Partial Cycle Allocation vs Target Tabungan Tetap
+
+**Konflik**: Saat onboarding di tengah siklus, basis = `onboarding_remaining_cash`, bukan gaji penuh. Tapi target tabungan evaluasi siklus tetap menggunakan `monthlySavingsContribution` (nilai absolut), tanpa scaling ke sisa hari.
+
+**Resolusi**: Tidak ada scaling. User partial cycle akan lebih sering gagal mencapai target tabungan di modal evaluasi akhir siklus.
+
+**Potensi masalah**: User baru bisa frustrasi karena modal evaluasi menunjukkan "Gagal" meskipun mereka sudah menabung sesuai proporsi sisa siklus.
+
+## 5. `syncStagesProgress` — Tabungan Tanpa `stageLink` atau `goalLink`
+
+**Konflik**: Transaksi kategori "tabungan" yang tidak punya `stageLink` maupun `goalLink` (legacy data atau transaksi sebelum fitur stageLink digulirkan) tidak terhitung di progress stage mana pun.
+
+**Resolusi**: `syncStagesProgress()` di db.ts baris 434–456 hanya mengagregasi transaksi dengan `stageLink` atau `goalLink` yang terdefinisi. Transaksi legacy diabaikan.
+
+**Sisa masalah**: Tidak ada migrasi atau re-attribution untuk transaksi tabungan lama.
 
 ---
 

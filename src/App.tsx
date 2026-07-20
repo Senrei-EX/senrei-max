@@ -270,7 +270,7 @@ export default function App() {
     if (!transactions || !profile || !stages || transactions.length === 0) return;
 
     const danaDaruratStage = stages.find(s => s.id === "dana_darurat");
-    if (!danaDaruratStage || !danaDaruratStage.isEstimasiAwal) return;
+    if (!danaDaruratStage || !danaDaruratStage.isEstimasiAwal) return; // Hanya recalculate jika target masih estimasi awal (belum diset user)
 
     // Group Pokok transactions by cycles
     const cycleStartDay = profile.cycleStartDay || 25;
@@ -1611,7 +1611,7 @@ export default function App() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
           >
-            <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} profile={profile} />
+            <AnalyticsTab transactions={transactions || []} monthlyIncome={profile?.incomeMonthly || 0} profile={profile} subscriptions={subscriptions || []} goals={goals || []} />
           </motion.div>
         )}
         {activeTab === "report" && (
@@ -1660,7 +1660,7 @@ export default function App() {
 
             {goalsSubTab === "target" ? (
               <div className="animate-fadeIn">
-                <GoalsTab goals={goals} incomeMonthly={profile?.incomeMonthly || 0} stages={stages} />
+                <GoalsTab goals={goals} incomeMonthly={profile?.incomeMonthly || 0} stages={stages} monthlySavingsContribution={profile?.monthlySavingsContribution} />
               </div>
             ) : (
               <EdukasiTab 

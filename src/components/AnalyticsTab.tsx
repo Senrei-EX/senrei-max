@@ -28,6 +28,7 @@ import {
   CalendarRange,
   PieChart,
   BarChart2,
+  FileText,
   FileSpreadsheet,
   Plus,
   ArrowRightLeft,
@@ -47,6 +48,8 @@ interface AnalyticsTabProps {
   transactions: Transaction[];
   monthlyIncome: number;
   profile?: UserProfile;
+  subscriptions: any[];
+  goals: any[];
 }
 
 type MainTab = "ringkasan" | "pengeluaran" | "anggaran" | "rencana";
@@ -54,7 +57,7 @@ type SiklusSubTab = "pacing" | "proyeksi";
 type PerencanaanSubTab = "darurat" | "tagihan" | "target" | "cashflow" | "riwayat";
 type RiwayatSubTab = "perbandingan" | "bulanan" | "tahunan" | "export";
 
-export default function AnalyticsTab({ transactions, monthlyIncome, profile }: AnalyticsTabProps) {
+export default function AnalyticsTab({ transactions, monthlyIncome, profile, subscriptions = [], goals = [] }: AnalyticsTabProps) {
   // Main and sub tab states
   const [activeMainTab, setActiveMainTab] = useState<MainTab>("ringkasan");
   const [trenFilter, setTrenFilter] = useState<"harian" | "mingguan" | "siklus">("harian");
@@ -67,6 +70,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   const [limitAman, setLimitAman] = useState<number>(70);
   const [limitPerhatian, setLimitPerhatian] = useState<number>(90);
 
+  // What-if simulator for emergency fund timeline
+  const [whatIfMonthly, setWhatIfMonthly] = useState<number>(0);
 
   const [selectedMonth, setSelectedMonth] = useState<Date>(() => {
     const d = new Date();
@@ -95,9 +100,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
   // -------------------------------------------------------------
   const realToday = useMemo(() => new Date(), []);
 
-  // Real data: subscriptions & goals from DB
-  const subscriptions = useLiveQuery(() => db.subscriptions.toArray(), []) || [];
-  const goals = useLiveQuery(() => db.goals.toArray(), []) || [];
+  // no internal useLiveQuery — all data from props
 
   const outstandingDebt = useMemo(() => {
     let debt = 0;
@@ -106,15 +109,28 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
       "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
       "Traveloka PayLater", "OVO PayLater"
     ];
+
+    // Heuristic: auto-detect CC payments even without isCcPayment flag
+    const ccPaymentKeywords = [
+      "kartu kredit", "tagihan cc", "bayar cc", "pembayaran cc",
+      "credit card", "bc(a|a )visi?", "mandiri (visa|master)",
+      "tagihan", "cicilan", "paylater payment", "spaylater bayar",
+      "kredivo payment", "akulaku bayar", "indodana bayar"
+    ];
+    const isLikelyCcPayment = (tx: Transaction): boolean => {
+      const desc = (tx.description || "").toLowerCase();
+      if (tx.isCcPayment) return true;
+      if (ccPaymentKeywords.some(k => desc.includes(k))) return true;
+      return false;
+    };
+
     transactions.forEach(tx => {
       const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
       const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
                              tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
                              tx.aiDetails?.paymentMethodDetail === "PayLater" ||
                              isCardFunding;
-      if (isCcOrPaylater && !tx.isCcPayment) {
-        // Find total purchases minus total payments
-        // For simplicity inside Analytics Tab, we can approximate CC liabilities by summing up unpaid transactions of this category
+      if (isCcOrPaylater && !isLikelyCcPayment(tx)) {
         debt += tx.amount;
       }
     });
@@ -584,6 +600,73 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             </div>
           </div>
 
+          {/* Sisa Aman Hari Ini — Widget Tier 1 #1 */}
+          {(() => {
+            const unpaidBills = (recurringBills || []).filter((b: any) => b.status !== "Sudah Dibayar");
+            const unpaidCount = unpaidBills.length;
+            const unpaidAmount = unpaidBills.reduce((sum: number, b: any) => sum + b.amount, 0);
+            const dailyRemaining = harianStats.remainingToday;
+            const safe = dailyRemaining - (unpaidCount > 0 ? Math.round(unpaidAmount / siklusStats.daysLeft) : 0);
+            const isSafe = safe > 0;
+            return (
+              <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+                <div>
+                  <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Sisa Aman Hari Ini</span>
+                  <p className={`text-lg font-mono font-black mt-0.5 ${isSafe ? "text-[var(--accent)]" : "text-[var(--danger-text)]"}`}>
+                    {formatIDR(Math.max(0, safe))}
+                  </p>
+                  {unpaidCount > 0 && (
+                    <p className="text-[9px] text-[var(--text-muted)] mt-0.5 font-sans">
+                      {unpaidCount} tagihan wajib belum dibayar (≈{formatIDR(unpaidAmount)})
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold font-sans ${isSafe ? "bg-[var(--accent-light)] text-[var(--accent)]" : "bg-[var(--danger-bg)] text-[var(--danger-text)]"}`}>
+                    {isSafe ? "Aman" : "Hati-hati"}
+                  </span>
+                  <span className="text-[8px] text-[var(--text-muted)] font-sans">
+                    Sisa: {formatIDR(dailyRemaining)}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Net Worth Konsolidasi — Tier 2 #6 */}
+          {(() => {
+            const totalStages = (stages || []).reduce((sum, s) => sum + (s.currentAmount || 0), 0);
+            const totalGoals = (goals || []).reduce((sum, g) => sum + (g.currentAmount || 0), 0);
+            const totalDebt = (outstandingDebt || 0) + (profile?.existing_debt_balance || 0);
+            const totalAssets = totalStages + totalGoals;
+            const netWorth = totalAssets - totalDebt;
+            return (
+              <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 shadow-sm">
+                <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block mb-2">Kekayaan Bersih</span>
+                <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-[8px] text-[var(--text-muted)] block font-sans">Aset</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(totalAssets)}</span>
+                    <div className="flex gap-2 text-[8px] text-[var(--text-muted)] font-sans mt-0.5">
+                      <span>Stage: {formatIDR(totalStages)}</span>
+                      <span>Goal: {formatIDR(totalGoals)}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-[var(--text-muted)] block font-sans">Utang</span>
+                    <span className="font-mono font-bold text-[var(--danger-text)]">{formatIDR(totalDebt)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-[var(--text-muted)] block font-sans">Bersih</span>
+                    <span className={`font-mono font-bold ${netWorth >= 0 ? "text-[var(--accent)]" : "text-[var(--danger-text)]"}`}>
+                      {formatIDR(netWorth)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Status Anggaran */}
           <div className="pt-1.5 pb-2.5 border-b border-[var(--border)]">
             <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block mb-1">Status Anggaran</span>
@@ -704,6 +787,73 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                 <span className="text-[9px] text-[var(--accent)] font-bold uppercase tracking-wider block mb-0.5">Insight</span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed">
                   Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
+                </p>
+              </div>
+            );
+          })()}
+
+          {/* Debt Payoff Planner — Tier 4 #13 */}
+          {(() => {
+            const totalDebt = (profile?.existing_debt_balance || 0) + outstandingDebt;
+            if (totalDebt <= 0) return null;
+            const debts: { name: string; balance: number; interest: number }[] = [];
+            if (profile?.existing_debt_balance) {
+              debts.push({ name: "Utang Tercatat", balance: profile.existing_debt_balance, interest: 0.12 });
+            }
+            transactions.forEach(tx => {
+              if (tx.isCcPayment || (tx.aiDetails?.paymentMethodDetail === "Credit Card") || (tx.aiDetails?.paymentMethodDetail === "PayLater")) {
+                const name = (tx.description || "").split(" ").slice(0, 3).join(" ");
+                if (tx.amount > 0) debts.push({ name, balance: tx.amount, interest: 0.24 });
+              }
+            });
+            if (debts.length === 0) return null;
+            const snowball = [...debts].sort((a, b) => a.balance - b.balance);
+            const avalanche = [...debts].sort((a, b) => b.interest - a.interest);
+            const monthlyExtra = Math.max(50000, Math.round(siklusStats.cycleRemaining * 0.3));
+            const simPayoff = (sorted: typeof debts): number => {
+              let remaining = sorted.map(d => d.balance);
+              const monthly = sorted.map(() => monthlyExtra / sorted.length);
+              for (let m = 1; m <= 120; m++) {
+                for (let i = 0; i < remaining.length; i++) {
+                  remaining[i] = Math.max(0, remaining[i] - monthly[i]);
+                }
+                remaining = remaining.filter(r => r > 0);
+                if (remaining.length === 0) return m;
+              }
+              return 120;
+            };
+            const snowMonths = simPayoff(snowball);
+            const avaMonths = simPayoff(avalanche);
+            return (
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-3 mt-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--danger-text)] font-bold uppercase tracking-wider">Debt Payoff Planner</span>
+                  <span className="text-[10px] font-mono font-bold text-[var(--danger-text)]">{formatIDR(totalDebt)}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[9px]">
+                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200/50">
+                    <span className="font-bold text-[var(--accent)] block">Bola Salju</span>
+                    <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">{snowMonths} bln</span>
+                    <p className="text-[7px] text-[var(--text-muted)] font-sans">Prioritas utang terkecil dulu</p>
+                    <ol className="mt-1 space-y-0.5">
+                      {snowball.slice(0, 4).map((d, i) => (
+                        <li key={i} className="text-[7px] text-[var(--text-secondary)] truncate">#{i + 1} {d.name}</li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div className="p-2 bg-red-50 dark:red-950/30 rounded-xl border border-red-200/50">
+                    <span className="font-bold text-[var(--danger-text)] block">Longsoran</span>
+                    <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">{avaMonths} bln</span>
+                    <p className="text-[7px] text-[var(--text-muted)] font-sans">Prioritas bunga tertinggi dulu</p>
+                    <ol className="mt-1 space-y-0.5">
+                      {avalanche.slice(0, 4).map((d, i) => (
+                        <li key={i} className="text-[7px] text-[var(--text-secondary)] truncate">#{i + 1} {d.name}</li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+                <p className="text-[8px] text-[var(--text-muted)] font-sans">
+                  Estimasi lunas jika alokasi ~{formatIDR(monthlyExtra)}/bln dari sisa anggaran. Urutan prioritas menyesuaikan strategi.
                 </p>
               </div>
             );
@@ -904,6 +1054,57 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
               </div>
             </div>
           )}
+
+          {/* Deteksi Anomali Per-Transaksi — Tier 3 #11 */}
+          {(() => {
+            if (currentMonthTransactions.length === 0) return null;
+            const total = currentMonthTransactions.filter(t => t.category !== TransactionCategory.Tabungan).reduce((s, t) => s + t.amount, 0);
+            const avgDaily = currentDay > 0 ? total / currentDay : 0;
+            const catStats: Record<string, { total: number; count: number }> = {};
+            currentMonthTransactions.forEach(t => {
+              const cat = `${t.category}-${t.aiDetails?.merchantCategory || "Lainnya"}`;
+              if (!catStats[cat]) catStats[cat] = { total: 0, count: 0 };
+              catStats[cat].total += t.amount;
+              catStats[cat].count++;
+            });
+            const anomalies = currentMonthTransactions
+              .filter(t => t.category !== TransactionCategory.Tabungan)
+              .filter(t => {
+                const catKey = `${t.category}-${t.aiDetails?.merchantCategory || "Lainnya"}`;
+                const stats = catStats[catKey];
+                const catAvg = stats && stats.count > 0 ? stats.total / stats.count : 0;
+                return t.amount > avgDaily * 0.8 && t.amount > catAvg * 2;
+              })
+              .sort((a, b) => b.amount - a.amount)
+              .slice(0, 5);
+            if (anomalies.length === 0) return null;
+            return (
+              <div className="p-3.5 bg-[var(--danger-bg)]/30 border border-[var(--danger-border)] rounded-2xl space-y-2.5 mt-4">
+                <span className="text-[9px] text-[var(--danger-text)] font-bold uppercase tracking-wider flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> Anomali Transaksi Terdeteksi
+                </span>
+                <div className="space-y-1.5 text-[10px] font-sans">
+                  {anomalies.map((tx, i) => {
+                    const catKey = `${tx.category}-${tx.aiDetails?.merchantCategory || "Lainnya"}`;
+                    const stats = catStats[catKey];
+                    const catAvg = stats && stats.count > 0 ? stats.total / stats.count : 0;
+                    return (
+                      <div key={i} className="flex justify-between items-center py-0.5">
+                        <div className="flex-1 min-w-0">
+                          <span className="text-[var(--text-primary)] truncate block">{(tx.description || "").split(" ").slice(0, 3).join(" ")}</span>
+                          <span className="text-[8px] text-[var(--text-muted)]">{tx.aiDetails?.merchantCategory || "Lainnya"}</span>
+                        </div>
+                        <div className="text-right shrink-0 ml-2">
+                          <span className="font-mono font-bold text-[var(--danger-text)]">{formatIDR(tx.amount)}</span>
+                          <span className="text-[8px] text-[var(--text-muted)] ml-1">{catAvg > 0 ? `${Math.round((tx.amount / catAvg - 1) * 100)}% > avg` : ""}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -953,9 +1154,15 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="space-y-1">
-                <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Proyeksi Pengeluaran Akhir Siklus</span>
-                <p className="text-xl font-mono font-black text-[var(--text-primary)]">{formatIDR(siklusStats.projectedEndSpend)}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Proyeksi Akhir Siklus</span>
+                  <p className="text-xl font-mono font-black text-[var(--text-primary)]">{formatIDR(siklusStats.projectedEndSpend)}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Sisa Siklus Ini</span>
+                  <p className="text-xl font-mono font-black text-[#065f46]">{formatIDR(siklusStats.cycleRemaining)}</p>
+                </div>
               </div>
 
               <div className={`p-3.5 rounded-xl border ${
@@ -971,6 +1178,64 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   }
                 </p>
               </div>
+
+              {/* Proyeksi Arus Kas Lintas-Siklus — Tier 2 #8 */}
+              {(() => {
+                const monthlyIncomeVal = profile?.incomeMonthly || 0;
+                const expensePerCycle = siklusStats.projectedEndSpend;
+                const surplusPerCycle = Math.max(0, monthlyIncomeVal - expensePerCycle);
+                const deficitPerCycle = Math.max(0, expensePerCycle - monthlyIncomeVal);
+                const isDeficit = expensePerCycle > monthlyIncomeVal;
+                const numCycles = 6;
+                const rows: { label: string; income: number; expense: number; cumulative: number }[] = [];
+                let cum = siklusStats.cycleRemaining;
+                for (let i = 1; i <= numCycles; i++) {
+                  const inc = monthlyIncomeVal;
+                  const exp = i === 1 ? siklusStats.projectedEndSpend : expensePerCycle;
+                  cum = cum + inc - exp;
+                  rows.push({
+                    label: i === 1 ? "Siklus Ini" : `Siklus +${i - 1}`,
+                    income: inc,
+                    expense: exp,
+                    cumulative: cum,
+                  });
+                }
+                return (
+                  <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-2.5">
+                    <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Proyeksi Arus Kas 6 Siklus</span>
+                    <div className="space-y-1.5 text-[10px] font-sans">
+                      {rows.map((r, i) => (
+                        <div key={i} className="flex items-center justify-between py-0.5 border-b border-[var(--border-light)] last:border-0">
+                          <span className="text-[var(--text-secondary)] w-[22%] truncate">{r.label}</span>
+                          <span className="font-mono text-[var(--text-primary)] w-[22%] text-right">+{formatIDR(r.income)}</span>
+                          <span className="font-mono text-[var(--danger-text)] w-[22%] text-right">-{formatIDR(r.expense)}</span>
+                          <span className={`font-mono font-bold w-[24%] text-right ${r.cumulative >= 0 ? "text-[#065f46]" : "text-[var(--danger-text)]"}`}>
+                            {r.cumulative >= 0 ? "" : "-"}{formatIDR(Math.abs(r.cumulative))}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-between text-[9px] text-[var(--text-muted)]">
+                      <span>Pendapatan</span>
+                      <span>Biaya</span>
+                      <span>Saldo Akhir</span>
+                    </div>
+                    {isDeficit && (
+                      <p className="text-[9px] text-[var(--danger-text)] font-sans leading-relaxed pt-1 border-t border-[var(--border-light)]">
+                        ⚠️ Rata-rata pengeluaran ({formatIDR(expensePerCycle)}) melebihi pendapatan ({formatIDR(monthlyIncomeVal)}). Saldo menipis tiap siklus.
+                      </p>
+                    )}
+                    {!isDeficit && rows.length > 0 && (
+                      <p className={`text-[9px] font-sans leading-relaxed pt-1 border-t border-[var(--border-light)] ${rows[numCycles - 1]?.cumulative >= monthlyIncomeVal ? "text-[#065f46]" : "text-[var(--text-secondary)]"}`}>
+                        {rows[numCycles - 1]?.cumulative >= monthlyIncomeVal
+                          ? "✅ Proyeksi saldo positif dalam 6 siklus — pola sehat."
+                          : "📊 Proyeksi saldo positif walau tipis — evaluasi rutin."
+                        }
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>
@@ -1026,6 +1291,64 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
                   <span className="font-mono text-[var(--text-primary)] font-bold">{formatIDR(emergencyFundStats.target)}</span>
                 </div>
               </div>
+
+              {/* What-if Simulator — Tier 1 #2 */}
+              {emergencyFundStats.shortfall > 0 && (
+                <div className="pt-2 border-t border-[var(--border-light)] space-y-3">
+                  <span className="text-[9px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">What-if Simulator</span>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[var(--text-secondary)] font-sans">Target tercapai dalam</span>
+                    <span className="font-mono font-black text-[var(--accent)] text-sm">
+                      {(() => {
+                        const effMonthly = whatIfMonthly > 0 ? whatIfMonthly : emergencyFundStats.avgMonthlyContribution;
+                        const months = effMonthly > 0 ? Math.ceil(emergencyFundStats.shortfall / effMonthly) : 0;
+                        if (months <= 0) return "—";
+                        if (months < 12) return `${months} bulan`;
+                        const yrs = Math.floor(months / 12);
+                        const rem = months % 12;
+                        return rem > 0 ? `${yrs} tahun ${rem} bulan` : `${yrs} tahun`;
+                      })()}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-[var(--text-secondary)] font-sans">Tabungan/bulan</span>
+                      <span className="font-mono font-bold text-[var(--text-primary)]">
+                        {formatIDR(whatIfMonthly > 0 ? whatIfMonthly : emergencyFundStats.avgMonthlyContribution)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(emergencyFundStats.avgMonthlyContribution * 5, 1000000)}
+                      step={50000}
+                      value={whatIfMonthly}
+                      onChange={(e) => setWhatIfMonthly(Number(e.target.value))}
+                      className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-[var(--border)] accent-[var(--accent)]"
+                    />
+                    <div className="flex justify-between text-[8px] text-[var(--text-muted)] font-sans">
+                      <span>{formatIDR(0)}</span>
+                      <span className={whatIfMonthly === 0 ? "text-[var(--accent)] font-bold" : ""}>Aktual</span>
+                      <span>{formatIDR(Math.max(emergencyFundStats.avgMonthlyContribution * 5, 1000000))}</span>
+                    </div>
+                  </div>
+                  {whatIfMonthly > 0 && (() => {
+                    const diff = whatIfMonthly - emergencyFundStats.avgMonthlyContribution;
+                    const actualMonths = emergencyFundStats.avgMonthlyContribution > 0
+                      ? Math.ceil(emergencyFundStats.shortfall / emergencyFundStats.avgMonthlyContribution)
+                      : 0;
+                    const simMonths = Math.ceil(emergencyFundStats.shortfall / whatIfMonthly);
+                    const saved = actualMonths > 0 ? actualMonths - simMonths : 0;
+                    return (
+                      <p className="text-[9px] text-[var(--text-muted)] font-sans pt-1 border-t border-[var(--border-light)]">
+                        {diff > 0
+                          ? `⚡ ${formatIDR(diff)}/bln lebih cepat — hemat ${saved} bulan${saved > 0 ? ` (${saved} bulan)` : ""}!`
+                          : `🐢 ${formatIDR(Math.abs(diff))}/bln lebih lambat dari aktual`}
+                      </p>
+                    );
+                  })()}
+                </div>
+              )}
             </div>
           )}
 
@@ -1163,14 +1486,80 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile }: A
 
           {subTabRencana === "riwayat" && (
             <div className="space-y-3 text-xs">
-              <p className="text-[var(--text-secondary)]">Unduh data laporan keuangan dan transaksi dalam format standar (.csv).</p>
-              <button 
-                onClick={() => alert("Mengunduh ekspor berkas data transaksi Senrei...")}
-                className="w-full bg-[#065f46] hover:bg-[#065f46]/95 text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                <span>EKSPOR DATA (.CSV)</span>
-              </button>
+              {/* Export to CSV — existing */}
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl space-y-2">
+                <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Data Transaksi</span>
+                <p className="text-[var(--text-secondary)] font-sans">Unduh seluruh data transaksi dalam format standar (.csv) untuk diolah di Excel/Google Sheets.</p>
+                <button 
+                  onClick={() => alert("Mengunduh ekspor berkas data transaksi Senrei...")}
+                  className="w-full bg-[#065f46] hover:bg-[#065f46]/95 text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  <span>EKSPOR CSV</span>
+                </button>
+              </div>
+
+              {/* Export PDF / Print Report — Tier 3 #12 */}
+              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl space-y-2">
+                <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">Laporan PDF</span>
+                <p className="text-[var(--text-secondary)] font-sans">Cetak laporan ringkasan keuangan siklus ini sebagai PDF (via dialog cetak browser → pilih "Save as PDF").</p>
+                <button 
+                  onClick={() => {
+                    const monthLabel = new Date(selectedMonth).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+                    const w = window.open("", "_blank");
+                    if (!w) return;
+                    w.document.write(`
+                      <!DOCTYPE html>
+                      <html>
+                      <head><meta charset="utf-8"><title>Laporan Keuangan - ${monthLabel}</title>
+                      <style>
+                        @page { margin: 15mm; }
+                        * { box-sizing: border-box; margin: 0; padding: 0; }
+                        body { font-family: 'Segoe UI', system-ui, sans-serif; color: #1e293b; background: #fff; padding: 20px; font-size: 12px; line-height: 1.5; }
+                        h1 { font-size: 18px; margin-bottom: 4px; }
+                        .sub { color: #64748b; font-size: 11px; margin-bottom: 16px; }
+                        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+                        .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
+                        .card .label { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: .5px; }
+                        .card .value { font-size: 16px; font-weight: 800; font-family: 'Courier New', monospace; margin-top: 2px; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+                        th { text-align: left; font-size: 9px; text-transform: uppercase; color: #64748b; padding: 6px 8px; border-bottom: 2px solid #e2e8f0; }
+                        td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
+                        .mono { font-family: 'Courier New', monospace; }
+                        .right { text-align: right; }
+                        .green { color: #065f46; }
+                        .red { color: #dc2626; }
+                        .footer { text-align: center; font-size: 9px; color: #94a3b8; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+                      </style>
+                      </head>
+                      <body>
+                        <h1>Laporan Keuangan</h1>
+                        <p class="sub">${monthLabel} — Senrei Finance</p>
+                        <div class="grid">
+                          <div class="card"><div class="label">Pengeluaran Bulan Ini</div><div class="value">${formatIDR(siklusStats.cycleSpent)}</div></div>
+                          <div class="card"><div class="label">Anggaran Bulanan</div><div class="value">${formatIDR(siklusStats.cycleBudget)}</div></div>
+                          <div class="card"><div class="label">Sisa Anggaran</div><div class="value green">${formatIDR(siklusStats.cycleRemaining)}</div></div>
+                          <div class="card"><div class="label">Proyeksi Akhir</div><div class="value ${siklusStats.isProjectedOverBudget ? 'red' : 'green'}">${formatIDR(siklusStats.projectedEndSpend)}</div></div>
+                        </div>
+                        <table>
+                          <tr><th>Kategori</th><th>Jumlah</th><th>%</th></tr>
+                          ${detailedBreakdown.pokokList.map(i => `<tr><td>Pokok — ${i.name}</td><td class="mono right">${formatIDR(i.amount)}</td><td class="right">${i.percentage}%</td></tr>`).join("")}
+                          ${detailedBreakdown.jajanList.map(i => `<tr><td>Jajan — ${i.name}</td><td class="mono right">${formatIDR(i.amount)}</td><td class="right">${i.percentage}%</td></tr>`).join("")}
+                        </table>
+                        <p style="font-size:10px;color:#64748b;">Kepatuhan anggaran: ${kepatuhanStats.complianceRate}% hari sesuai batas.</p>
+                        <div class="footer">Dibuat oleh Senrei Finance — ${new Date().toLocaleDateString("id-ID")}</div>
+                      </body>
+                      </html>
+                    `);
+                    w.document.close();
+                    setTimeout(() => { w.print(); }, 500);
+                  }}
+                  className="w-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>CETAK LAPORAN PDF</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

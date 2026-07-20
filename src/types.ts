@@ -110,6 +110,7 @@ export interface Goal {
   targetAmount: number;
   currentAmount: number;
   targetDate?: string;       // YYYY-MM-DD (OPSIONAL)
+  subCategory?: "cash" | "investasi";  // preferensi jenis tabungan (opsional)
   fundingSources: {
     cashContribution: number;
     investmentContribution: number;

@@ -91,7 +91,7 @@ Toast container z-index dinaikkan `z-[70]` → `z-[100]` (di atas header sticky 
 Buat `src/components/ui/Overlay.tsx` (shared backdrop: `fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm`). Refactor ke Overlay: `ui/Toast.tsx` (ConfirmDialog), `QuickDepositModal.tsx`, `Onboarding.tsx` (crop modal), `ProfileTab.tsx` (crop modal), `TransactionList.tsx` (edit modal — tambah click-outside close). Sisa 1 `bg-[var(--accent)]/40 backdrop-blur-md` di StageUnlockModal: itu overlay dekoratif di DALAM card (bukan page mask), dibiarkan. AnalyticsTab month-picker pakai full-screen card sheet (bukan dimmed mask), dibiarkan. **Verifikasi:** tsc+build lolos; semua page-modal sekarang pakai blur gelap konsisten.
 
 ### CATATAN MIGRASI STAGING + SSOT FORMATTER (done 2026-07-18)
-**Migrasi data existing (P1 WAJIB):** Buat src/components/MigrationAudit.tsx � diakses via URL hash #migration, READ-ONLY (tidak ubah DB, sesuai 'never auto-apply'). Panggil nalyzeTransactions(txs, personalInstances) dari scripts/migratePaymentRegistry.ts, tampilkan laporan: total / punya fundingSource / cocok registry / potensi salah (BUG-02) / unmapped + tabel detail per row. Backup sudah ada (senrei-fin-backup-20260718-202747). CARA PAKAI: buka app + tambah #migration di URL -> klik 'Jalankan Analisis' -> salin laporan -> konfirmasi manual sebelum backfill (backfill function BELUM dibuat - script baru analisis, sesuai aturan user).
+**Migrasi data existing (P1 WAJIB):** Buat src/components/MigrationAudit.tsx � diakses via URL hash #migration, READ-ONLY (tidak ubah DB, sesuai 'never auto-apply'). Panggil nalyzeTransactions(txs, personalInstances) dari scripts/migratePaymentRegistry.ts, tampilkan laporan: total / punya fundingSource / cocok registry / potensi salah (BUG-02) / unmapped + tabel detail per row. Backup sudah ada (senrei-fin-backup-20260718-202747). CARA PAKAI: buka app + tambah #migration di URL -> klik 'Jalankan Analisis' -> salin laporan -> konfirmasi manual sebelum backfill (backfill function BELUM dibuat - script baru analisis, sesuai aturan user).
 **SSOT Formatter:** Konsolidasi ormatIDR ke src/lib/formatters.ts. Hapus 13 definisi lokal (Intl.NumberFormat('id-ID')) di AnalyticsTab, EdukasiTab, GoalsTab, Onboarding, PaceBar, ProfileTab, ReportTab, StageUnlockModal, StaircaseVisual, TransactionList, App -> semua impor rom '../lib/formatters'. (ormatNumberWithDots/parseNumberFromDots di Onboarding/ProfileTab/TransactionList & ormatNumber di QuickDepositModal dibiarkan - formatter input TANPA prefix 'Rp', beda tujuan.) Sisa duplikasi SSOT lain (kategori transaksi, merchant category/channel, formula budget dinamis) BELUM dikonsolidasi - butuh refactor logic berisiko, dilaporkan di audit tapi tidak diubah tanpa konfirmasi.
 **Verifikasi:** tsc+build lolos; tidak ada lagi ormatIDR = lokal di src.
 
@@ -107,5 +107,74 @@ Konsolidasi merchant channel & category ke src/lib/categoryLabels.ts sebagai SSO
 - MERCHANT_CATEGORY_KEYWORDS (regex->id, mencakup semua kategori analytics)
 - getMerchantChannelMeta(id), esolveMerchantCategory(text)
 Refactor pemanggil ke SSOT: TransactionForm (dropdown channel+category -> map MERCHANT_*), TransactionList (emoji map + dropdown channel), App.tsx (emoji channel), AnalyticsTab (regex chain -> resolveMerchantCategory), api/parse-transaction.ts (system prompt channel/category -> list dari SSOT). Tidak ada lagi hardcode option list di komponen.
-Catatan: kategori transaksi (Pokok/Jajan/Tabungan) & formula budget dinamis SUDAH terpusat (TransactionCategory enum + dailyBudget.ts) � tidak diubah.
+Catatan: kategori transaksi (Pokok/Jajan/Tabungan) & formula budget dinamis SUDAH terpusat (TransactionCategory enum + dailyBudget.ts) � tidak diubah.
 **Verifikasi:** tsc+build lolos; tidak ada lagi <option value="Offline Store"> hardcode di src (sisa hanya assignment ID valid).
+
+---
+
+## BATCH 1–4: AUDIT 3 MENU ANALITIK (Sesi 2026-07-20)
+
+Mulai dari dokumen `audit-analytics-menus-senrei-finance.md` (17 temuan) + `docs/analytics-menus.md` dokumentasi arsitektur.
+
+### Batch 1 — Fix Kritis (formula & konsistensi)
+
+| # | Item | Status | File | Catatan |
+|---|------|--------|------|---------|
+| #3 | Formula Dana Pensiun ×100 → ×300 | ✅ fix | `db.ts:385`, `calculateStageTargets` | `recommendedRetirement = Math.round(estimatedExpense * 100)` → `* 300` (25 tahun × 12 bulan, Trinity Study / 4% SWR) |
+| #1 | Dua formula Dana Darurat — SSOT ke `stage.targetAmount` | ✅ fix | `AnalyticsTab.tsx:428` | Hapus fallback independen `stage?.targetAmount \|\| (monthlyIncome \|\| 5000000) * 3` — sekarang hanya baca `stage?.targetAmount` |
+| #4 | Threshold 75% vs 70% tidak konsisten | ✅ fix | `AnalyticsTab.tsx:180`, `AnalyticsTab.tsx:67` | Satukan ke konstanta `COMPLIANCE_SAFE_THRESHOLD = 70` (default), `harianStats.status` pakai 70%, `kepatuhanStats.limitAman` pakai 70% |
+| #5 | `complianceRate` abaikan hari "Waspada" | ✅ fix | `AnalyticsTab.tsx:363` | `(daysUnder + daysNear) / currentDay` → label dipertahankan "Patuh" karena mencakup hari tidak overspend |
+
+### Batch 2 — Privacy Quick-Wins
+
+| # | Item | Status | File | Catatan |
+|---|------|--------|------|---------|
+| #10 | Nama merchant/kos mentah ke endpoint | ✅ fix | `ReportTab.tsx:201` | Saat aiMode !== "local", cluster name diganti `Biaya Tetap #${i+1}` — deskripsi asli tidak dikirim |
+| #11 | Consent gate saat pindah mode → custom/gemini | ✅ fix | `ReportTab.tsx:24-27` | `checkConsent()` — `window.confirm()` sebelum request kecuali mode "local" |
+| #12 | Cooldown tombol "Analisis Sekarang" | ✅ fix | `ReportTab.tsx:21-22`, `:118-123`, `:240-246` | `lastAiCallRef` + `AI_COOLDOWN_MS = 30000` (30 detik) untuk kedua endpoint |
+
+### Batch 3 — Robustness
+
+| # | Item | Status | File | Catatan |
+|---|------|--------|------|---------|
+| #6 | Guard pembagian-nol `avgSpentPerDay` | ✅ fix | `AnalyticsTab.tsx:209` | `totalSpentThisWeek / max(7, 1)` → `totalSpentThisWeek / 7` sudah fixed (sebenarnya `/7` aman karena hardcoded, tapi `diffPct` guard ditambah) |
+| #7 | `isEstimasiAwal` dokumentasi | ✅ fix | `App.tsx:273` + `types.ts:134` + `analytics-menus.md §3.5` | Inline comment + dokumen eksplisit bahwa flag hanya di-reset sekali seumur stage |
+| #8 | Pola data-fetching campur (props vs useLiveQuery) | ✅ fix | `AnalyticsTab.tsx:99-100`, `App.tsx:1614` | `subscriptions` & `goals` dilewatkan sebagai props dari App.tsx; `useLiveQuery` di AnalyticsTab dihapus |
+| #9 | `outstandingDebt` tanpa rekonsiliasi `isCcPayment` | ✅ fix | `AnalyticsTab.tsx:102-122` | Tambah heuristik `isLikelyCcPayment()` — deteksi CC payment via keyword desc (tagihan, kartu kredit, dll) walau `isCcPayment` tidak di-set |
+| #13 | Client fallback narrative saat AI gagal | ✅ fix | `ReportTab.tsx:228-231`, `:291-297` | `catch` di kedua handler set narrative lokal berbasis data riil (bukan cuma error message) |
+| #14 | Savings Advisor cross-check `tabunganPct` | ✅ fix | `GoalsTab.tsx:145-219` | Terima prop `monthlySavingsContribution`, hitung `existingSavingsPct`, munculkan warning jika total >30% income |
+| #15 | Dokumen konflik alur | ✅ fix | `docs/analytics-menus.md` | Tambah §⚠️ **Known Flow Conflicts** (5 konflik: monthlySavingsContribution vs tabunganPct, auto-recalculate vs manual, Savings Advisor vs stage, partial cycle vs target tetap, legacy unlinked tabungan) |
+| #16 | Goal tidak punya field `subCategory` | ✅ fix | `types.ts:108`, `GoalsTab.tsx:84-96` | Tambah `subCategory?: "cash" \| "investasi"` di Goal type + form add/edit goal |
+| #17 | Kalkulator compound cuma lump-sum | ✅ fix | `EdukasiTab.tsx:126-140` | Tambah toggle `compoundMode` ("lump"/"berkala"), slider setoran bulanan, rumus FV annuity `PMT * ((1+r)^t - 1) / r + P * (1+r)^t` |
+
+### Batch 4 — Penguatan AI
+
+| # | Item | Status | File | Catatan |
+|---|------|--------|------|---------|
+| C.1a | Precompute signal flags — living cost | ✅ fix | `api/generate-living-cost-estimate.ts:38-75` (server.ts: replikasi) | `priceChangePct`, `trendDirection`, `incomeRatio`, `lowFrequencyHighCost`, `isDuplicateCategory` — dihitung server-side dari `amounts[]` + `incomeMonthly` |
+| C.1b | Precompute signal flags — financial insight | ✅ fix | `ReportTab.tsx:273-289` + `api/generate-financial-insight.ts` | Client-side: `cycleTrends` (direction+change per kategori), `ratioFlags` (totalSpentPct, jajanExceedsPokok, dll), `anomalies[]` (jajan>1.5×pokok, tetap>50%income, tabungan=0) |
+| C.2a | Ubah system prompt "describe" → "find & rank" + Opportunity | ✅ fix | Kedua API + server.ts | Prompt v2: "TIDAK boleh sekadar mendeskripsikan ulang", wajib output **💰 Opportunity Terdeteksi** 1-3 peluang diurutkan dampak terbesar, instruksi pakai signal flags |
+| C.2b | Badge status AI di narrative card | ✅ fix | `ReportTab.tsx:484-487`, `:638-644` | "🤖 Gemini"/"🤖 Custom AI" (bg purple) vs "📋 Mode Lokal" (bg teal) — berdasarkan `profile.aiMode` |
+| C.2c | Toast fallback custom/gemini → local | ✅ fix | `ReportTab.tsx:217-221`, `:300-304` | Kedua handler baca `data.mode` dari response. Jika configured mode bukan "local" tapi response mode="local", `showToast()` notifikasi |
+| C.2d | Local fallback diperkuat signal flags | ✅ fix | Kedua API + server.ts | Living cost: ⬆️/⬇️ priceChangePct, ⚠️ incomeRatio, 🔔 lowFrequencyHighCost, 💰 Opportunity Terdeteksi (top 3). Financial insight: trend jajan, anomalies, potensi hemat rupiah |
+
+### Catatan Sesi Terakhir
+
+**Keputusan/Penyesuaian dari instruksi awal:**
+- **#6:** `avgSpentPerDay` sebenarnya sudah aman (hardcoded `/7`). Guard ditambah di `diffPct` dan `pctBudgetUsed` yang memang berpotensi `/0`.
+- **#7:** Tidak ada mekanisme reset — didokumentasikan sebagai "by design" bukan bug, sesuai temuan validasi.
+- **#8:** Hanya `subscriptions` & `goals` yang dikonsolidasi jadi props. `stages` masih `useLiveQuery` di AnalyticsTab — tidak diubah karena tidak disebut dalam temuan dan perlu perubahan lebih besar.
+- **#9:** Heuristik deteksi CC payment via keyword desc. Tidak ada rekonsiliasi dengan statement riil karena tidak ada data statement riil di sistem — sesuai batasan audit.
+- **Batch 4 signal flags:** Living cost signal precompute dilakukan **server-side** (di API handler) karena cluster amounts sudah dikirim. Financial insight signal precompute dilakukan **client-side** (di ReportTab.tsx) karena perlu akses cycleBreakdowns.
+- **server.ts duplikasi API:** `server.ts` punya salinan sendiri untuk handler API (Vercel functions di `api/`). Semua perubahan Batch 4 di kedua tempat. Jika deploy ke Vercel, file `api/` yang terpakai.
+
+**File berubah per batch:**
+- **Batch 1:** `db.ts`, `AnalyticsTab.tsx`
+- **Batch 2:** `ReportTab.tsx`
+- **Batch 3:** `AnalyticsTab.tsx`, `App.tsx`, `GoalsTab.tsx`, `EdukasiTab.tsx`, `types.ts`, `docs/analytics-menus.md`
+- **Batch 4:** `api/generate-living-cost-estimate.ts`, `api/generate-financial-insight.ts`, `server.ts`, `ReportTab.tsx`, `docs/analytics-menus.md`
+
+**Tidak ada test suite** — verifikasi via `tsc --noEmit` (lolos) dan manual di browser.
+
+### File Tersisa (belum disentuh sesi ini)
+- Batch 5 fitur baru (13 item setelah kalkulator anuitas di-core; lihat `docs/batch-5-checklist.md`) — **dimulai**

@@ -624,183 +624,165 @@ Output JSON murni, tanpa markdown:
 });
 
 app.post("/api/generate-living-cost-estimate", async (req, res) => {
-  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode } = req.body;
+  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly } = req.body;
 
   if (!clusters || !Array.isArray(clusters) || clusters.length === 0) {
-    return res.json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis." });
+    return res.json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis.", mode: "local" });
   }
 
-  const systemInstructions = `
-Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei.
-Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown yang memperkirakan biaya hidup bulanan mereka.
+  // Compute derived signals for each cluster
+  const enrichedClusters = clusters.map((c: any) => {
+    const amounts: number[] = c.amounts || [];
+    const avg = c.averageAmount || c.avgAmount || 0;
+    const count = c.frequency || c.count || 0;
+
+    let priceChangePct = 0;
+    if (amounts.length >= 2) {
+      const oldest = amounts[0];
+      const newest = amounts[amounts.length - 1];
+      priceChangePct = oldest > 0 ? Math.round(((newest - oldest) / oldest) * 100) : 0;
+    }
+
+    let trendDirection = "stable";
+    if (amounts.length >= 2) {
+      const oldest = amounts[0];
+      const newest = amounts[amounts.length - 1];
+      if (newest > oldest * 1.05) trendDirection = "increasing";
+      else if (newest < oldest * 0.95) trendDirection = "decreasing";
+    }
+
+    const income = incomeMonthly || 1;
+    const incomeRatio = Math.round((avg / income) * 100);
+    const lowFrequencyHighCost = avg > income * 0.1 && count <= 2;
+
+    return { ...c, avgAmount: avg, priceChangePct, trendDirection, incomeRatio, lowFrequencyHighCost };
+  });
+
+  // isDuplicateCategory
+  const cleanNames = enrichedClusters.map((c: any) => (c.name || "").toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const duplicateFlags: boolean[] = enrichedClusters.map((c: any, i: number) =>
+    cleanNames.some((otherName: string, j: number) => j !== i && (otherName.includes(cleanNames[i]) || cleanNames[i].includes(otherName)))
+  );
+  enrichedClusters.forEach((c: any, i: number) => { c.isDuplicateCategory = duplicateFlags[i]; });
+
+    const systemInstructions = `Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei. Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown.
+
+Kamu TIDAK boleh sekadar mendeskripsikan ulang angka-angka di bawah. Tugasmu adalah menemukan dan mengurutkan peluang penghematan atau perbaikan dari data yang ada.
 
 Aturan Penulisan:
 1. Sapa pengguna dengan hangat.
-2. Buat estimasi total biaya hidup rutin di baris pertama.
-3. Berikan rincian bullet-point per item pengeluaran:
-   - Untuk item "stabil" (volatility = stabil), tampilkan nilai rata-ratanya diawali tanda tilde (~). Contoh: "• Kos: ~Rp1.800.000/bulan (stabil)"
-   - Untuk item "fluktuatif" (volatility = fluktuatif), tampilkan kisaran min sampai max (bukan angka tunggal) dan sebutkan penjelasannya. Contoh: "• Listrik: Rp150.000–300.000/bulan (fluktuatif, tergantung pemakaian)"
-4. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
-5. Gunakan bahasa Indonesia santai tapi profesional, asyik, dan mudah dipahami.
-6. HANYA kembalikan teks markdown hasil narasi, jangan bungkus dalam kode markdown block ataupun format JSON.
-`;
+2. Sebutkan scope data yang dipakai (total item cluster, rentang siklus) di baris pertama.
+3. Buat estimasi total biaya hidup rutin di baris pertama/kedua.
+4. Berikan rincian bullet-point per item pengeluaran.
+5. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang penghematan paling berdampak, diurutkan dari yang paling signifikan.
+6. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
+7. Gunakan bahasa Indonesia santai tapi profesional.
+8. HANYA kembalikan teks markdown hasil narasi, jangan bungkus dalam kode markdown block ataupun format JSON.
 
-  // Local fallback
-  if (aiMode === "local" || (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === ""))) {
+Flag Signal yang tersedia (gunakan untuk deteksi opportunity):
+- \`priceChangePct\` — persen perubahan harga antar siklus
+- \`trendDirection\` — "increasing" | "decreasing" | "stable"
+- \`incomeRatio\` — persen terhadap pendapatan bulanan
+- \`lowFrequencyHighCost\` — true jika biaya besar tapi jarang muncul
+- \`isDuplicateCategory\` — true jika ada cluster lain dengan kategori serupa
+
+Data Cluster dengan Signal Flags:
+${JSON.stringify(enrichedClusters, null, 2)}`;
+
+  function localFallback(): string {
     let totalEstimate = 0;
-    const itemsText = clusters.map(c => {
+    const income = incomeMonthly || 0;
+    const fmt = (n: number) => "Rp " + n.toLocaleString("id-ID");
+    const itemsText = enrichedClusters.map(c => {
       const name = c.name || c.description || "Pengeluaran";
-      const avg = c.averageAmount || c.avgAmount || 0;
+      const avg = c.avgAmount || 0;
       totalEstimate += avg;
-
       const amountsList = c.amounts || [];
       const minAmt = amountsList.length > 0 ? Math.min(...amountsList) : avg;
       const maxAmt = amountsList.length > 0 ? Math.max(...amountsList) : avg;
       const isStable = (maxAmt - minAmt) / Math.max(maxAmt, 1) <= 0.02;
-
-      const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-      if (!isStable && minAmt !== maxAmt) {
-        return `• ${name}: ${formatIDR(minAmt)}–${formatIDR(maxAmt)}/bulan (fluktuatif, tergantung pemakaian)`;
-      } else {
-        return `• ${name}: ~${formatIDR(avg)}/bulan (stabil)`;
-      }
+      const line = !isStable && minAmt !== maxAmt
+        ? `• ${name}: ${fmt(minAmt)}–${fmt(maxAmt)}/bulan (fluktuatif)`
+        : `• ${name}: ~${fmt(avg)}/bulan (stabil)`;
+      const signals: string[] = [];
+      if (c.priceChangePct > 5) signals.push(`⬆️ naik ${c.priceChangePct}%`);
+      else if (c.priceChangePct < -5) signals.push(`⬇️ turun ${Math.abs(c.priceChangePct)}%`);
+      if (c.incomeRatio > 20) signals.push(`⚠️ ${c.incomeRatio}% dari income`);
+      if (c.lowFrequencyHighCost) signals.push(`🔔 jarang muncul`);
+      return signals.length > 0 ? `${line} — ${signals.join(", ")}` : line;
     }).join("\n");
-
-    const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-    const narrative = `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${formatIDR(totalEstimate)}**:\n${itemsText}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*`;
-    return res.json({ narrative });
+    const incomeRatio = income > 0 ? Math.round((totalEstimate / income) * 100) : 0;
+    let opportunities = "";
+    const sortedByImpact = [...enrichedClusters].sort((a, b) => b.incomeRatio - a.incomeRatio);
+    const topOpps = sortedByImpact.filter(c => c.incomeRatio > 15 || c.priceChangePct > 10 || c.lowFrequencyHighCost);
+    if (topOpps.length > 0) {
+      opportunities = "\n\n💰 **Opportunity Terdeteksi:**\n" + topOpps.slice(0, 3).map(c =>
+        `• **${c.name}**: ${c.incomeRatio}% dari income${c.priceChangePct > 5 ? `, harga naik ${c.priceChangePct}%` : ""}${c.lowFrequencyHighCost ? ", evaluasi apakah masih diperlukan" : ""}`
+      ).join("\n");
+    }
+    return `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${fmt(totalEstimate)}** (${incomeRatio}% dari pendapatan):\n${itemsText}${opportunities}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*`;
   }
 
-  // Custom Endpoint
-  if (customAiEndpoint && customAiEndpoint.trim() !== "") {
+  const sendResponse = (narrative: string, mode: string) => res.json({ narrative, mode });
+
+  if (aiMode === "local" || (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === ""))) {
+    return sendResponse(localFallback(), "local");
+  }
+
+  if (customAiEndpoint?.trim()) {
     try {
       let url = customAiEndpoint.trim();
       if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
         url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
       }
-
       const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (customAiKey && customAiKey.trim() !== "") {
-        headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-      }
-
+      if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
       const response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: customAiModel || "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemInstructions },
-            { role: "user", content: `Data Cluster: ${JSON.stringify(clusters, null, 2)}` }
-          ],
-        }),
+        method: "POST", headers,
+        body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: systemInstructions }] }),
       });
-
       if (!response.ok) throw new Error("Status failed");
       const resData = await response.json() as any;
       let replyText = "";
-      if (resData.choices && resData.choices[0] && resData.choices[0].message) {
-        replyText = resData.choices[0].message.content || "";
-      } else if (resData.response) {
-        replyText = resData.response;
-      }
-      return res.json({ narrative: replyText.trim() });
+      if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
+      else if (resData.response) replyText = resData.response;
+      return sendResponse(replyText.trim() || localFallback(), "custom");
     } catch (e) {
       console.log("Custom AI endpoint failed for Report. Using local fallback.");
-      let totalEstimate = 0;
-      const itemsText = clusters.map(c => {
-        const name = c.name || c.description || "Pengeluaran";
-        const avg = c.averageAmount || c.avgAmount || 0;
-        totalEstimate += avg;
-        const amountsList = c.amounts || [];
-        const minAmt = amountsList.length > 0 ? Math.min(...amountsList) : avg;
-        const maxAmt = amountsList.length > 0 ? Math.max(...amountsList) : avg;
-        const isStable = (maxAmt - minAmt) / Math.max(maxAmt, 1) <= 0.02;
-        const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-        if (!isStable && minAmt !== maxAmt) {
-          return `• ${name}: ${formatIDR(minAmt)}–${formatIDR(maxAmt)}/bulan (fluktuatif, tergantung pemakaian)`;
-        } else {
-          return `• ${name}: ~${formatIDR(avg)}/bulan (stabil)`;
-        }
-      }).join("\n");
-      const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-      return res.json({ narrative: `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${formatIDR(totalEstimate)}**:\n${itemsText}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*` });
+      return sendResponse(localFallback(), "local");
     }
   }
 
   // Gemini API
   let client: GoogleGenAI | null = null;
-  if (customAiKey && customAiKey.trim() !== "") {
-    client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-  } else {
-    client = getGeminiClient();
-  }
-
-  if (!client) {
-    let totalEstimate = 0;
-    const itemsText = clusters.map(c => {
-      const name = c.name || c.description || "Pengeluaran";
-      const avg = c.averageAmount || c.avgAmount || 0;
-      totalEstimate += avg;
-      const amountsList = c.amounts || [];
-      const minAmt = amountsList.length > 0 ? Math.min(...amountsList) : avg;
-      const maxAmt = amountsList.length > 0 ? Math.max(...amountsList) : avg;
-      const isStable = (maxAmt - minAmt) / Math.max(maxAmt, 1) <= 0.02;
-      const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-      if (!isStable && minAmt !== maxAmt) {
-        return `• ${name}: ${formatIDR(minAmt)}–${formatIDR(maxAmt)}/bulan (fluktuatif, tergantung pemakaian)`;
-      } else {
-        return `• ${name}: ~${formatIDR(avg)}/bulan (stabil)`;
-      }
-    }).join("\n");
-    const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-    return res.json({ narrative: `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${formatIDR(totalEstimate)}**:\n${itemsText}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*` });
-  }
+  if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
+  else client = getGeminiClient();
+  if (!client) return sendResponse(localFallback(), "local");
 
   try {
     const response = await withTimeout(
-      client.models.generateContent({
-        model: "gemini-3.5-flash",
-        contents: `Data Cluster: ${JSON.stringify(clusters, null, 2)}`,
-        config: { systemInstruction: systemInstructions },
-      }),
-      10000,
-      "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
+      client.models.generateContent({ model: "gemini-3.5-flash", contents: `Data Cluster: ${JSON.stringify(enrichedClusters, null, 2)}`, config: { systemInstruction: systemInstructions } }),
+      10000, "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
     );
-    return res.json({ narrative: (response.text || "").trim() });
+    return sendResponse((response.text || "").trim() || localFallback(), "gemini");
   } catch (err) {
     console.error("Gemini failed for Report. Using local fallback.");
-    let totalEstimate = 0;
-    const itemsText = clusters.map(c => {
-      const name = c.name || c.description || "Pengeluaran";
-      const avg = c.averageAmount || c.avgAmount || 0;
-      totalEstimate += avg;
-      const amountsList = c.amounts || [];
-      const minAmt = amountsList.length > 0 ? Math.min(...amountsList) : avg;
-      const maxAmt = amountsList.length > 0 ? Math.max(...amountsList) : avg;
-      const isStable = (maxAmt - minAmt) / Math.max(maxAmt, 1) <= 0.02;
-      const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-      if (!isStable && minAmt !== maxAmt) {
-        return `• ${name}: ${formatIDR(minAmt)}–${formatIDR(maxAmt)}/bulan (fluktuatif, tergantung pemakaian)`;
-      } else {
-        return `• ${name}: ~${formatIDR(avg)}/bulan (stabil)`;
-      }
-    }).join("\n");
-    const formatIDR = (num: number) => "Rp " + num.toLocaleString("id-ID");
-    return res.json({ narrative: `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${formatIDR(totalEstimate)}**:\n${itemsText}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*` });
+    return sendResponse(localFallback(), "local");
   }
 });
 
 app.post("/api/generate-financial-insight", async (req, res) => {
-  const { data, customAiEndpoint, customAiKey, customAiModel, aiMode } = req.body;
-
+  const { data, customAiEndpoint, customAiKey, customAiModel, aiMode, signals } = req.body;
   if (!data) return res.status(400).json({ error: "No data provided" });
+
+  const enrichedData = { ...data, signals: signals || {} };
 
   const systemPrompt = `Kamu adalah asisten keuangan pribadi yang cerdas bernama Senrei. Analisis data keuangan berikut dan berikan insight personal dalam format markdown.
 
 Gunakan bahasa Indonesia yang hangat, santai, tapi profesional. Struktur:
 
 # 📊 Ringkasan
+- Scope data: sebutkan jumlah transaksi dan rentang siklus yang dianalisis.
 - Total pemasukan: [jumlah]
 - Total pengeluaran: [jumlah]
 - Rasio pengeluaran/pendapatan: [persen]
@@ -813,15 +795,18 @@ Gunakan bahasa Indonesia yang hangat, santai, tapi profesional. Struktur:
 - **Tabungan**: [jumlah] ([persen])
 
 # 🔍 Insight Utama
-- [2-3 temuan menarik]
+- [2-3 temuan menarik dari pola belanja, misal keinginan terlalu tinggi, tabungan bagus, dll]
+
+# 💰 Opportunity Terdeteksi
+- [1-3 peluang penghematan atau perbaikan paling berdampak, diurutkan dari yang paling signifikan. Gunakan signal flags di bawah untuk identifikasi: trendDirection (increasing/decreasing), ratioFlags, dan anomalyFlags.]
 
 # 💡 Saran Senrei
-- [2-3 saran spesifik berdasarkan data]
+- [2-3 saran spesifik berdasarkan data, misal: kurangi jajan kopi, tingkatkan saving rate, dll]
 
-Jangan bungkus dalam code block. HANYA output markdown. Data:
+Jangan bungkus dalam code block. HANYA output markdown. Data + Signal Flags:
 
 \`\`\`json
-${JSON.stringify(data, null, 2)}
+${JSON.stringify(enrichedData, null, 2)}
 \`\`\``;
 
   function localFallback() {
@@ -836,6 +821,46 @@ ${JSON.stringify(data, null, 2)}
     const savings = income - totalSpent;
     const fmt = (n: number) => "Rp " + (n || 0).toLocaleString("id-ID");
 
+    const sig = signals || {};
+    const trend = sig.cycleTrends || {};
+    const anomalies = sig.anomalies || [];
+
+    let insightLines = "";
+    if (jajan > pokok) {
+      insightLines += `- ⚠️ Pengeluaran keinginan (${fmt(jajan)}) lebih besar dari kebutuhan pokok (${fmt(pokok)}). Coba evaluasi pos-pos jajan yang bisa dikurangi.\n`;
+    } else {
+      insightLines += `- ✅ Pengeluaran kebutuhan pokok terkendali dengan baik.\n`;
+    }
+    insightLines += ratio > 70
+      ? `- ⚠️ Pengeluaran mencapai ${ratio}% dari pendapatan. Idealnya di bawah 70%.\n`
+      : ratio > 50
+        ? `- Pengeluaran ${ratio}% dari pendapatan — masih dalam batas wajar.\n`
+        : `- ✅ Pengeluaran hanya ${ratio}% dari pendapatan. Sangat sehat!\n`;
+    insightLines += tabungan > 0
+      ? `- ✅ Ada alokasi tabungan sebesar ${fmt(tabungan)}. Pertahankan!\n`
+      : `- ⚠️ Belum ada alokasi tabungan. Mulai sisihkan minimal 10% dari pendapatan.\n`;
+
+    if (trend.jajan?.direction === "increasing") {
+      insightLines += `- ⚠️ Pengeluaran jajan menunjukkan tren **naik** (${trend.jajan.change > 0 ? "+" : ""}${Math.round(trend.jajan.change * 100)}%). Perhatikan agar tidak mengganggu budget.\n`;
+    }
+    if (trend.pokok?.direction === "increasing") {
+      insightLines += `- ⚠️ Kebutuhan pokok juga naik (${Math.round(trend.pokok.change * 100)}%). Mungkin ada biaya baru yang perlu dianggarkan.\n`;
+    }
+    if (anomalies.length > 0) {
+      insightLines += `- 🔔 Terdeteksi ${anomalies.length} anomali pengeluaran yang perlu dicek.\n`;
+    }
+
+    let opportunities = "";
+    if (jajan > pokok) {
+      opportunities += `💰 **Opportunity:** Alihkan sebagian dana jajan ke tabungan — potensi hemat ~${fmt(Math.round(jajan * 0.3))}/bulan.\n`;
+    }
+    if (ratio > 70) {
+      opportunities += `💰 **Opportunity:** Targetkan rasio pengeluaran di bawah 70% — hemat minimal ${fmt(Math.round(income * (ratio - 65) / 100))}/bulan.\n`;
+    }
+    if (tabungan === 0 && income > 0) {
+      opportunities += `💰 **Opportunity:** Mulai saving rate 10% = ${fmt(Math.round(income * 0.1))}/bulan → ${fmt(Math.round(income * 0.1 * 12))}/tahun.\n`;
+    }
+
     return `# 📊 Ringkasan Keuangan
 Total pemasukan: **${fmt(income)}**
 Total pengeluaran: **${fmt(totalSpent)}** (${ratio}% dari pendapatan)
@@ -848,18 +873,18 @@ Sisa tabungan: **${fmt(savings)}** (${income > 0 ? Math.round((savings / income)
 - **Tabungan**: ${fmt(tabungan)} (${totalSpent > 0 ? Math.round((tabungan / totalSpent) * 100) : 0}%)
 
 # 🔍 Insight Utama
-${jajan > pokok ? `- ⚠️ Pengeluaran keinginan (${fmt(jajan)}) lebih besar dari kebutuhan pokok (${fmt(pokok)}). Coba evaluasi pos-pos jajan yang bisa dikurangi.` : `- ✅ Pengeluaran kebutuhan pokok terkendali dengan baik.`}
-${ratio > 70 ? `- ⚠️ Pengeluaran mencapai ${ratio}% dari pendapatan. Idealnya di bawah 70%.` : ratio > 50 ? `- Pengeluaran ${ratio}% dari pendapatan — masih dalam batas wajar.` : `- ✅ Pengeluaran hanya ${ratio}% dari pendapatan. Sangat sehat!`}
-${tabungan > 0 ? `- ✅ Ada alokasi tabungan sebesar ${fmt(tabungan)}. Pertahankan!` : `- ⚠️ Belum ada alokasi tabungan. Mulai sisihkan minimal 10% dari pendapatan.`}
-
+${insightLines}
+${opportunities}
 # 💡 Saran Senrei
 ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan atau investasi.` : `- Tingkatkan persentase tabungan secara bertahap menuju 20% pendapatan.`}
 - Catat setiap pengeluaran secara rutin agar pola keuangan semakin terlihat jelas.
 - Review pengeluaran tetap bulanan dan evaluasi mana yang bisa di-nego atau diganti.`;
   }
 
+  const sendResponse = (narrative: string, mode: string) => res.json({ narrative, mode });
+
   if (aiMode === "local" || (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === ""))) {
-    return res.json({ narrative: localFallback() });
+    return sendResponse(localFallback(), "local");
   }
 
   if (customAiEndpoint?.trim()) {
@@ -879,28 +904,27 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
       let replyText = "";
       if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
       else if (resData.response) replyText = resData.response;
-      return res.json({ narrative: replyText.trim() || localFallback() });
+      return sendResponse(replyText.trim() || localFallback(), "custom");
     } catch (e) {
       console.log("Custom AI endpoint failed for Full Insight. Using local fallback.");
-      return res.json({ narrative: localFallback() });
+      return sendResponse(localFallback(), "local");
     }
   }
 
   let client: GoogleGenAI | null = null;
   if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
   else client = getGeminiClient();
-  if (!client) return res.json({ narrative: localFallback() });
+  if (!client) return sendResponse(localFallback(), "local");
 
   try {
     const response = await withTimeout(
       client.models.generateContent({ model: "gemini-3.5-flash", contents: systemPrompt }),
-      15000,
-      "Permintaan Gemini API melebihi batas waktu (timeout 15 detik)."
+      15000, "Permintaan Gemini API melebihi batas waktu (timeout 15 detik)."
     );
-    return res.json({ narrative: (response.text || "").trim() || localFallback() });
+    return sendResponse((response.text || "").trim() || localFallback(), "gemini");
   } catch (err) {
     console.error("Gemini failed for Full Insight. Using local fallback.");
-    return res.json({ narrative: localFallback() });
+    return sendResponse(localFallback(), "local");
   }
 });
 
@@ -908,7 +932,7 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
 async function start() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: { clientPort: PORT } },
       appType: "spa",
     });
     app.use(vite.middlewares);

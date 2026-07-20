@@ -1,14 +1,17 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
 import { formatIDR } from "../lib/formatters";
+import { useToast } from "./ui/Toast";
 
 export function ReportTab() {
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const cache = useLiveQuery(() => db.livingCostEstimateCache.get("current"));
+  const subscriptions = useLiveQuery(() => db.subscriptions.toArray()) || [];
+  const { showToast } = useToast();
 
   const [aiNarrative, setAiNarrative] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -112,6 +115,40 @@ export function ReportTab() {
   const tetapTx = transactions ? transactions.filter(t => t.category === "tetap") : [];
   const currentTetapCount = tetapTx.length;
 
+  // Price-hike alert per cluster — compare current vs prev cycle averages
+  const clusterPriceChanges = useMemo(() => {
+    if (!transactions || clusters.length === 0 || !profile) return new Map<number, { pct: number; prevAvg: number; direction: "up" | "down" | "stable" }>();
+    const cycleStartDay = profile.cycleStartDay || 25;
+    // Determine current cycle key prefix (first 2 chars = startDay)
+    const sampleTx = transactions.find(t => t.category === "tetap");
+    if (!sampleTx) return new Map();
+    const currentKey = getCycleKey(sampleTx.timestamp || Date.now(), cycleStartDay);
+    // Derive prev cycle start timestamp: subtract ~30 days
+    const prevCycleEnd = new Date(sampleTx.timestamp || Date.now()).getTime() - 1;
+    const prevCycleStart = prevCycleEnd - 35 * 24 * 60 * 60 * 1000;
+    const prevTetap = transactions.filter(t =>
+      t.category === "tetap" &&
+      (t.timestamp || 0) >= prevCycleStart &&
+      (t.timestamp || 0) <= prevCycleEnd
+    );
+    const cleanDesc = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const changes = new Map<number, { pct: number; prevAvg: number; direction: "up" | "down" | "stable" }>();
+    clusters.forEach((c, i) => {
+      const cDesc = cleanDesc(c.name);
+      const matched = prevTetap.filter(t => {
+        const tDesc = cleanDesc(t.description);
+        return tDesc === cDesc || tDesc.includes(cDesc) || cDesc.includes(tDesc);
+      });
+      if (matched.length === 0) return;
+      const prevAvg = Math.round(matched.reduce((s, t) => s + t.amount, 0) / matched.length);
+      const diff = c.avg - prevAvg;
+      const pct = prevAvg > 0 ? Math.round((diff / prevAvg) * 100) : 0;
+      const direction = pct > 3 ? "up" : pct < -3 ? "down" : "stable";
+      changes.set(i, { pct, prevAvg, direction });
+    });
+    return changes;
+  }, [transactions, clusters, profile]);
+
   const handleGenerate = async () => {
     if (!transactions || !profile) return;
 
@@ -212,6 +249,11 @@ export function ReportTab() {
 
       const data = await response.json();
 
+      // Show toast on automatic fallback
+      if (data.mode === "local" && profile?.aiMode && profile.aiMode !== "local") {
+        showToast("Endpoint AI tidak merespons — menampilkan analisis dasar (mode lokal).", "info");
+      }
+
       // Write results to IndexedDB cache
       await db.livingCostEstimateCache.put({
         id: "current",
@@ -263,6 +305,40 @@ export function ReportTab() {
         else if (t.category === "tabungan") tabungan += amt;
       });
 
+      // Precompute signal flags for AI
+      const sigCycleTrends: Record<string, { direction: string; change: number }> = {};
+      if (cycleBreakdowns.length >= 2) {
+        const cats = ["pokok", "jajan", "tetap", "tabungan"] as const;
+        cats.forEach(cat => {
+          const vals = cycleBreakdowns.map((cb: any) => cb[cat] || 0);
+          const first = vals[0];
+          const last = vals[vals.length - 1];
+          const change = first > 0 ? (last - first) / first : 0;
+          sigCycleTrends[cat] = {
+            direction: change > 0.1 ? "increasing" : change < -0.1 ? "decreasing" : "stable",
+            change,
+          };
+        });
+      }
+      const totalSpentPct = income > 0 ? (totalSpent / income) * 100 : 0;
+      const sigRatioFlags = {
+        totalSpentPct: Math.round(totalSpentPct),
+        pokokPct: income > 0 ? Math.round((pokok / income) * 100) : 0,
+        jajanPct: income > 0 ? Math.round((jajan / income) * 100) : 0,
+        tetapPct: income > 0 ? Math.round((tetap / income) * 100) : 0,
+        tabunganPct: income > 0 ? Math.round((tabungan / income) * 100) : 0,
+        jajanExceedsPokok: jajan > pokok,
+      };
+      const anomalies: string[] = [];
+      if (jajan > pokok * 1.5) anomalies.push("Jajan > 1.5x Pokok — ketidakseimbangan prioritas");
+      if (tetap > income * 0.5) anomalies.push("Biaya tetap > 50% income — kurang fleksibel");
+      if (tabungan === 0 && income > 0) anomalies.push("Belum ada alokasi tabungan");
+      const signals = {
+        cycleTrends: sigCycleTrends,
+        ratioFlags: sigRatioFlags,
+        anomalies,
+      };
+
       const dataPayload = {
         incomeMonthly: income,
         totalSpent,
@@ -273,7 +349,7 @@ export function ReportTab() {
       };
 
       // Add AI endpoint config from profile
-      const body: any = { data: dataPayload };
+      const body: any = { data: dataPayload, signals };
       if (profile.customAiEndpoint) body.customAiEndpoint = profile.customAiEndpoint;
       if (profile.customAiKey) body.customAiKey = profile.customAiKey;
       if (profile.customAiModel) body.customAiModel = profile.customAiModel;
@@ -287,13 +363,20 @@ export function ReportTab() {
 
       if (!response.ok) throw new Error("Gagal mengambil analisis AI");
       const data = await response.json();
+
+      // Show toast on automatic fallback
+      if (data.mode === "local" && profile?.aiMode && profile.aiMode !== "local") {
+        showToast("AI Insight tidak merespons — menampilkan analisis dasar (mode lokal).", "info");
+      }
+
       setFullInsight(data.narrative || "");
     } catch (err: any) {
       console.error(err);
       const income = profile?.incomeMonthly || 0;
       const total = totalSpent || 0;
       const ratio = income > 0 ? Math.round((total / income) * 100) : 0;
-      setFullInsight(`# 📋 Analisis Dasar (Mode Lokal)\n\nMaaf, layanan AI tidak merespons. Berdasarkan data yang tersedia:\n\n- **Total pengeluaran**: ${formatIDR(total)} (${ratio}% dari pendapatan)\n- **Kebutuhan**: ${formatIDR(pokok)}\n- **Keinginan**: ${formatIDR(jajan)}\n- **Biaya tetap**: ${formatIDR(tetap)}\n- **Tabungan**: ${formatIDR(tabungan)}\n\n*Tip Senrei: Periksa koneksi internet atau coba lagi nanti.*`);
+      const cycleCount = cycleBreakdowns?.length || 0;
+      setFullInsight(`# 📋 Analisis Dasar (Mode Lokal)\n\nMaaf, layanan AI tidak merespons. Berdasarkan data yang tersedia (${transactions?.length || 0} transaksi, ${cycleCount} siklus terakhir):\n\n- **Total pengeluaran**: ${formatIDR(total)} (${ratio}% dari pendapatan)\n- **Kebutuhan**: ${formatIDR(pokok)}\n- **Keinginan**: ${formatIDR(jajan)}\n- **Biaya tetap**: ${formatIDR(tetap)}\n- **Tabungan**: ${formatIDR(tabungan)}\n\n*Tip Senrei: Periksa koneksi internet atau coba lagi nanti.*`);
       setInsightError("");
     } finally {
       setIsInsightLoading(false);
@@ -430,6 +513,64 @@ export function ReportTab() {
             </div>
           </div>
 
+          {/* Proyeksi Biaya Tahunan — Tier 2 #7 */}
+          {(() => {
+            if (subscriptions.length === 0) return null;
+            const annualTotal = subscriptions.reduce((sum, s) => {
+              const multiplier = (s.billingIntervalMonths || 1);
+              const perYear = 12 / multiplier;
+              return sum + (s.amount || 0) * perYear;
+            }, 0);
+            const nonMonthly = subscriptions.filter(s => (s.billingIntervalMonths || 1) !== 1);
+            const monthlyTotal = subscriptions
+              .filter(s => (s.billingIntervalMonths || 1) === 1)
+              .reduce((sum, s) => sum + (s.amount || 0) * 12, 0);
+            const nonMonthlyTotal = nonMonthly.reduce((sum, s) => {
+              const m = s.billingIntervalMonths || 1;
+              return sum + (s.amount || 0) * (12 / m);
+            }, 0);
+            return (
+              <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-3">
+                <span className="text-[10px] text-[var(--text-secondary)] uppercase font-bold tracking-wider block">
+                  Proyeksi Biaya Tahunan
+                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-mono font-black text-[var(--text-primary)]">{formatIDR(annualTotal)}</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">/tahun</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[10px] font-sans">
+                  <div className="p-2 bg-[var(--accent-light)]/20 rounded-xl">
+                    <span className="text-[var(--text-muted)] block">Bulanan</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(monthlyTotal)}</span>
+                    <span className="text-[var(--text-muted)] ml-1">/thn</span>
+                  </div>
+                  <div className="p-2 bg-[var(--warning-text)]/10 rounded-xl">
+                    <span className="text-[var(--text-muted)] block">Non-Bulanan</span>
+                    <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(nonMonthlyTotal)}</span>
+                    <span className="text-[var(--text-muted)] ml-1">/thn</span>
+                  </div>
+                </div>
+                {nonMonthly.length > 0 && (
+                  <div className="text-[10px] font-sans space-y-1">
+                    <span className="text-[var(--text-muted)] font-bold uppercase tracking-wider text-[8px]">Rincian Non-Bulanan</span>
+                    {nonMonthly.map(s => {
+                      const m = s.billingIntervalMonths || 1;
+                      const label = m === 12 ? "Tahunan" : m === 6 ? "6-Bulan" : m === 3 ? "3-Bulan" : `${m}-Bulan`;
+                      const annualAmt = (s.amount || 0) * (12 / m);
+                      return (
+                        <div key={s.id} className="flex justify-between items-center py-0.5">
+                          <span className="text-[var(--text-secondary)] truncate max-w-[50%]">{s.name}</span>
+                          <span className="text-[var(--text-muted)]">{label}</span>
+                          <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(annualAmt)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Reconciliation: Kos/Sewa vs fixedRentAmount */}
           {(() => {
             const fixedRent = profile?.fixedRentAmount || 0;
@@ -474,32 +615,34 @@ export function ReportTab() {
           })()}
 
           {/* AI Narrative Section */}
-          <div className="p-5 bg-gradient-to-tr from-[var(--accent)] to-[var(--card)] text-white rounded-3xl border border-[var(--accent)]/30 shadow-md relative overflow-hidden space-y-4">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-light)]0/10 rounded-full blur-2xl -translate-y-6 translate-x-6" />
-            
+          <div className="p-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[var(--text-secondary)] fill-teal-400" />
-                <span className="text-xs uppercase font-black tracking-widest text-emerald-350">Narrative Pattern Engine</span>
+                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                <span className="text-xs uppercase font-black tracking-widest text-[var(--accent)]">Narrative Pattern Engine</span>
               </div>
-              <span className="text-[8px] bg-[var(--accent)]/80 text-teal-350 border border-teal-500/20 px-2 py-0.5 rounded-full font-sans uppercase font-bold tracking-wide">
-                Verified AI
+              <span className={`text-[9px] px-2 py-0.5 rounded-md font-sans font-bold tracking-wide border ${
+                profile?.aiMode && profile.aiMode !== "local"
+                  ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/30"
+                  : "bg-[var(--tab-bar)] text-[var(--text-secondary)] border-[var(--border)]"
+              }`}>
+                {profile?.aiMode && profile.aiMode !== "local" ? (profile.aiMode === "gemini" ? "AI Gemini" : "AI Custom") : "Lokal"}
               </span>
             </div>
 
             {isLoading ? (
               <div className="space-y-2 py-2 animate-pulse">
-                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-3/4" />
-                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-5/6" />
-                <div className="h-3.5 bg-[var(--card)]/10 rounded-lg w-2/3" />
+                <div className="h-3.5 bg-[var(--tab-bar)] rounded-lg w-3/4" />
+                <div className="h-3.5 bg-[var(--tab-bar)] rounded-lg w-5/6" />
+                <div className="h-3.5 bg-[var(--tab-bar)] rounded-lg w-2/3" />
               </div>
             ) : error ? (
-              <div className="flex items-center gap-2 p-3 bg-red-955/40 border border-red-500/20 rounded-2xl text-xs text-red-300">
+              <div className="flex items-center gap-2 p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-2xl text-xs text-[var(--danger-text)]">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <p>{error}</p>
               </div>
             ) : (
-              <p className="text-xs leading-relaxed text-[var(--text-muted)] font-sans font-light">
+              <p className="text-xs leading-relaxed text-[var(--text-primary)] font-sans">
                 {aiNarrative}
               </p>
             )}
@@ -509,7 +652,7 @@ export function ReportTab() {
               <div className="flex justify-end pt-1">
                 <button
                   onClick={handleGenerate}
-                  className="text-[9px] text-[var(--accent)] hover:text-white flex items-center gap-1 cursor-pointer transition-all border-b border-dashed border-emerald-500/30 hover:border-white pb-0.5"
+                  className="text-[9px] text-[var(--accent)] hover:text-[var(--accent-hover)] flex items-center gap-1 cursor-pointer transition-all border-b border-dashed border-[var(--accent)]/30 hover:border-[var(--accent)] pb-0.5"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   <span>Perbarui analisis</span>
@@ -537,8 +680,19 @@ export function ReportTab() {
                         <h3 className="text-sm font-bold text-[var(--text-primary)] capitalize leading-snug">
                           {c.name}
                         </h3>
-                        <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        <p className="text-[10px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
                           Rata-rata: <strong className="font-mono text-[var(--text-secondary)]">{formatIDR(c.avg)}</strong>
+                          {(() => {
+                            const change = clusterPriceChanges.get(i);
+                            if (!change || change.direction === "stable") return null;
+                            return (
+                              <span className={`text-[9px] font-sans font-bold ${
+                                change.direction === "up" ? "text-[var(--danger-text)]" : "text-[var(--accent)]"
+                              }`}>
+                                {change.direction === "up" ? `⬆️ +${change.pct}%` : `⬇️ ${change.pct}%`}
+                              </span>
+                            );
+                          })()}
                         </p>
                       </div>
                       <span className={`text-[8px] font-sans uppercase font-bold tracking-wide px-2 py-0.5 rounded-full border ${
@@ -572,10 +726,68 @@ export function ReportTab() {
         </div>
       )}
 
+      {/* Bill Calendar — Tier 1 #4 */}
+      {(() => {
+        if (!transactions || !profile) return null;
+        const cycleStartDay = profile.cycleStartDay || 25;
+        const now = new Date();
+        const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const tetapTxs = transactions.filter(t => t.category === "tetap" && t.timestamp);
+        const dayMap: Record<number, { count: number; total: number; names: string[] }> = {};
+        tetapTxs.forEach(tx => {
+          const d = new Date(tx.timestamp).getDate();
+          if (!dayMap[d]) dayMap[d] = { count: 0, total: 0, names: [] };
+          dayMap[d].count++;
+          dayMap[d].total += tx.amount;
+          const name = (tx.description || "").split(" ").slice(0, 2).join(" ");
+          if (!dayMap[d].names.includes(name)) dayMap[d].names.push(name);
+        });
+        const billDays = Object.keys(dayMap).map(Number).sort((a, b) => a - b);
+        if (billDays.length === 0) return null;
+        return (
+          <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-3">
+            <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <Layers className="h-3.5 w-3.5" /> Jadwal Tagihan Bulanan
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from({ length: totalDays }, (_, i) => i + 1).map(day => {
+                const bill = dayMap[day];
+                const isToday = day === now.getDate();
+                return (
+                  <div
+                    key={day}
+                    title={bill ? `${bill.names.join(", ")} — ${formatIDR(bill.total)}` : ""}
+                    className={`relative w-7 h-7 flex items-center justify-center text-[9px] font-mono font-bold rounded-md transition-all ${
+                      bill
+                        ? "bg-[var(--accent)]/20 text-[var(--accent)] border border-[var(--accent)]/30 cursor-help"
+                        : "text-[var(--text-muted)]"
+                    } ${isToday ? "ring-1 ring-[var(--accent)]" : ""}`}
+                  >
+                    {day}
+                    {bill && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-[var(--accent)] rounded-full" />}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {billDays.slice(0, 8).map(day => (
+                <div key={day} className="text-[8px] font-sans bg-[var(--card)] border border-[var(--border)] rounded-lg px-2 py-1">
+                  <span className="font-bold text-[var(--text-primary)]">Tgl {day}</span>
+                  <span className="text-[var(--text-muted)]"> — {dayMap[day].names.slice(0, 2).join(", ")}{dayMap[day].names.length > 2 ? "..." : ""}</span>
+                </div>
+              ))}
+              {billDays.length > 8 && (
+                <span className="text-[8px] text-[var(--text-muted)] self-center">+{billDays.length - 8} lainnya</span>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Full Financial Insight Section */}
       <div className="p-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-xs uppercase font-black tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> AI Insight Penuh
             </h2>
@@ -583,7 +795,8 @@ export function ReportTab() {
               Analisis komprehensif seluruh transaksi dengan AI — pola belanja, rasio, dan saran personal.
             </p>
           </div>
-          <button
+           <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <button
             onClick={handleFullInsight}
             disabled={isInsightLoading}
             className="h-9 px-4 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
@@ -594,6 +807,14 @@ export function ReportTab() {
               <><Sparkles className="h-3.5 w-3.5" /> {fullInsight ? "Refresh" : "Analisis Sekarang"}</>
             )}
           </button>
+            <span className={`text-[9px] px-2 py-0.5 rounded-md font-sans font-bold tracking-wide ${
+              profile?.aiMode && profile.aiMode !== "local"
+                ? "bg-[var(--accent)]/10 text-[var(--accent)]"
+                : "bg-[var(--tab-bar)]/50 text-[var(--text-secondary)]"
+            }`}>
+              {profile?.aiMode && profile.aiMode !== "local" ? (profile.aiMode === "gemini" ? "AI Gemini" : "AI Custom") : "Lokal"}
+            </span>
+          </div>
         </div>
 
         {insightError && (

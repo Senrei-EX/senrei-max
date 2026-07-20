@@ -163,6 +163,30 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                           </span>
                         )}
                       </div>
+
+                      {/* Milestone badges — Tier 3 #9 */}
+                      {stage.targetAmount > 0 && (
+                        <div className="flex items-center gap-1 mt-1.5">
+                          {[25, 50, 75, 100].map(m => {
+                            const reached = progressPercent >= m;
+                            return (
+                              <span
+                                key={m}
+                                className={`text-[7px] font-bold px-1.5 py-0.5 rounded-full transition-all ${
+                                  reached
+                                    ? "bg-[var(--accent)] text-white shadow-sm"
+                                    : "bg-[var(--tab-bar)] text-[var(--text-muted)]"
+                                } ${m === 100 && reached ? "animate-pulse" : ""}`}
+                              >
+                                {m}%
+                              </span>
+                            );
+                          })}
+                          <span className="text-[7px] text-[var(--text-muted)] ml-1 font-sans">
+                            {progressPercent >= 100 ? "Selesai!" : progressPercent >= 75 ? "Hampir Selesai!" : progressPercent >= 50 ? "Setengah Jalan!" : progressPercent >= 25 ? "Sudah Mulai!" : "Ayo Mulai!"}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="mt-1 text-[10px] text-[var(--text-secondary)] italic">

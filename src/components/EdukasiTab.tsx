@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { formatIDR } from "../lib/formatters";
 import { 
   BookOpen, 
@@ -12,7 +12,8 @@ import {
   ArrowRight,
   TrendingDown,
   Info,
-  DollarSign
+  DollarSign,
+  Flame
 } from "lucide-react";
 
 interface EdukasiTabProps {
@@ -28,9 +29,55 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
   const [compoundPrincipal, setCompoundPrincipal] = useState<number>(1000000); // 1 Million IDR
   const [compoundYears, setCompoundYears] = useState<number>(10);
   const [compoundRate, setCompoundRate] = useState<number>(8); // 8% p.a.
+  const [compoundMonthly, setCompoundMonthly] = useState<number>(500000); // setoran bulanan
+  const [compoundMode, setCompoundMode] = useState<"lump" | "berkala">("lump");
   
   // Interactive Triangle Vertex State
   const [selectedVertex, setSelectedVertex] = useState<"active" | "portfolio" | "productive">("active");
+
+  // Streak & Progress — Tier 3 #10
+  const STREAK_KEY = "senrei_edukasi_streak";
+  const PROGRESS_KEY = "senrei_edukasi_progress";
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  const streakData = useMemo(() => {
+    try {
+      const raw = localStorage.getItem(STREAK_KEY);
+      return raw ? JSON.parse(raw) : { lastDate: null, count: 0 };
+    } catch { return { lastDate: null, count: 0 }; }
+  }, []);
+
+  const [streak, setStreak] = useState(streakData);
+  const [completedLessons, setCompletedLessons] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  });
+
+  useEffect(() => {
+    if (completedLessons.includes(activeLessonIdx)) return;
+    const updated = [...completedLessons, activeLessonIdx];
+    setCompletedLessons(updated);
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(updated));
+
+    // Update streak
+    let newStreak = { ...streak };
+    if (streak.lastDate === todayStr) {
+      // already counted today
+    } else if (streak.lastDate) {
+      const diff = (new Date(todayStr).getTime() - new Date(streak.lastDate).getTime()) / 86400000;
+      if (diff === 1) {
+        newStreak = { lastDate: todayStr, count: streak.count + 1 };
+      } else {
+        newStreak = { lastDate: todayStr, count: 1 };
+      }
+    } else {
+      newStreak = { lastDate: todayStr, count: 1 };
+    }
+    setStreak(newStreak);
+    localStorage.setItem(STREAK_KEY, JSON.stringify(newStreak));
+  }, [activeLessonIdx]);
 
 
   // Pelajaran Finansial Lessons List
@@ -123,16 +170,30 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
 
             {/* Calculations Result */}
             {(() => {
-              const result = compoundPrincipal * Math.pow(1 + compoundRate / 100, compoundYears);
-              const interestEarned = result - compoundPrincipal;
+              const r = compoundRate / 100;
+              const t = compoundYears;
+              let result: number;
+              let monthlyLabel: string | null = null;
+              if (compoundMode === "berkala") {
+                // Future value of annuity: PMT * ((1+r)^t - 1) / r + P * (1+r)^t
+                const annualContribution = compoundMonthly * 12;
+                const fvAnnuity = annualContribution * ((Math.pow(1 + r, t) - 1) / r);
+                const fvLump = compoundPrincipal * Math.pow(1 + r, t);
+                result = fvLump + fvAnnuity;
+                monthlyLabel = formatIDR(compoundMonthly);
+              } else {
+                result = compoundPrincipal * Math.pow(1 + r, t);
+              }
+              const interestEarned = result - compoundPrincipal - (compoundMode === "berkala" ? compoundMonthly * 12 * compoundYears : 0);
               return (
                 <div className="pt-3 border-t border-[var(--accent)]/20 flex justify-between items-center gap-3">
                   <div>
-                    <span className="text-[9px] text-slate-455 font-bold uppercase tracking-wider block">Nilai Akhir Uang</span>
+                    <span className="text-[9px] text-slate-455 font-bold uppercase tracking-wider block">{compoundMode === "berkala" ? "Nilai Akhir (Total)" : "Nilai Akhir Uang"}</span>
                     <span className="text-sm font-mono font-black text-[var(--accent)] block">{formatIDR(Math.round(result))}</span>
+                    {monthlyLabel && <span className="text-[9px] text-[var(--text-muted)] font-mono">Setoran {monthlyLabel}/bln</span>}
                   </div>
                   <div className="text-right">
-                    <span className="text-[9px] text-slate-455 font-bold uppercase tracking-wider block">Uang Tumbuh</span>
+                    <span className="text-[9px] text-slate-455 font-bold uppercase tracking-wider block">Total Tumbuh</span>
                     <span className="text-xs font-mono font-bold text-[var(--text-primary)] block text-[var(--accent)]">+{formatIDR(Math.round(interestEarned))}</span>
                   </div>
                 </div>
@@ -198,8 +259,42 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
           <p className="text-[11px] text-[var(--accent)] leading-relaxed font-sans max-w-[270px]">
             Tingkatkan literasi finansial Anda dengan simulasi interaktif, artikel, dan visualisasi tangga prioritas.
           </p>
-        </div>
-      </div>
+              </div>
+
+              {/* Mode toggle: Lump Sum vs Berkala */}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setCompoundMode("lump")}
+                  className={`flex-1 py-1.5 text-[10px] font-bold rounded-xl border transition-all cursor-pointer ${compoundMode === "lump" ? "bg-[var(--accent)] text-white border-[var(--accent)]" : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)]"}`}
+                >
+                  Sekali (Lump Sum)
+                </button>
+                <button
+                  onClick={() => setCompoundMode("berkala")}
+                  className={`flex-1 py-1.5 text-[10px] font-bold rounded-xl border transition-all cursor-pointer ${compoundMode === "berkala" ? "bg-[var(--accent)] text-white border-[var(--accent)]" : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)]"}`}
+                >
+                  Berkala (Anuitas)
+                </button>
+              </div>
+
+              {compoundMode === "berkala" && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[10px] font-bold text-[var(--text-secondary)]">
+                    <span>Setoran Bulanan</span>
+                    <span className="font-mono text-[var(--accent)]">{formatIDR(compoundMonthly)}</span>
+                  </div>
+                  <input 
+                    type="range" 
+                    min={10000} 
+                    max={5000000} 
+                    step={50000}
+                    value={compoundMonthly}
+                    onChange={(e) => setCompoundMonthly(Number(e.target.value))}
+                    className="w-full h-1.5 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-emerald-800"
+                  />
+                </div>
+              )}
+            </div>
 
       {/* Navigation Subtabs */}
       <div className="flex p-1 bg-[var(--tab-bar)] border border-slate-205 rounded-2xl">
@@ -240,6 +335,19 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
         {/* SUBTAB 1: LESSONS CAROUSEL */}
         {activeSubTab === "lessons" && (
           <div className="space-y-4 animate-fadeIn">
+            {/* Streak & Progress Bar — Tier 3 #10 */}
+            <div className="flex items-center gap-3 px-1">
+              <div className="flex items-center gap-1.5 text-xs bg-[var(--card)] px-3 py-1.5 rounded-xl border border-[var(--border)] shadow-sm">
+                <Flame className={`h-4 w-4 ${streak.count > 0 ? "text-orange-500" : "text-[var(--text-muted)]"}`} />
+                <span className={`font-mono font-bold ${streak.count > 0 ? "text-orange-500" : "text-[var(--text-muted)]"}`}>{streak.count}</span>
+                <span className="text-[9px] text-[var(--text-secondary)] font-sans">hari streak</span>
+              </div>
+              <div className="flex-1 h-1.5 bg-[var(--tab-bar)] rounded-full overflow-hidden">
+                <div className="h-full bg-[var(--accent)] rounded-full transition-all" style={{ width: `${(completedLessons.length / lessons.length) * 100}%` }} />
+              </div>
+              <span className="text-[9px] font-mono font-bold text-[var(--text-secondary)]">{completedLessons.length}/{lessons.length} pelajaran</span>
+            </div>
+
             <div className="bg-[var(--card)] rounded-3xl border border-[var(--border)] shadow-sm overflow-hidden flex flex-col">
               {/* Card Header */}
               <div className="p-5 border-b border-[var(--border-light)] bg-[var(--card)]/50 flex justify-between items-center gap-3">
@@ -255,6 +363,21 @@ export default function EdukasiTab({ monthlyIncome, moneyPersonality }: EdukasiT
                       {lessons[activeLessonIdx].subtitle}
                     </p>
                   </div>
+                </div>
+                {/* Lesson progress dots */}
+                <div className="flex gap-1">
+                  {lessons.map((_, i) => (
+                    <span
+                      key={i}
+                      className={`w-1.5 h-1.5 rounded-full transition-all ${
+                        i === activeLessonIdx
+                          ? "bg-[var(--accent)] scale-125"
+                          : completedLessons.includes(i)
+                            ? "bg-[var(--accent)]/50"
+                            : "bg-[var(--border)]"
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
 
