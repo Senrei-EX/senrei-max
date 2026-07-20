@@ -263,6 +263,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
+  const [pinSecurityQuestion, setPinSecurityQuestion] = useState(profile.pinSecurityQuestion || "");
+  const [pinSecurityAnswer, setPinSecurityAnswer] = useState(profile.pinSecurityAnswer || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -297,6 +299,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setCustomFundingSources(profile.customFundingSources || []);
     setPinLockEnabled(profile.pinLockEnabled || false);
     setPinLockCode(profile.pinLockCode || "");
+    setPinSecurityQuestion(profile.pinSecurityQuestion || "");
+    setPinSecurityAnswer(profile.pinSecurityAnswer || "");
     setCustomAiEndpoint(profile.customAiEndpoint || "");
     setCustomAiKey(profile.customAiKey || "");
     setGeminiApiKey(profile.geminiApiKey || "");
@@ -388,6 +392,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       avatarUrl,
       pinLockEnabled,
       pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
+      pinSecurityQuestion: pinLockEnabled ? pinSecurityQuestion : undefined,
+      pinSecurityAnswer: pinLockEnabled && pinSecurityAnswer ? await hashPin(pinSecurityAnswer.toLowerCase().trim()) : undefined,
       geminiApiKey: geminiApiKey.trim() || undefined,
       customAiEndpoint: customAiEndpoint.trim() || undefined,
       customAiKey: customAiKey.trim() || undefined,
@@ -1203,8 +1209,31 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       }}
                       className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                     />
+
+                    <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold mt-3 block">Pertanyaan Keamanan (untuk recovery PIN)</label>
+                    <select
+                      value={pinSecurityQuestion}
+                      onChange={(e) => setPinSecurityQuestion(e.target.value)}
+                      className="w-full text-sm rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                    >
+                      <option value="">-- Pilih Pertanyaan --</option>
+                      <option value="Siapa nama hewan peliharaan pertama Anda?">Siapa nama hewan peliharaan pertama Anda?</option>
+                      <option value="Apa nama kota kelahiran ibu Anda?">Apa nama kota kelahiran ibu Anda?</option>
+                      <option value="Apa makanan favorit Anda?">Apa makanan favorit Anda?</option>
+                      <option value="Apa merek handphone pertama Anda?">Apa merek handphone pertama Anda?</option>
+                      <option value="Siapa nama guru SD favorit Anda?">Siapa nama guru SD favorit Anda?</option>
+                    </select>
+
+                    <input
+                      type="text"
+                      placeholder="Jawaban Anda (tidak case-sensitive)"
+                      value={pinSecurityAnswer}
+                      onChange={(e) => setPinSecurityAnswer(e.target.value)}
+                      className="w-full text-sm rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                    />
+
                     <span className="text-[9px] text-[var(--text-secondary)] block leading-normal">
-                      *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
+                      *Simpan jawaban baik-baik. Jika lupa PIN, jawab pertanyaan ini untuk mereset PIN.
                     </span>
                   </div>
                 )}
@@ -2225,8 +2254,31 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     }}
                     className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                   />
+
+                  <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold mt-3 block">Pertanyaan Keamanan (untuk recovery PIN)</label>
+                  <select
+                    value={pinSecurityQuestion}
+                    onChange={(e) => setPinSecurityQuestion(e.target.value)}
+                    className="w-full text-sm rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  >
+                    <option value="">-- Pilih Pertanyaan --</option>
+                    <option value="Siapa nama hewan peliharaan pertama Anda?">Siapa nama hewan peliharaan pertama Anda?</option>
+                    <option value="Apa nama kota kelahiran ibu Anda?">Apa nama kota kelahiran ibu Anda?</option>
+                    <option value="Apa makanan favorit Anda?">Apa makanan favorit Anda?</option>
+                    <option value="Apa merek handphone pertama Anda?">Apa merek handphone pertama Anda?</option>
+                    <option value="Siapa nama guru SD favorit Anda?">Siapa nama guru SD favorit Anda?</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    placeholder="Jawaban Anda (tidak case-sensitive)"
+                    value={pinSecurityAnswer}
+                    onChange={(e) => setPinSecurityAnswer(e.target.value)}
+                    className="w-full text-sm rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  />
+
                   <span className="text-[9px] text-[var(--text-secondary)] block leading-normal">
-                    *Harap diingat baik-baik. Jika lupa, Anda harus mengulang aplikasi dari awal untuk mengaksesnya kembali.
+                    *Simpan jawaban baik-baik. Jika lupa PIN, jawab pertanyaan ini untuk mereset PIN.
                   </span>
                 </div>
               )}

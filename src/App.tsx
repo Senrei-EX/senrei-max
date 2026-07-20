@@ -76,6 +76,12 @@ import { getMerchantChannelMeta } from "./lib/categoryLabels";
 export default function App() {
   const [showAddManual, setShowAddManual] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
+  const [pinAttempts, setPinAttempts] = useState(0);
+  const [pinLockedOut, setPinLockedOut] = useState(false);
+  const [showPinRecovery, setShowPinRecovery] = useState(false);
+  const [pinRecoveryAnswer, setPinRecoveryAnswer] = useState("");
+  const [pinRecoveryError, setPinRecoveryError] = useState("");
+  const MAX_PIN_ATTEMPTS = 5;
   const avatarBtnRef = useRef<HTMLButtonElement>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [modalInputTab, setModalInputTab] = useState<"ai" | "manual">("ai");
@@ -555,6 +561,33 @@ export default function App() {
 
   // If PIN lock is enabled and not yet verified in this session, show the PIN Gate screen
   if (profile.pinLockEnabled && profile.pinLockCode && !pinVerified) {
+    if (pinLockedOut) {
+      return (
+        <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center text-[var(--text-primary)] font-sans p-6 shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
+          <div className="absolute top-1/4 left-1/4 right-1/4 h-60 bg-[rgba(var(--glow),0.04)] rounded-full filter blur-[100px] pointer-events-none -z-10" />
+          <div className="w-full space-y-6 text-center max-w-[280px]">
+            <div className="h-16 w-16 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-3xl flex items-center justify-center mx-auto">
+              <Lock className="h-7 w-7 text-[var(--danger-text)]" />
+            </div>
+            <h1 className="text-lg font-black tracking-tight text-[var(--danger-text)]">PIN Terkunci</h1>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Terlalu banyak percobaan gagal. Demi keamanan, aplikasi dikunci.
+            </p>
+            <button
+              onClick={() => {
+                if (window.confirm("Reset akan menghapus SEMUA data dan PIN. Lanjutkan?")) {
+                  db.delete().then(() => window.location.reload());
+                }
+              }}
+              className="w-full bg-[var(--danger-text)] hover:opacity-90 text-white font-black py-3 rounded-xl text-sm transition-all cursor-pointer"
+            >
+              Reset & Hapus Data
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex flex-col items-center justify-center text-[var(--text-primary)] font-sans p-6 shadow-2xl relative border-x border-[var(--border)] overflow-hidden">
         {/* Glow */}
@@ -571,29 +604,96 @@ export default function App() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <input
-              type="password"
-              maxLength={6}
-              pattern="[0-9]*"
-              inputMode="numeric"
-              autoFocus
-              placeholder="Masukkan PIN"
-              className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
-              onChange={async (e) => {
-                const val = e.target.value.replace(/[^0-9]/g, "");
-                if (val.length === 4 || val.length === 6) {
-                  const hashed = await hashPin(val);
-                  if (hashed === profile.pinLockCode) {
-                    setPinVerified(true);
-                  } else {
-                    alert("PIN Salah!");
-                    e.target.value = "";
+          {!showPinRecovery ? (
+            <div className="space-y-4">
+              <input
+                type="password"
+                maxLength={6}
+                pattern="[0-9]*"
+                inputMode="numeric"
+                autoFocus
+                placeholder="Masukkan PIN"
+                className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
+                onChange={async (e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, "");
+                  if (val.length === 4 || val.length === 6) {
+                    const hashed = await hashPin(val);
+                    if (hashed === profile.pinLockCode) {
+                      setPinVerified(true);
+                      setPinAttempts(0);
+                    } else {
+                      const newAttempts = pinAttempts + 1;
+                      setPinAttempts(newAttempts);
+                      if (newAttempts >= MAX_PIN_ATTEMPTS) {
+                        setPinLockedOut(true);
+                      } else {
+                        alert(`PIN Salah! Sisa percobaan: ${MAX_PIN_ATTEMPTS - newAttempts}`);
+                      }
+                      e.target.value = "";
+                      e.target.blur();
+                      setTimeout(() => e.target.focus(), 50);
+                    }
                   }
-                }
-              }}
-            />
-          </div>
+                }}
+              />
+              {pinAttempts > 0 && (
+                <p className="text-[10px] text-[var(--warning-text)] font-semibold">
+                  Sisa percobaan: {MAX_PIN_ATTEMPTS - pinAttempts}
+                </p>
+              )}
+              {profile.pinSecurityQuestion && (
+                <button
+                  onClick={() => { setShowPinRecovery(true); setPinRecoveryAnswer(""); setPinRecoveryError(""); }}
+                  className="text-[10px] text-[var(--text-muted)] hover:text-[var(--accent)] underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Lupa PIN?
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {profile.pinSecurityQuestion}
+              </p>
+              <input
+                type="text"
+                placeholder="Jawaban Anda"
+                value={pinRecoveryAnswer}
+                onChange={(e) => setPinRecoveryAnswer(e.target.value)}
+                className="w-full text-sm rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-emerald-850 text-center"
+              />
+              {pinRecoveryError && (
+                <p className="text-[10px] text-[var(--danger-text)] font-semibold">{pinRecoveryError}</p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setShowPinRecovery(false)}
+                  className="flex-1 bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--border)] text-[var(--text-secondary)] font-black py-2.5 rounded-xl text-xs transition-all cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick={async () => {
+                    if (!pinRecoveryAnswer.trim()) { setPinRecoveryError("Isi jawaban terlebih dahulu."); return; }
+                    const hashed = await hashPin(pinRecoveryAnswer.toLowerCase().trim());
+                    if (hashed === profile.pinSecurityAnswer) {
+                      // Correct answer — unlock + clear PIN for them to set new one
+                      const updated = { ...profile, pinLockEnabled: false, pinLockCode: undefined, pinSecurityQuestion: undefined, pinSecurityAnswer: undefined };
+                      await db.userProfile.put(updated);
+                      setPinVerified(true);
+                      setPinAttempts(0);
+                      setShowPinRecovery(false);
+                    } else {
+                      setPinRecoveryError("Jawaban salah. Silakan coba lagi.");
+                    }
+                  }}
+                  className="flex-1 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-black py-2.5 rounded-xl text-xs transition-all cursor-pointer"
+                >
+                  Verifikasi
+                </button>
+              </div>
+            </div>
+          )}
           <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
             Data Anda disimpan secara privat di penyimpanan lokal browser Anda.
           </p>
