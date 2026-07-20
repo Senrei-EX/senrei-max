@@ -264,8 +264,8 @@ function fallbackLocalParser(text: string) {
 
   if (location) location = location.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-  description = `${activity} ${item}`;
-  if (location) description = `${activity} ${item} di ${location}`;
+  description = item;
+  if (location) description = `${item} di ${location}`;
 
   let fundingSource = "Cash Wallet";
 

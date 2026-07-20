@@ -95,7 +95,7 @@ const TABUNGAN_KEYWORDS = [
 export const MERCHANT_GAZETTEER: string[] = [
   // Kopi & Cemilan
   "starbucks", "kopi kenangan", "kenangan", "janji jiwa", "fore", "tuku", "tukucafe", "mixue",
-  "chatime", "boba", "jco", "dunkin", "donatelo", "kfc", "mcd", "mcdonald", "burger king",
+  "chatime", "boba", "jco", "dunkin", "donatelo", "krispy kreme", "kfc", "mcd", "mcdonald", "burger king",
   "cafe", "kafe", "bloom", "anthropic", "tomoro", "toffin", "ktp", "kopitiam", "phin",
   "soeg", "es teh indonesia", "esteh", "tehsu", "hause", "shiu", "kaldi", "danube",
   "toastbox", "toms", "kopi taki", "takky", "gulu gulu", "ancoffee", "coffee",
@@ -150,6 +150,7 @@ const MERCHANT_CANONICAL: Record<string, string> = {
   "chatime": "Chatime",
   "jco": "J.CO",
   "dunkin": "Dunkin",
+  "krispy kreme": "Krispy Kreme",
   "kfc": "KFC",
   "mcd": "McDonald's",
   "mcdonald": "McDonald's",
@@ -494,8 +495,8 @@ export async function fallbackLocalParser(text: string) {
     location = location.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   }
 
-  // Susun deskripsi akhir
-  description = `${activity} ${item}`;
+  // Susun deskripsi akhir — pakai item saja (tanpa kata kerja)
+  description = item;
   if (location) {
     description += ` di ${location}`;
   }
