@@ -241,6 +241,7 @@ function fallbackLocalParser(text: string) {
 
   let cleaned = text
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
+    .replace(/\b\d{3,}\b/g, "")
     .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo)/gi, "")
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
     .replace(/\s+/g, " ").trim();

@@ -277,6 +277,7 @@ function fallbackLocalParser(text: string) {
 
   const cleanTextNoNumbers = text
     .replace(/(?:rp\.?\s*)?\d+(?:\.\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
+    .replace(/\b\d{3,}\b/g, "")
     .replace(/(?:pakai|dengan|bayar|via|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai)/gi, "")
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan)/gi, "")
     .replace(/\s+/g, " ")

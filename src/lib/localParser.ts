@@ -447,6 +447,8 @@ export async function fallbackLocalParser(text: string) {
   // Bersihkan angka-angka nominal
   let cleaned = text
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
+    // Hapus angka nominal mentah yang sudah terdeteksi sebagai amount (misal "21500" tanpa suffix)
+    .replace(/\b\d{3,}\b/g, "")
     // Bersihkan keyword metode bayar + sumber dana (bank/e-wallet/card)
     .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
     .replace(/\b(?:qris|cash|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, "")
