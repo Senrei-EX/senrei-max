@@ -1794,7 +1794,8 @@ export default function App() {
       })()}
 
       {/* BRAND-NEW PREMIUM BOTTOM FLOATING NAVIGATION BAR */}
-      <div className="absolute bottom-5 left-4 right-4 z-40 bg-[var(--card)]/90 backdrop-blur-xl border border-[var(--border)] px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
+      <div className="absolute left-4 right-4 z-40 bg-[var(--card)]/90 backdrop-blur-xl border border-[var(--border)] px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]"
+        style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}>
         
         {/* Left Slot 1: Dashboard */}
         <button
