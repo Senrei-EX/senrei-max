@@ -64,7 +64,8 @@ import {
   Layers,
   Sun,
   Moon,
-  Monitor
+  Monitor,
+  RefreshCw
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ReportTab } from "./components/ReportTab";
@@ -938,6 +939,14 @@ export default function App() {
           )}
 
           {/* USER AVATAR BUTTON */}
+          <button
+            onClick={() => window.location.reload()}
+            className="h-9 w-9 rounded-full bg-[var(--tab-bar)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] active:scale-90 transition-all cursor-pointer shrink-0"
+            title="Refresh data (iOS PWA)"
+            aria-label="Refresh"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
           <button
             ref={avatarBtnRef}
             onClick={() => setShowUserMenu((prev) => !prev)}
