@@ -884,8 +884,19 @@ export function ReportTab() {
 
         {fullInsight && !isInsightLoading && (
           <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm">
-            <div className="prose prose-sm max-w-none text-[var(--text-primary)] [&_h1]:text-base [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_h2]:mt-3 [&_h1]:mt-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-2 [&_li]:mb-0.5 [&_p]:mb-2 [&_p]:text-xs [&_strong]:text-[var(--accent)] [&_code]:bg-[var(--tab-bar)] [&_code]:px-1 [&_code]:rounded [&_code]:text-xs">
-              <ReactMarkdown>{fullInsight}</ReactMarkdown>
+            <div className="text-xs leading-relaxed text-[var(--text-primary)]">
+              <ReactMarkdown components={{
+                h1: ({ children }) => <h1 className="text-xs font-bold text-[var(--text-primary)] mb-2 mt-3">{children}</h1>,
+                h2: ({ children }) => <h2 className="text-[11px] font-bold text-[var(--text-primary)] mb-1 mt-2">{children}</h2>,
+                h3: ({ children }) => <h3 className="text-[10px] font-bold text-[var(--text-primary)] mb-1 mt-1">{children}</h3>,
+                p: ({ children }) => <p className="text-xs mb-2 leading-relaxed">{children}</p>,
+                strong: ({ children }) => <strong className="text-[var(--accent)] font-bold">{children}</strong>,
+                ul: ({ children }) => <ul className="list-disc pl-4 mb-2">{children}</ul>,
+                ol: ({ children }) => <ol className="list-decimal pl-4 mb-2">{children}</ol>,
+                li: ({ children }) => <li className="text-xs mb-0.5 leading-relaxed">{children}</li>,
+                blockquote: ({ children }) => <blockquote className="text-xs mb-2 pl-3 border-l-2 border-[var(--accent)] italic text-[var(--text-secondary)] leading-relaxed">{children}</blockquote>,
+                code: ({ children }) => <code className="bg-[var(--tab-bar)] px-1 rounded text-[10px]">{children}</code>,
+              }}>{fullInsight}</ReactMarkdown>
             </div>
           </div>
         )}
