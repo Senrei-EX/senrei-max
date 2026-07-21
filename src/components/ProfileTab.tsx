@@ -584,7 +584,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               SENREI
             </p>
             <div className="w-[88px] h-[88px] rounded-2xl border border-[#C4983E]/30 flex items-center justify-center shadow-[0_0_40px_rgba(196,152,62,0.15)]">
-              <img src="/senrei-mark-mono.svg" alt="Senrei" className="h-9 w-auto brightness-0 invert" />
+              <img src="/senrei-mark-128.png" alt="Senrei" className="h-9 w-auto" />
             </div>
           </div>
 
