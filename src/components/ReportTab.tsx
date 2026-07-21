@@ -4,6 +4,7 @@ import { db } from "../lib/db";
 import ReactMarkdown from "react-markdown";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
+import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
 import { formatIDR } from "../lib/formatters";
 import { useToast, confirmAsync } from "./ui/Toast";
 
@@ -314,6 +315,39 @@ export function ReportTab() {
         else if (t.category === "tabungan") tabungan += amt;
       });
 
+      // Pre-computed analysis
+      const cycleInfo = getCycleInfo(new Date(), cycleStartDay);
+      const effectiveCycle = getEffectiveCycle(profile as any, new Date());
+      const targetTabunganNominal = profile.monthlySavingsContribution || Math.round(income * 0.2);
+      const targetTabunganPct = income > 0 ? Math.round((targetTabunganNominal / income) * 100) : 20;
+      const targetDailyMax = effectiveCycle.dailyMax;
+
+      const currentCycleKey = getCycleKey(Date.now(), cycleStartDay);
+      const historicalCycles = cycleBreakdowns.filter((cb: any) => cb.cycle !== currentCycleKey);
+      const avgPokok = historicalCycles.length > 0
+        ? Math.round(historicalCycles.reduce((s: number, cb: any) => s + (cb.pokok || 0), 0) / historicalCycles.length)
+        : pokok;
+      const avgJajan = historicalCycles.length > 0
+        ? Math.round(historicalCycles.reduce((s: number, cb: any) => s + (cb.jajan || 0), 0) / historicalCycles.length)
+        : jajan;
+      const avgTetap = historicalCycles.length > 0
+        ? Math.round(historicalCycles.reduce((s: number, cb: any) => s + (cb.tetap || 0), 0) / historicalCycles.length)
+        : tetap;
+
+      const deltaPctFn = (current: number, avg: number) => avg > 0 ? Math.round(((current - avg) / avg) * 100) : 0;
+      const deltaPokok = deltaPctFn(pokok, avgPokok);
+      const deltaJajan = deltaPctFn(jajan, avgJajan);
+      const deltaTetap = deltaPctFn(tetap, avgTetap);
+
+      const projectedPokok = Math.round((pokok / Math.max(1, cycleInfo.cycleDay)) * cycleInfo.totalDays);
+      const projectedJajan = Math.round((jajan / Math.max(1, cycleInfo.cycleDay)) * cycleInfo.totalDays);
+      const projectedTetap = Math.round((tetap / Math.max(1, cycleInfo.cycleDay)) * cycleInfo.totalDays);
+      const projectedTotal = Math.round((totalSpent / Math.max(1, cycleInfo.cycleDay)) * cycleInfo.totalDays);
+
+      const dailyMaxTarget = Math.round(targetDailyMax * cycleInfo.cycleDay);
+      const gapDaily = dailyMaxTarget - totalSpent;
+      const gapTabungan = targetTabunganNominal - tabungan;
+
       // Precompute signal flags for AI
       const sigCycleTrends: Record<string, { direction: string; change: number }> = {};
       if (cycleBreakdowns.length >= 2) {
@@ -352,9 +386,17 @@ export function ReportTab() {
         incomeMonthly: income,
         totalSpent,
         pokok, jajan, tetap, tabungan,
-        cycleBreakdowns: cycleBreakdowns,
+        currentDay: cycleInfo.cycleDay,
+        totalDaysInCycle: cycleInfo.totalDays,
+        targetTabunganPct,
+        targetDailyMax,
         transactionCount: transactions.length,
         topSpendingCategories: [] as { category: string; amount: number }[],
+        cycleBreakdowns,
+        historicalAvg: { pokok: avgPokok, jajan: avgJajan, tetap: avgTetap },
+        deltaPct: { pokok: deltaPokok, jajan: deltaJajan, tetap: deltaTetap },
+        projection: { pokok: projectedPokok, jajan: projectedJajan, tetap: projectedTetap, total: projectedTotal },
+        gapToTarget: { dailyMax: gapDaily, tabungan: gapTabungan },
       };
 
       // Add AI endpoint config from profile
@@ -378,7 +420,15 @@ export function ReportTab() {
         showToast("AI Insight tidak merespons — menampilkan analisis dasar (mode lokal).", "info");
       }
 
-      setFullInsight(data.narrative || "");
+      let narrative = data.narrative || "";
+      try {
+        const parsed = JSON.parse(narrative);
+        if (parsed && parsed.insightUtama && Array.isArray(parsed.opportunities)) {
+          console.log("[Raw AI Insight JSON]", JSON.stringify(parsed, null, 2));
+          narrative = jsonToMarkdown(parsed);
+        }
+      } catch {}
+      setFullInsight(narrative);
     } catch (err: any) {
       console.error(err);
       const income = profile?.incomeMonthly || 0;
@@ -958,4 +1008,23 @@ export function ReportTab() {
       )}
     </div>
   );
+}
+
+function jsonToMarkdown(insight: { insightUtama: string; opportunities: Array<{ kategori: string; baselineValue: number; currentValue: number; deltaPct: number; saranSpesifik: string; estimasiDampakRupiah: number }> }): string {
+  let md = `# 🔍 Insight Utama\n\n${insight.insightUtama || "-"}\n\n`;
+  if (insight.opportunities && insight.opportunities.length > 0) {
+    md += `# 💰 Opportunity Terdeteksi\n\n`;
+    insight.opportunities.forEach((opp, i) => {
+      const baseLabel = opp.baselineValue !== undefined ? `Rp ${opp.baselineValue.toLocaleString("id-ID")}` : "-";
+      const currLabel = opp.currentValue !== undefined ? `Rp ${opp.currentValue.toLocaleString("id-ID")}` : "-";
+      const deltaLabel = opp.deltaPct !== undefined
+        ? `${opp.deltaPct > 0 ? "+" : ""}${opp.deltaPct}%`
+        : "-";
+      md += `**${i + 1}. ${opp.kategori}** — baseline ${baseLabel} → sekarang ${currLabel} (${deltaLabel})\n`;
+      if (opp.saranSpesifik) md += `> ${opp.saranSpesifik}\n`;
+      if (opp.estimasiDampakRupiah) md += `> 💸 Estimasi dampak: **Rp ${opp.estimasiDampakRupiah.toLocaleString("id-ID")}**\n`;
+      md += `\n`;
+    });
+  }
+  return md;
 }

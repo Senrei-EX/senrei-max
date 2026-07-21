@@ -777,38 +777,57 @@ app.post("/api/generate-financial-insight", async (req, res) => {
   if (!data) return res.status(400).json({ error: "No data provided" });
 
   const enrichedData = { ...data, signals: signals || {} };
+  const fmt = (n: number) => "Rp " + (n || 0).toLocaleString("id-ID");
+  const income = data.incomeMonthly || 0;
+  const totalSpent = data.totalSpent || 0;
 
-  const systemPrompt = `Kamu adalah asisten keuangan pribadi yang cerdas bernama Senrei. Analisis data keuangan berikut dan berikan insight personal dalam format markdown.
+  // Build specific numbers for AI to reference
+  const dailyBudgetTarget = data.targetDailyMax ? fmt(data.targetDailyMax) : "-";
+  const targetSavingPct = data.targetTabunganPct ?? 20;
+  const projectedTotal = data.projection?.total ? fmt(data.projection.total) : "-";
+  const gapDailyLabel = data.gapToTarget?.dailyMax !== undefined ? fmt(data.gapToTarget.dailyMax) : "-";
 
-Gunakan bahasa Indonesia yang hangat, santai, tapi profesional. Struktur:
+  const systemPrompt = `Kamu adalah asisten keuangan pribadi yang cerdas bernama Senrei. Analisis data keuangan berikut dan keluarkan HANYA JSON tanpa markdown, tanpa code block, tanpa teks lain.
 
-# 📊 Ringkasan
-- Scope data: sebutkan jumlah transaksi dan rentang siklus yang dianalisis.
-- Total pemasukan: [jumlah]
-- Total pengeluaran: [jumlah]
-- Rasio pengeluaran/pendapatan: [persen]
-- Sisa tabungan: [jumlah]
+INSTRUKSI KETAT:
+1. Cek kecukupan data: jika transactionCount < 10 ATAU currentDay < 5, turunkan tingkat keyakinan klaim; sebutkan eksplisit datanya masih terbatas; jangan buat kesimpulan tajam dari sampel kecil.
+2. Interpretasikan semua angka relatif ke posisi currentDay/totalDaysInCycle — "belum ada tabungan" beda makna di hari ke-3 vs hari ke-24.
+3. Setiap opportunity WAJIB dibandingkan ke baseline milik user sendiri (historicalAvg atau targetTabunganPct/targetDailyMax), BUKAN rule-of-thumb generik.
+4. Setiap saran WAJIB dikuantifikasi ke rupiah/persen spesifik dari data user — gunakan angka dari projection, gapToTarget, deltaPct yang sudah dihitung.
+5. Jika ada kategori over-budget sementara kategori lain surplus, sarankan rebalance spesifik antar-kategori (pokok/jajan/tetap/tabungan).
+6. DILARANG keluarkan saran generik yang bisa berlaku untuk profil manapun — setiap saran harus mengandung angka spesifik.
+7. "Insight Utama" harus 1 kalimat padat, bukan daftar observasi.
 
-# 📈 Breakdown Pengeluaran
-- **Pokok (kebutuhan)**: [jumlah] ([persen])
-- **Jajan (keinginan)**: [jumlah] ([persen])
-- **Tetap (rutin)**: [jumlah] ([persen])
-- **Tabungan**: [jumlah] ([persen])
+Data spesifik hari ini:
+- Posisi siklus: hari ke-${data.currentDay || "?"} dari ${data.totalDaysInCycle || "?"} hari
+- Target tabungan: ${targetSavingPct}% dari income (≈ ${data.gapToTarget?.tabungan !== undefined ? fmt(Math.abs(data.gapToTarget.tabungan)) : "-"} lagi untuk capai target)
+- Anggaran harian: ${dailyBudgetTarget}/hari
+- Proyeksi akhir siklus: ${projectedTotal}
+- Gap anggaran harian: ${gapDailyLabel}
 
-# 🔍 Insight Utama
-- [2-3 temuan menarik dari pola belanja, misal keinginan terlalu tinggi, tabungan bagus, dll]
+Perbandingan historis (Δ = selisih vs rata-rata siklus lalu):
+- Pokok: ${data.historicalAvg?.pokok ? fmt(data.historicalAvg.pokok) : "-"} (${data.deltaPct?.pokok != null ? (data.deltaPct.pokok > 0 ? "+" : "") + data.deltaPct.pokok + "%" : "-"})
+- Jajan: ${data.historicalAvg?.jajan ? fmt(data.historicalAvg.jajan) : "-"} (${data.deltaPct?.jajan != null ? (data.deltaPct.jajan > 0 ? "+" : "") + data.deltaPct.jajan + "%" : "-"})
+- Tetap: ${data.historicalAvg?.tetap ? fmt(data.historicalAvg.tetap) : "-"} (${data.deltaPct?.tetap != null ? (data.deltaPct.tetap > 0 ? "+" : "") + data.deltaPct.tetap + "%" : "-"})
 
-# 💰 Opportunity Terdeteksi
-- [1-3 peluang penghematan atau perbaikan paling berdampak, diurutkan dari yang paling signifikan. Gunakan signal flags di bawah untuk identifikasi: trendDirection (increasing/decreasing), ratioFlags, dan anomalyFlags.]
+WAJIB keluarkan JSON dengan skema berikut (HANYA JSON, tanpa teks lain):
+{
+  "insightUtama": "string — 1 kalimat kesimpulan paling penting",
+  "opportunities": [
+    {
+      "kategori": "string — nama kategori (pokok/jajan/tetap/tabungan)",
+      "baselineValue": number,
+      "currentValue": number,
+      "deltaPct": number,
+      "saranSpesifik": "string — WAJIB mengandung angka rupiah (Rp X.XXX) atau persentase, contoh: 'alihkan Rp 50.000 dari jajan ke tabungan'",
+      "estimasiDampakRupiah": number
+    }
+  ]
+}
 
-# 💡 Saran Senrei
-- [2-3 saran spesifik berdasarkan data, misal: kurangi jajan kopi, tingkatkan saving rate, dll]
+Jangan bungkus JSON dalam markdown code block. HANYA output JSON. Data:
 
-Jangan bungkus dalam code block. HANYA output markdown. Data + Signal Flags:
-
-\`\`\`json
-${JSON.stringify(enrichedData, null, 2)}
-\`\`\``;
+${JSON.stringify(enrichedData, null, 2)}`;
 
   function localFallback() {
     const d = data;
@@ -884,47 +903,102 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
 
   const sendResponse = (narrative: string, mode: string) => res.json({ narrative, mode });
 
+  // Quality gate: validasi JSON AI response
+  function validateQualityGate(jsonStr: string): { valid: boolean; parsed?: any; reason?: string } {
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed.insightUtama || typeof parsed.insightUtama !== "string") return { valid: false, reason: "insightUtama tidak ditemukan atau bukan string" };
+      if (!Array.isArray(parsed.opportunities) || parsed.opportunities.length === 0) return { valid: false, reason: "opportunities harus array non-kosong" };
+      for (const opp of parsed.opportunities) {
+        if (!opp.saranSpesifik || typeof opp.saranSpesifik !== "string") return { valid: false, reason: "saranSpesifik tidak ditemukan" };
+        if (!/Rp[\d.,]+|%\d+/.test(opp.saranSpesifik)) return { valid: false, reason: `saranSpesifik tidak mengandung angka: "${opp.saranSpesifik}"` };
+        if (opp.kategori == null || opp.baselineValue == null || opp.currentValue == null || opp.deltaPct == null || opp.estimasiDampakRupiah == null) {
+          return { valid: false, reason: `opportunity "${opp.kategori}" tidak memiliki semua field wajib` };
+        }
+      }
+      return { valid: true, parsed };
+    } catch (e) {
+      return { valid: false, reason: "JSON tidak valid" };
+    }
+  }
+
+  function processAIReply(replyText: string): string {
+    // Try to parse as JSON; if fails, return as-is (local fallback markdown)
+    const result = validateQualityGate(replyText);
+    if (result.valid) {
+      return replyText; // Valid JSON, pass through
+    }
+    // Invalid JSON — try to extract JSON from markdown code block
+    const jsonMatch = replyText.match(/```(?:json)?\s*\n?([\s\S]*?)```/);
+    if (jsonMatch) {
+      const extracted = jsonMatch[1].trim();
+      const result2 = validateQualityGate(extracted);
+      if (result2.valid) return extracted;
+    }
+    return ""; // Signal invalid
+  }
+
   if (aiMode === "local" || (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === ""))) {
     return sendResponse(localFallback(), "local");
   }
 
-  if (customAiEndpoint?.trim()) {
-    try {
-      let url = customAiEndpoint.trim();
-      if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
-        url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
+  // Helper: call AI, validate, retry once if needed
+  async function callAI(prompt: string): Promise<{ reply: string; mode: string }> {
+    if (customAiEndpoint?.trim()) {
+      try {
+        let url = customAiEndpoint.trim();
+        if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
+          url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
+        }
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
+        const response = await fetch(url, {
+          method: "POST", headers,
+          body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: prompt }] }),
+        });
+        if (!response.ok) throw new Error("Status failed");
+        const resData = await response.json() as any;
+        let replyText = "";
+        if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
+        else if (resData.response) replyText = resData.response;
+        return { reply: replyText.trim(), mode: "custom" };
+      } catch (e) {
+        return { reply: "", mode: "custom" };
       }
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-      const response = await fetch(url, {
-        method: "POST", headers,
-        body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: systemPrompt }] }),
-      });
-      if (!response.ok) throw new Error("Status failed");
-      const resData = await response.json() as any;
-      let replyText = "";
-      if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
-      else if (resData.response) replyText = resData.response;
-      return sendResponse(replyText.trim() || localFallback(), "custom");
-    } catch (e) {
-      console.log("Custom AI endpoint failed for Full Insight. Using local fallback.");
-      return sendResponse(localFallback(), "local");
+    }
+
+    // Gemini
+    let client: GoogleGenAI | null = null;
+    if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
+    else client = getGeminiClient();
+    if (!client) return { reply: "", mode: "gemini" };
+
+    try {
+      const response = await withTimeout(
+        client.models.generateContent({ model: "gemini-3.5-flash", contents: prompt }),
+        15000, "Permintaan Gemini API melebihi batas waktu (timeout 15 detik)."
+      );
+      return { reply: (response.text || "").trim(), mode: "gemini" };
+    } catch (err) {
+      return { reply: "", mode: "gemini" };
     }
   }
 
-  let client: GoogleGenAI | null = null;
-  if (customAiKey?.trim()) client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-  else client = getGeminiClient();
-  if (!client) return sendResponse(localFallback(), "local");
+  // First attempt
+  const first = await callAI(systemPrompt);
+  let processed = processAIReply(first.reply);
 
-  try {
-    const response = await withTimeout(
-      client.models.generateContent({ model: "gemini-3.5-flash", contents: systemPrompt }),
-      15000, "Permintaan Gemini API melebihi batas waktu (timeout 15 detik)."
-    );
-    return sendResponse((response.text || "").trim() || localFallback(), "gemini");
-  } catch (err) {
-    console.error("Gemini failed for Full Insight. Using local fallback.");
+  if (!processed) {
+    // Retry with stricter instruction
+    const retryPrompt = systemPrompt + `\n\nPERINGATAN: Jawaban sebelumnya terlalu generik atau tidak mengikuti format JSON yang diminta. Setiap saranSpesifik WAJIB mengandung angka rupiah (Rp X.XXX) atau persentase (%). Keluarkan HANYA JSON valid sesuai skema yang diberikan.`;
+    const second = await callAI(retryPrompt);
+    processed = processAIReply(second.reply);
+  }
+
+  if (processed) {
+    return sendResponse(processed, first.reply ? first.mode : "local");
+  } else {
+    console.log("AI Insight gagal quality gate. Menggunakan fallback lokal.");
     return sendResponse(localFallback(), "local");
   }
 });
