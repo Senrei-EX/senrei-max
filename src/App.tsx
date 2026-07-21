@@ -2138,7 +2138,7 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
           <span>Pengaturan</span>
         </button>
 
-        {/* Tentang Aplikasi */}
+        {/* Tentang */}
         <button
           role="menuitem"
           onClick={() => {
@@ -2153,7 +2153,7 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
           }`}
         >
           <Info className="h-4 w-4 text-[var(--accent)] shrink-0" />
-          <span>Tentang Aplikasi</span>
+          <span>Tentang</span>
         </button>
       </div>
 

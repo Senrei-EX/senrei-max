@@ -645,7 +645,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
           {/* BOTTOM: Versi + Credit */}
           <div className="shrink-0 text-center text-xs text-white/70 font-sans space-y-1">
-            <p className="font-mono font-medium">v0.3.0 "Hidden Blade"</p>
+            <p className="font-mono font-medium">v0.3.2 "Hidden Blade"</p>
             <p className="text-[10px] text-white/60 italic">Forged Through a Leap of Faith — Robbi</p>
           </div>
         </motion.div>,
