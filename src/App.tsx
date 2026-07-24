@@ -2221,13 +2221,20 @@ function InstallmentCommitmentWidget({
   };
 
   return (
-    <div className="animate-fadeIn space-y-2" style={{ animationDelay: "210ms" }}>
-      <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm flex items-center justify-between gap-3">
+    <div className="animate-fadeIn p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4" style={{ animationDelay: "210ms" }}>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-[var(--warning-text)]" />
+          <div className="p-1.5 rounded-lg bg-[var(--warning-text)]/10 text-[var(--warning-text)] border border-[var(--warning-text)]/20">
+            <Layers className="h-4 w-4" />
+          </div>
           <div>
-            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block leading-none">Total Komitmen Cicilan Bulanan</span>
-            <span className="text-[9px] text-[var(--text-muted)]">dari {Array.isArray(plans) ? plans.length : 0} cicilan aktif</span>
+            <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              Cicilan Bulanan
+            </h3>
+            <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
+              {Array.isArray(plans) ? plans.length : 0} cicilan aktif
+            </p>
           </div>
         </div>
         <span className="text-base font-mono font-black text-[var(--warning-text)] leading-none">
@@ -2235,23 +2242,24 @@ function InstallmentCommitmentWidget({
         </span>
       </div>
 
+      {/* Plans List */}
       {Array.isArray(plans) && plans.length > 0 && (
-        <div className="p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-2">
+        <div className="pt-2 border-t border-[var(--border-light)] space-y-3">
           {plans.map((plan) => {
             const paid = plan.paidCycles || 0;
             const remaining = Math.max(0, (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * paid);
             return (
-              <div key={plan.id} className="flex items-center justify-between gap-2 border-b border-[var(--border)] last:border-0 pb-2 last:pb-0">
+              <div key={plan.id} className="flex items-center justify-between gap-2 border-b border-[var(--border-light)] last:border-0 pb-2.5 last:pb-0">
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">{plan.description}</p>
-                  <p className="text-[8.5px] text-[var(--text-muted)]">
-                    {formatIDR(plan.monthlyAmount)}/bln · {paid}/{plan.tenor} lunas · sisa {formatIDR(remaining)}
+                  <p className="text-[9.5px] font-mono text-[var(--text-secondary)] mt-0.5">
+                    {formatIDR(plan.monthlyAmount)}/bln • sisa {formatIDR(remaining)} ({paid}/{plan.tenor})
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSettleEarly(plan)}
-                  className="shrink-0 h-7 px-2.5 rounded-lg bg-[var(--accent-light)] text-[var(--accent)] text-[9px] font-bold hover:bg-[var(--accent)] hover:text-white transition-all cursor-pointer"
+                  className="shrink-0 h-7 px-2.5 rounded-xl bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 text-[9px] font-bold hover:bg-[var(--accent)] hover:text-white transition-all active:scale-95 cursor-pointer"
                 >
                   Lunasi
                 </button>
