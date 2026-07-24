@@ -963,7 +963,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 <div className="grid grid-cols-5 gap-1.5">
                   {[
                     { id: "emerald", label: "Emerald", color: "#065F46" },
-                    { id: "rose", label: "Pink 🌸", color: "#E11D48" },
+                    { id: "rose", label: "Pink", color: "#EC4899" },
                     { id: "violet", label: "Violet", color: "#7C3AED" },
                     { id: "blue", label: "Ocean", color: "#2563EB" },
                     { id: "amber", label: "Amber", color: "#D97706" },

@@ -49,18 +49,18 @@
   --glow: 255, 255, 255;
 }
 
-/* ── Dynamic Accent Palette Overrides (Material You Style) ── */
+/* Soft Pink */
 [data-accent="rose"] {
-  --accent: #E11D48;
-  --accent-hover: #BE123C;
-  --accent-light: #FFE4E6;
-  --success-text: #E11D48;
+  --accent: #EC4899;
+  --accent-hover: #DB2777;
+  --accent-light: #FCE7F3;
+  --success-text: #EC4899;
 }
 [data-theme="dark"][data-accent="rose"] {
-  --accent: #F43F5E;
-  --accent-hover: #FB7185;
-  --accent-light: #2E1218;
-  --success-text: #F43F5E;
+  --accent: #F472B6;
+  --accent-hover: #F687B3;
+  --accent-light: #371726;
+  --success-text: #F472B6;
 }
 
 [data-accent="violet"] {
