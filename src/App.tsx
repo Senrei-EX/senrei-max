@@ -1046,7 +1046,7 @@ export default function App() {
       </header>
 
       {/* MAIN CONTAINER */}
-      <main className="max-w-md mx-auto px-4 pt-4 pb-28 space-y-4 relative min-h-[calc(100vh-4rem)]">
+      <main className="flex-1 px-4 pt-4 pb-32 space-y-4 relative overflow-y-auto">
         {/* OFFLINE STATUS BANNER */}
         {isOffline && (
           <div className="mb-4 px-4 py-2.5 rounded-2xl bg-[var(--warning-text)]/10 border border-[var(--border)] text-[var(--warning-text)] text-xs font-semibold flex items-center justify-between shadow-xs animate-fadeIn">
