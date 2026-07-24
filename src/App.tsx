@@ -1409,7 +1409,7 @@ export default function App() {
                   <div className="flex items-center gap-1.5 border-b border-[var(--border-light)] pb-2">
                     <CreditCard className="h-4.5 w-4.5 text-[var(--text-primary)]" />
                     <div>
-                      <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider leading-none">Kewajiban CC & PayLater</h4>
+                      <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider leading-none">Kewajiban Kartu Kredit & PayLater</h4>
                       <p className="text-[9px] text-[var(--text-secondary)] mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
                     </div>
                   </div>
@@ -1423,9 +1423,9 @@ export default function App() {
                         <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl flex items-start gap-2.5 animate-fadeIn">
                           <AlertTriangle className="h-4 w-4 text-[var(--danger-text)] shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                            <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Beban Utang Tinggi</span>
                             <p className="text-[10px] text-[var(--text-primary)] leading-normal">
-                              Total utang aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap segera rem belanja non-esensial!
+                              Total utangmu (<strong>{formatIDR(totalDebt)}</strong>) sudah <strong>{percentage}%</strong> dari gaji. Batas aman 30%. Hindari utang baru!
                             </p>
                           </div>
                         </div>
@@ -1436,7 +1436,7 @@ export default function App() {
 
                   {cardDebts.length === 0 ? (
                     <div className="py-2 text-center text-xs font-medium text-[var(--accent)] bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl flex items-center justify-center gap-1.5">
-                      <span>🎉 Semua tagihan CC & PayLater lunas!</span>
+                      <span>🎉 Semua tagihan Kartu Kredit & PayLater lunas!</span>
                     </div>
                   ) : (
                     <div className="space-y-2">
