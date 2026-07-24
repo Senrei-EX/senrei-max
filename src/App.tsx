@@ -1406,11 +1406,17 @@ export default function App() {
 
               return (
                 <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
-                  <div className="flex items-center gap-1.5 border-b border-[var(--border-light)] pb-2">
-                    <CreditCard className="h-4.5 w-4.5 text-[var(--text-primary)]" />
+                  <div className="flex items-center gap-2 border-b border-[var(--border-light)] pb-3">
+                    <div className="p-1.5 rounded-lg bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20">
+                      <CreditCard className="h-4 w-4" />
+                    </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider leading-none">Kewajiban Kartu Kredit & PayLater</h4>
-                      <p className="text-[9px] text-[var(--text-secondary)] mt-1 leading-none">Tagihan jatuh tempo terdekat berdasarkan siklus</p>
+                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                        Tagihan Kartu Kredit & PayLater
+                      </h3>
+                      <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
+                        Tagihan jatuh tempo terdekat
+                      </p>
                     </div>
                   </div>
 
