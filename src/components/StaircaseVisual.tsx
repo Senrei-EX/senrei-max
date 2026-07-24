@@ -41,7 +41,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
             </span>
           </h3>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Tekan kartu tangga untuk info & detail breakdown kontribusi
+            Pilih tangga untuk melihat detail target
           </p>
         </div>
         

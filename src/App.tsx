@@ -1138,7 +1138,7 @@ export default function App() {
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
-                      <span>Budget Pacing: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
+                      <span>Terpakai: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
                       <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}% terpakai</span>
                     </div>
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">

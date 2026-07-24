@@ -124,7 +124,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 <Wallet className="h-4 w-4 text-[var(--accent)]" />
                 Pokok ({kebutuhanPct}%)
               </h4>
-              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Belanja wajib, makan rutin, tagihan, bensin</p>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Makan, belanja harian, tagihan</p>
               {fixedExpenses > 0 && (
                 <p className="text-[9px] text-[var(--accent)] font-semibold mt-0.5 leading-none">
                   * Terpotong biaya tetap: {formatIDR(fixedExpenses)}
@@ -147,7 +147,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             <div 
               style={{ left: `${(cycleDay / cycleLength) * 100}%` }} 
               className="absolute top-0 bottom-0 w-0.5 bg-[var(--text-secondary)]/80 z-10"
-              title="Garis target kecepatan hari ini"
+              title="Garis target hari ini"
             />
             <motion.div
               className={`h-full rounded-full ${kPace.colorClass}`}
@@ -167,7 +167,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 <ShoppingBag className="h-4 w-4 text-[var(--warning-text)]" />
                 Jajan ({keinginanPct}%)
               </h4>
-              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Ngopi, nonton, jajan, hiburan</p>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Kopi, belanja opsional, hiburan</p>
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${wPace.textClass}`}>
               {wPace.icon}
