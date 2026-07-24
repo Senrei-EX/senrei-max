@@ -232,7 +232,20 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         setInputText("");
       };
 
-      if (profile?.aiMode === "gemini" && profile.customAiEndpoint) {
+      // Default to LOCAL parser unless user explicitly selected "gemini" or "custom" in profile
+      const effectiveAiMode = profile?.aiMode || "local";
+
+      if (effectiveAiMode === "local") {
+        const localData = await fallbackLocalParser(trimmed);
+        useLocalResult(localData);
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1500);
+        setIsLoading(false);
+        setInputText("");
+        return;
+      }
+
+      if (effectiveAiMode === "gemini" && profile.customAiEndpoint) {
         // Try Gemini first, fallback to custom AI
         const geminiPayload: Record<string, any> = { text: trimmed, aiMode: "gemini", personalInstances };
         if (profile.geminiApiKey) geminiPayload.customAiKey = profile.geminiApiKey;
@@ -259,7 +272,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             console.warn("Gemini & Custom AI both failed, using local fallback:", customErr.message);
             setNotification("Gemini & Custom AI gagal, pakai parser lokal.");
             setTimeout(() => setNotification(null), 4000);
-      const localData = await fallbackLocalParser(trimmed);
+            const localData = await fallbackLocalParser(trimmed);
             useLocalResult(localData);
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 1500);
@@ -269,8 +282,8 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         }
       } else {
         // Single AI mode (gemini or custom)
-        const payload: Record<string, any> = { text: trimmed, aiMode: profile?.aiMode || "custom", personalInstances };
-        if (profile?.aiMode === "gemini") {
+        const payload: Record<string, any> = { text: trimmed, aiMode: effectiveAiMode, personalInstances };
+        if (effectiveAiMode === "gemini") {
           if (profile?.geminiApiKey) payload.customAiKey = profile.geminiApiKey;
         } else {
           if (profile?.customAiEndpoint) payload.customAiEndpoint = profile.customAiEndpoint;
