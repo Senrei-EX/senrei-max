@@ -931,6 +931,71 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               </CustomSelect>
             </div>
 
+            {/* Tema Aplikasi & Palet Warna Aksen (Material You Style) */}
+            <div className="space-y-3 p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl">
+              <div className="space-y-2">
+                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Tema Tampilan Aplikasi</span>
+                <div className="flex gap-1 p-1 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)]">
+                  {[
+                    { value: "light" as const, label: "☀ Terang" },
+                    { value: "dark" as const, label: "☾ Gelap" },
+                    { value: "system" as const, label: "▣ Sistem" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setMode(opt.value)}
+                      className={`flex-1 px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                        mode === opt.value
+                          ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-sm"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Palet Warna Aksen */}
+              <div className="space-y-2 pt-2 border-t border-[var(--border-light)]">
+                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Palet Warna Aksen (Material You)</span>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { id: "emerald", label: "Emerald", color: "#065F46" },
+                    { id: "rose", label: "Pink 🌸", color: "#E11D48" },
+                    { id: "violet", label: "Violet", color: "#7C3AED" },
+                    { id: "blue", label: "Ocean", color: "#2563EB" },
+                    { id: "amber", label: "Amber", color: "#D97706" },
+                  ].map((p) => {
+                    const isSelected = accent === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setAccent(p.id as any)}
+                        className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-[var(--accent-light)] border-[var(--accent)] shadow-xs scale-105"
+                            : "bg-[var(--card)] border-[var(--border)] hover:border-[var(--accent)]/40"
+                        }`}
+                      >
+                        <div
+                          className={`w-6 h-6 rounded-full shadow-xs transition-transform ${
+                            isSelected ? "scale-110 ring-2 ring-offset-2 ring-offset-[var(--card)]" : ""
+                          }`}
+                          style={{ backgroundColor: p.color }}
+                        />
+                        <span className={`text-[9px] font-bold ${isSelected ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"}`}>
+                          {p.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <hr className="border-t border-[var(--border-light)] my-1" />
 
             {/* === BAGIAN AKUN: Cara Bayar & Rekening (dulu tab "Akun") === */}
