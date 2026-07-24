@@ -359,20 +359,6 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         </div>
       )}
 
-      {/* Mode indicator */}
-      <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-medium">
-        <Sparkles className="h-3 w-3 shrink-0" />
-        <span>
-          {profile?.aiMode === "local"
-            ? "Parser lokal offline — cepat & privat."
-            : profile?.aiMode === "gemini"
-            ? "Menggunakan Gemini AI — pastikan API Key aktif."
-            : profile?.aiMode === "custom"
-            ? `Custom AI: ${profile.customAiEndpoint || "..."}`
-            : "Parser lokal offline — cepat & privat."}
-        </span>
-      </div>
-
       {/* Debug Info (collapsible) */}
       {debugInfo && (
         <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--text-secondary)] font-mono space-y-1">
