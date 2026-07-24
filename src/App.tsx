@@ -550,7 +550,7 @@ export default function App() {
   };
 
   const handleResetApp = async () => {
-    if (await confirmAsync("Apakah kamu yakin ingin mengulang seluruh profil & data keuangan dari awal? Tindakan ini tidak bisa dibatalkan.")) {
+    if (await confirmAsync("Yakin ingin menghapus seluruh data & mengulang dari awal?")) {
       await db.transactions.clear();
       await db.stages.clear();
       await db.userProfile.clear();
@@ -559,7 +559,7 @@ export default function App() {
   };
 
   const handleHardReset = async () => {
-    if (await confirmAsync("Hapus seluruh database & cache? Ini akan mengulang aplikasi dari awal.")) {
+    if (await confirmAsync("Hapus database & cache HP?")) {
       await db.delete();
       if ("serviceWorker" in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();

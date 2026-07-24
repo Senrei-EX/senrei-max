@@ -72,7 +72,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
       <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-5 space-y-4 shadow-xl relative animate-scaleIn text-left" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-2">
           <span className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1">
-            <PiggyBank className="h-4 w-4" /> Setor Tabungan Cepat
+            <PiggyBank className="h-4 w-4" /> Setor Tabungan
           </span>
           <button
             onClick={onClose}
@@ -96,7 +96,7 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
             <input
               type="text"
               inputMode="numeric"
-              placeholder="Masukkan nominal setoran..."
+              placeholder="0"
               value={amount}
               onChange={(e) => handleNominalChange(e.target.value)}
               className="w-full text-xs font-mono font-bold rounded-2xl bg-[var(--card)] border border-slate-250 p-3 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
