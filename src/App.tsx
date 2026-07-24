@@ -1066,6 +1066,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
+            className="space-y-6 flex flex-col"
           >
             {/* 1. SPENDING TODAY (TOP SECTION) - REDESIGNED */}
             {(() => {
