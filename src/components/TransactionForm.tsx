@@ -612,10 +612,10 @@ export default function TransactionForm({
                 }}
                 buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
               >
-                <option value={TransactionCategory.Kebutuhan}>Pokok</option>
-                <option value={TransactionCategory.Keinginan}>Jajan</option>
+                <option value={TransactionCategory.Kebutuhan}>Kebutuhan</option>
+                <option value={TransactionCategory.Keinginan}>Keinginan</option>
                 <option value={TransactionCategory.Tabungan}>Tabungan</option>
-                <option value={TransactionCategory.Tetap}>Tetap (Kos/Listrik/Langganan)</option>
+                <option value={TransactionCategory.Tetap}>Tagihan & Langganan (Kos/Listrik/Streaming)</option>
               </CustomSelect>
             )}
           </div>

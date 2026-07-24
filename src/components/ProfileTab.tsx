@@ -668,7 +668,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       <div className="flex gap-1.5 p-1 bg-[var(--tab-bar)] border border-slate-205 rounded-2xl overflow-x-auto scrollbar-none">
         {[
           { id: "profil", label: "Akun" },
-          { id: "expenses", label: "Tagihan Rutin" },
+          { id: "expenses", label: "Biaya Rutin" },
           { id: "targets", label: "Target" },
           { id: "custom_ai", label: "Pengaturan AI" },
           { id: "about", label: "Tentang" }
@@ -1427,10 +1427,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               <div className="flex items-center justify-between">
                 <div>
                   <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block">
-                    Langganan Bulanan (Subscriptions)
+                    Langganan
                   </label>
                   <p className="text-[8.5px] text-[var(--text-secondary)] mt-0.5 leading-tight">
-                    Catat pengeluaran rutin secara otomatis setiap bulan
+                    Catat langganan seperti Netflix, Spotify, atau iCloud.
                   </p>
                 </div>
                 <button

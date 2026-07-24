@@ -1116,7 +1116,7 @@ export default function App() {
                       <div>
                         <span className="block font-bold">Siklus Pertama Aktif</span>
                         <span className="font-medium text-[var(--text-primary)] block mt-0.5 leading-relaxed">
-                          Budget harian dihitung dari sisa uangmu (<strong>{formatIDR(onboardingRemainingCash)}</strong>) dikurangi jatah tabungan, lalu dibagi untuk <strong>{trackedLength} hari</strong> hingga gajian.
+                          Budget harian dihitung dari sisa <strong>{formatIDR(onboardingRemainingCash)}</strong> dibagi <strong>{trackedLength} hari</strong> hingga gajian.
                         </span>
                       </div>
                     </div>
@@ -1158,7 +1158,7 @@ export default function App() {
                       <span className="text-emerald-600 font-bold">{formatIDR(summary.directToday)}</span>
                     </div>
                     <div className="flex items-center justify-between pl-1">
-                      <span className="text-[var(--text-secondary)]">CC & PayLater</span>
+                      <span className="text-[var(--text-secondary)]">Kartu Kredit & PayLater</span>
                       <span className="text-blue-600 font-bold">{formatIDR(summary.ccPaylaterToday)}</span>
                     </div>
                     {activePlans.length > 0 && (() => {
@@ -1166,7 +1166,7 @@ export default function App() {
                       for (const p of activePlans) commit += (p.monthlyAmount || 0);
                       return (
                         <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-light)]">
-                          <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Tagihan Rutin</span>
+                          <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Tagihan & Langganan</span>
                           <span className="text-[var(--text-secondary)] font-bold">{formatIDR(commit)} ({activePlans.length})</span>
                         </div>
                       );
