@@ -211,10 +211,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 Tabungan Aktif ({tabunganPct}%)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
-                Disalurkan langsung ke: <strong className="text-[var(--accent)] font-semibold">{categories.tabungan.activeStageName}</strong>
-              </p>
-              <p className="text-[9px] text-[var(--text-muted)] mt-0.5 italic">
-                20% dari budget bersih (setelah biaya tetap & buffer)
+                Target: <strong className="text-[var(--accent)] font-semibold">{categories.tabungan.activeStageName}</strong>
               </p>
             </div>
             <div className="flex items-center gap-0.5 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--text-secondary)]/10 text-[var(--accent)] border border-teal-500/20 shrink-0">
@@ -224,7 +221,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           
           <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
             <span className="text-[var(--accent)] font-bold">{formatIDR(categories.tabungan.spent)}</span>
-            <span className="text-[var(--text-secondary)]">Target Alokasi: {formatIDR(categories.tabungan.allocated)}</span>
+            <span className="text-[var(--text-secondary)]">Target: {formatIDR(categories.tabungan.allocated)}</span>
           </div>
 
           <div className="w-full h-3 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
@@ -236,11 +233,11 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             />
           </div>
           <div className="flex justify-between items-center mt-1.5 text-[9px] text-[var(--text-secondary)]">
-            <span>Progress alokasi tabungan bulan ini: <strong className="text-[var(--accent)] font-mono font-bold">{sPercentage}%</strong></span>
+            <span>Progress: <strong className="text-[var(--accent)] font-mono font-bold">{sPercentage}%</strong></span>
             {sPercentage >= 100 ? (
               <span className="text-[var(--accent)] font-bold">🎯 Target Bulanan Tercapai!</span>
             ) : (
-              <span>Rekomendasi sisihkan {formatIDR(Math.max(categories.tabungan.allocated - categories.tabungan.spent, 0))} lagi</span>
+              <span>Kurang {formatIDR(Math.max(categories.tabungan.allocated - categories.tabungan.spent, 0))} lagi</span>
             )}
           </div>
         </div>
@@ -253,7 +250,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 <Wallet className="h-4 w-4 text-[var(--info-text)]" />
                 Buffer Cadangan ({bufferTotal > 0 ? Math.round((Math.max(0, bufferTotal - bufferSpent) / bufferTotal) * 100) : 0}% sisa)
               </h4>
-              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Cadangan biaya tetap (langganan, listrik, lupa catat)</p>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Untuk listrik, langganan & pengeluaran tak terduga</p>
             </div>
             {bufferSpent > bufferTotal && (
               <div className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">

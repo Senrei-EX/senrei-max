@@ -504,9 +504,9 @@ export function ReportTab() {
             <FileText className="h-8 w-8" />
           </div>
           <div className="space-y-1.5 max-w-sm mx-auto">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">Evaluasi Pengeluaran Rutin</h3>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Estimasi Biaya Rutin</h3>
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed font-sans">
-              Ketuk tombol di bawah untuk mendeteksi item pengeluaran tetap berulang (seperti kos, listrik, Netflix, laundry) dan memprediksi biaya hidup rutin Anda dengan AI.
+              Analisis tagihan & langganan (kos, listrik, streaming) dan prediksi biaya bulananmu.
             </p>
           </div>
           
@@ -523,7 +523,7 @@ export function ReportTab() {
             ) : (
               <>
                 <Sparkles className="h-4 w-4 text-[var(--text-secondary)] fill-teal-400" />
-                <span>Analisis Pengeluaran Rutin</span>
+                <span>Hitung Biaya Rutin</span>
               </>
             )}
           </button>
@@ -536,7 +536,7 @@ export function ReportTab() {
             <div className="p-4 bg-[var(--warning-text)]/10 border border-amber-200 text-[var(--warning-text)] rounded-2xl flex items-center justify-between gap-3 text-xs animate-fadeIn shadow-sm">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4.5 w-4.5 text-[var(--warning-text)] shrink-0" />
-                <span className="font-semibold text-[11px] text-[var(--warning-text)] font-sans">Ada transaksi "Tetap" baru sejak analisis terakhir.</span>
+                <span className="font-semibold text-[11px] text-[var(--warning-text)] font-sans">Ada catatan rutin baru.</span>
               </div>
               <button
                 onClick={handleGenerate}

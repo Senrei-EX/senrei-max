@@ -540,7 +540,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
             <Info className="h-4.5 w-4.5" />
           </button>
           <div className="absolute right-0 top-9 w-60 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl text-[10.5px] text-[var(--text-secondary)] leading-relaxed hidden group-hover:block z-50 animate-fadeIn">
-            Laporan Keuangan memproyeksikan seluruh arus kas harian, kepatuhan batas harian, kategori pengeluaran, serta estimasi pencapaian rencana finansial Anda.
+            Laporan memproyeksikan arus kas, kepatuhan budget harian, dan estimasi targetmu.
           </div>
         </div>
       </div>
