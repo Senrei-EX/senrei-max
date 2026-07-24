@@ -331,7 +331,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Contoh: jajan kopi susu 25rb di starbucks pakai qris bca"
+          placeholder="Contoh: jajan kopi susu 25rb di Kenangan via GoPay"
           rows={2}
           className="w-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 pr-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] resize-none transition-all shadow-sm"
           disabled={isLoading}

@@ -667,10 +667,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       {/* SECTIONS TABS */}
       <div className="flex gap-1.5 p-1 bg-[var(--tab-bar)] border border-slate-205 rounded-2xl overflow-x-auto scrollbar-none">
         {[
-          { id: "profil", label: "Akun & Identitas" },
-          { id: "expenses", label: "Biaya Tetap" },
-          { id: "targets", label: "Target Tangga" },
-          { id: "custom_ai", label: "AI Endpoint" },
+          { id: "profil", label: "Akun" },
+          { id: "expenses", label: "Tagihan Rutin" },
+          { id: "targets", label: "Target" },
+          { id: "custom_ai", label: "Pengaturan AI" },
           { id: "about", label: "Tentang" }
         ].map((sec) => (
           <button
@@ -934,12 +934,12 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
             {/* Tema Aplikasi & Palet Warna Aksen (Material You Style) */}
             <div className="space-y-3 p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl">
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Tema Tampilan Aplikasi</span>
+                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Tema</span>
                 <div className="flex gap-1 p-1 rounded-xl bg-[var(--tab-bar)] border border-[var(--border)]">
                   {[
-                    { value: "light" as const, label: "☀ Terang" },
-                    { value: "dark" as const, label: "☾ Gelap" },
-                    { value: "system" as const, label: "▣ Sistem" },
+                    { value: "light" as const, label: "Terang" },
+                    { value: "dark" as const, label: "Gelap" },
+                    { value: "system" as const, label: "Ikuti Sistem" },
                   ].map((opt) => (
                     <button
                       key={opt.value}
@@ -959,11 +959,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
               {/* Palet Warna Aksen */}
               <div className="space-y-2 pt-2 border-t border-[var(--border-light)]">
-                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Palet Warna Aksen (Material You)</span>
+                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Warna Aksen</span>
                 <div className="grid grid-cols-5 gap-1.5">
                   {[
                     { id: "emerald", label: "Emerald", color: "#065F46" },
-                    { id: "rose", label: "Pink", color: "#EC4899" },
+                    { id: "rose", label: "Soft Pink", color: "#EC4899" },
                     { id: "violet", label: "Violet", color: "#7C3AED" },
                     { id: "blue", label: "Ocean", color: "#2563EB" },
                     { id: "amber", label: "Amber", color: "#D97706" },

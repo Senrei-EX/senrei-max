@@ -960,7 +960,7 @@ export default function App() {
                     else if (hour < 15) timeGreet = "Siang";
                     else if (hour < 18) timeGreet = "Sore";
                     else timeGreet = "Malam";
-                    return `${timeGreet}, ${profile.name}! ☀️`;
+                    return `${timeGreet}, ${profile.name}!`;
                   })()}
                 </span>
                 <span className="text-[10px] text-[var(--text-secondary)] font-medium mt-1">
@@ -1052,7 +1052,7 @@ export default function App() {
           <div className="mb-4 px-4 py-2.5 rounded-2xl bg-[var(--warning-text)]/10 border border-[var(--border)] text-[var(--warning-text)] text-xs font-semibold flex items-center justify-between shadow-xs animate-fadeIn">
             <span className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[var(--warning-text)] animate-ping" />
-              ⚡ Mode Luring — Transaksi Tetap Tersimpan di HP
+              ⚡ Mode Offline — Catatan tersimpan aman di HP.
             </span>
             <span className="text-[10px] font-mono opacity-80">OFFLINE</span>
           </div>
