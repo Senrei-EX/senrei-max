@@ -55,6 +55,10 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+.font-mono, [class*="font-mono"] {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 html, body {
   font-family: var(--font-sans);
   background-color: var(--bg);
