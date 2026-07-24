@@ -239,16 +239,16 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                           })()}
 
                           <p className="text-[9px] text-[var(--text-secondary)] italic mt-1 leading-normal">
-                            💡 Tabung langsung ke instrumen investasi untuk mempercepat penyelesaian tangga {stage.name.split(" (")[0]}.
+                            💡 Tambahkan investasi untuk mempercepat target.
                           </p>
                         </div>
                       ) : stage.id === "dana_darurat" ? (
                         <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
-                          🛡️ <strong>Aturan Ketat Likuiditas (3c)</strong>: Dana Darurat wajib disimpan 100% dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi berisiko.
+                          🛡️ Dana Darurat wajib 100% simpanan likuid (tabungan/deposito).
                         </div>
                       ) : (
                         <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border-light)] text-[9px] text-[var(--text-secondary)] leading-normal italic">
-                          👶 <strong>Dana Pendidikan Anak</strong>: Sangat disarankan disimpan dalam instrumen yang aman dan berisiko rendah agar siap ditarik saat pembayaran uang pangkal sekolah.
+                          👶 Disarankan disimpan pada instrumen risiko rendah.
                         </div>
                       )}
 
@@ -262,7 +262,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                           className="mt-3 w-full h-8 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] text-white font-bold text-xs hover:bg-[var(--accent)] transition-all cursor-pointer shadow-sm active:scale-95 border-0 font-sans"
                         >
                           <PiggyBank className="h-3.5 w-3.5" />
-                          Setor Tabungan Cepat
+                          Setor Tabungan
                         </button>
                       )}
                     </div>
@@ -271,7 +271,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                   {/* Unlock rule */}
                   {!isExpanded && (
                     <p className="mt-2 text-[9px] text-[var(--text-secondary)] bg-[var(--card)]/40 p-2 rounded-lg border border-[var(--border)]/40 italic">
-                      Aturan buka: {stage.unlockRule}
+                      Syarat: {stage.unlockRule}
                     </p>
                   )}
                 </div>
@@ -343,7 +343,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
                 {lockedStages.map(s => s.name.split(" (")[0]).join(" • ")}
               </p>
               <p className="text-[9px] text-[var(--accent)]/85 mt-1 font-sans font-medium">
-                Selesaikan tahap {activeStage?.name.split(" (")[0]} untuk membuka tangga ini.
+                Selesaikan {activeStage?.name.split(" (")[0]} untuk membuka.
               </p>
             </div>
           </motion.div>
