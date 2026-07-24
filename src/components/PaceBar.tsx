@@ -37,23 +37,23 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
     const expectedPace = (cycleDay / cycleLength) * allocated;
     
     let status: "safe" | "warn" | "over" = "safe";
-    let statusText = "Masih Aman";
-    let statusDesc = "Pengeluaran seimbang dengan waktu berjalan.";
+    let statusText = "Aman";
+    let statusDesc = "Pengeluaran seimbang dengan hari.";
     let icon = <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />;
     let colorClass = "bg-[var(--accent)]";
     let textClass = "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 text-[var(--accent)]";
 
     if (spent > allocated) {
       status = "over";
-      statusText = "Kelebihan";
-      statusDesc = "Anggaran terlampaui! Kurangi belanja kategori ini.";
+      statusText = "Overbudget";
+      statusDesc = "Melebihi budget bulan ini.";
       icon = <AlertOctagon className="h-4 w-4 text-[var(--danger-text)]" />;
       colorClass = "bg-[var(--danger-text)]";
       textClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]";
     } else if (spent > expectedPace) {
       status = "warn";
-      statusText = "Perlu Direm";
-      statusDesc = "Pengeluaran lebih cepat dari sisa hari siklus.";
+      statusText = "Waspada";
+      statusDesc = "Pengeluaran lebih cepat dari sisa hari.";
       icon = <AlertTriangle className="h-4 w-4 text-[var(--warning-text)]" />;
       colorClass = "bg-[var(--warning-text)]";
       textClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--warning-text)]/20 text-[var(--warning-text)]";
@@ -122,7 +122,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             <div>
               <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Wallet className="h-4 w-4 text-[var(--accent)]" />
-                Pokok ({kebutuhanPct}%)
+                Kebutuhan ({kebutuhanPct}%)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Makan, belanja harian, tagihan</p>
               {fixedExpenses > 0 && (
@@ -165,7 +165,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
             <div>
               <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                 <ShoppingBag className="h-4 w-4 text-[var(--warning-text)]" />
-                Jajan ({keinginanPct}%)
+                Keinginan ({keinginanPct}%)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Kopi, belanja opsional, hiburan</p>
             </div>

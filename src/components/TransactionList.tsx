@@ -273,9 +273,9 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
       {filteredTxs.length === 0 ? (
         <div className="text-center py-8 bg-[var(--card)] rounded-xl border border-[var(--border)] border-dashed">
           <Calendar className="h-8 w-8 text-[var(--text-muted)] mx-auto mb-2.5" />
-          <p className="text-xs text-[var(--text-secondary)]">Belum ada transaksi pada tanggal ini.</p>
+          <p className="text-xs text-[var(--text-secondary)] font-medium">Belum ada catatan transaksi.</p>
           <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-sans">
-            Gunakan input AI di atas atau formulir manual untuk memulai.
+            Yuk catat pengeluaran atau pemasukanmu lewat (+)
           </p>
         </div>
       ) : (

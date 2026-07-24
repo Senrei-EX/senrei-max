@@ -34,14 +34,11 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
     <div className="relative w-full py-6 px-4 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm animate-fadeIn">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
-            Tangga Prioritas
-            <span className="text-xs bg-[var(--accent-light)] text-[var(--accent)] px-2 py-0.5 rounded-full border border-[var(--accent)]/20 font-sans font-normal">
-              Urut
-            </span>
+          <h3 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight">
+            Tangga Target
           </h3>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Pilih tangga untuk melihat detail target
+            Klik tangga untuk detail
           </p>
         </div>
         

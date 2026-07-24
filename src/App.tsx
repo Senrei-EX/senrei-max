@@ -1099,14 +1099,14 @@ export default function App() {
                 <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm relative overflow-hidden animate-fadeIn space-y-4">
                   {/* Header */}
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono">⚡ Sekilas Hari Ini</span>
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono">Ringkasan Hari Ini</span>
                   </div>
 
                   {/* Warning badge if partial cycle skipped */}
                   {isFirstCyclePartialSkipped && (
                     <div className="p-2 bg-[var(--warning-text)]/10 border border-[var(--border)] text-[var(--warning-text)] text-[10px] font-medium rounded-xl flex items-center gap-1.5 animate-fadeIn">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--warning-text)]" />
-                      <span>Estimasi dari gaji penuh, mungkin lebih longgar dari sisa aktual kamu.</span>
+                      <span>Estimasi dari gaji penuh (bisa berbeda dari sisa aktual).</span>
                     </div>
                   )}
 
@@ -1114,9 +1114,9 @@ export default function App() {
                     <div className="p-2.5 bg-[var(--accent-light)] border border-[var(--accent)]/20 text-[var(--accent)] text-[10px] font-semibold rounded-xl flex items-start gap-1.5 animate-fadeIn">
                       <Info className="h-3.5 w-3.5 shrink-0 text-[var(--accent)] mt-0.5" />
                       <div>
-                        <span className="block font-bold">Siklus Pertama (Parsial) Aktif ⚡</span>
+                        <span className="block font-bold">Siklus Pertama Aktif</span>
                         <span className="font-medium text-[var(--text-primary)] block mt-0.5 leading-relaxed">
-                          Jatah harian dihitung dari sisa uangmu (<strong>{formatIDR(onboardingRemainingCash)}</strong>) dikurangi jatah tabungan, lalu dibagi rata untuk sisa <strong>{trackedLength} hari</strong> hingga tanggal gajian berikutnya.
+                          Budget harian dihitung dari sisa uangmu (<strong>{formatIDR(onboardingRemainingCash)}</strong>) dikurangi jatah tabungan, lalu dibagi untuk <strong>{trackedLength} hari</strong> hingga gajian.
                         </span>
                       </div>
                     </div>
@@ -1125,7 +1125,7 @@ export default function App() {
                   {/* Main Display: Pengeluaran Hari Ini & Status Badge */}
                   <div className="flex items-end justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-muted)] font-mono block">TOTAL PENGELUARAN HARI INI</span>
+                      <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-muted)] font-mono block">Pengeluaran Hari Ini</span>
                       <h3 className="font-display text-3xl font-black tracking-tight text-[var(--text-primary)]">
                         {formatIDR(spentToday)}
                       </h3>
@@ -1138,8 +1138,8 @@ export default function App() {
                   {/* Daily Limit & Progress Bar */}
                   <div className="space-y-2 pt-2">
                     <div className="flex justify-between text-[11px] font-medium text-[var(--text-secondary)]">
-                      <span>Terpakai: <strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> / {formatIDR(dailyMax)}</span>
-                      <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}% terpakai</span>
+                      <span><strong className="text-[var(--text-primary)] font-mono font-bold">{formatIDR(paceToday)}</strong> dari {formatIDR(dailyMax)}</span>
+                      <span className="font-mono text-[var(--text-secondary)]">{pctOfDaily}%</span>
                     </div>
                     <div className="w-full h-2 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
                       <div 
@@ -1154,11 +1154,11 @@ export default function App() {
                   {/* Spend ledger: Direct vs CC/PayLater */}
                   <div className="space-y-1.5 pt-1 text-[11px] font-mono">
                     <div className="flex items-center justify-between pl-1">
-                      <span className="text-[var(--text-secondary)]">Cash / QRIS / Transfer</span>
+                      <span className="text-[var(--text-secondary)]">Cash & QRIS</span>
                       <span className="text-emerald-600 font-bold">{formatIDR(summary.directToday)}</span>
                     </div>
                     <div className="flex items-center justify-between pl-1">
-                      <span className="text-[var(--text-secondary)]">Credit Card / PayLater</span>
+                      <span className="text-[var(--text-secondary)]">CC & PayLater</span>
                       <span className="text-blue-600 font-bold">{formatIDR(summary.ccPaylaterToday)}</span>
                     </div>
                     {activePlans.length > 0 && (() => {
@@ -1166,7 +1166,7 @@ export default function App() {
                       for (const p of activePlans) commit += (p.monthlyAmount || 0);
                       return (
                         <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-light)]">
-                          <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Monthly Commitment</span>
+                          <span className="text-[var(--text-muted)] uppercase tracking-wider text-[9px] font-bold">Tagihan Rutin</span>
                           <span className="text-[var(--text-secondary)] font-bold">{formatIDR(commit)} ({activePlans.length})</span>
                         </div>
                       );
@@ -1185,7 +1185,7 @@ export default function App() {
                       return (
                         <div className="flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-light)] text-[9px] text-[var(--text-muted)]">
                           <Info className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                          <span>Sisihkan ~{formatIDR(avg)}/bln untuk <strong className="font-semibold">{top.name}</strong></span>
+                          <span>Estimasi ~{formatIDR(avg)}/bln untuk <strong className="font-semibold">{top.name}</strong></span>
                         </div>
                       );
                     })()}
@@ -1197,7 +1197,7 @@ export default function App() {
                     <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
                         <Wallet className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
-                        <span>Pokok</span>
+                        <span>Kebutuhan</span>
                       </div>
                       <p className="font-mono text-sm font-black text-[var(--text-primary)]">
                         {formatIDR(spentKebutuhanToday)}
@@ -1208,7 +1208,7 @@ export default function App() {
                     <div className="p-2.5 rounded-xl bg-[var(--bg)]/80 border border-[var(--border)] flex flex-col gap-1.5">
                       <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-bold uppercase tracking-wider text-[8px] font-mono">
                         <ShoppingBag className="h-3.5 w-3.5 text-[var(--warning-text)] shrink-0" />
-                        <span>Jajan</span>
+                        <span>Keinginan</span>
                       </div>
                       <p className="font-mono text-sm font-black text-[var(--text-primary)]">
                         {formatIDR(spentKeinginanToday)}
@@ -1220,7 +1220,7 @@ export default function App() {
                       <div className="col-span-2 p-2.5 rounded-xl bg-[var(--card)]/50 border border-[var(--border)]/50 flex items-center justify-between text-[var(--text-secondary)]">
                         <div className="flex items-center gap-1.5 text-[var(--text-muted)] font-bold uppercase tracking-wider text-[8px] font-mono">
                           <FileText className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
-                          <span>Pengeluaran Tetap</span>
+                          <span>Rutin</span>
                         </div>
                         <p className="font-mono text-xs font-bold text-[var(--text-secondary)]">
                           {formatIDR(spentTetapToday)}
@@ -1283,9 +1283,9 @@ export default function App() {
                   <div className="p-4 rounded-2xl bg-[var(--danger-bg)] border border-[var(--danger-border)] flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
                     <AlertTriangle className="h-5 w-5 text-[var(--danger-text)] shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <span className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Peringatan Rasio Utang Tinggi (Trigger #4)</span>
+                      <span className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Beban Utang Tinggi</span>
                       <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                        Total kewajiban utang & cicilan aktif kamu (<strong>{formatIDR(totalDebt)}</strong>) sudah mencapai <strong>{percentage}%</strong> dari gaji bulananmu. Limit aman maksimal 30%. Harap batasi penggunaan BNPL dan stop utang baru!
+                        Total utang & cicilanmu (<strong>{formatIDR(totalDebt)}</strong>) sudah <strong>{percentage}%</strong> dari gaji. Batas aman 30%. Hindari menambah utang baru!
                       </p>
                     </div>
                   </div>
