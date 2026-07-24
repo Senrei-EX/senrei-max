@@ -54,7 +54,7 @@ const ALL_PAYMENT_METHODS = PAYMENT_METHOD_CATEGORIES;
 const ALL_FUNDING_SOURCES = getFundingSources([], false);
 
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
-  const { mode, setMode } = useTheme();
+  const { mode, setMode, accent, setAccent } = useTheme();
   const { showToast } = useToast();
   const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "custom_ai" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
@@ -2057,6 +2057,44 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     {opt.label}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Palet Warna Aksen (Material You Style) */}
+            <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+              <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block">Palet Warna Aksen</span>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[
+                  { id: "emerald", label: "Emerald", color: "#065F46" },
+                  { id: "rose", label: "Pink", color: "#E11D48" },
+                  { id: "violet", label: "Violet", color: "#7C3AED" },
+                  { id: "blue", label: "Ocean", color: "#2563EB" },
+                  { id: "amber", label: "Amber", color: "#D97706" },
+                ].map((p) => {
+                  const isSelected = accent === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setAccent(p.id as any)}
+                      className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-all cursor-pointer ${
+                        isSelected
+                          ? "bg-[var(--accent-light)] border-[var(--accent)] shadow-xs scale-105"
+                          : "bg-[var(--card)] border-[var(--border)] hover:border-[var(--accent)]/40"
+                      }`}
+                    >
+                      <div
+                        className={`w-6 h-6 rounded-full shadow-xs transition-transform ${
+                          isSelected ? "scale-110 ring-2 ring-offset-2 ring-offset-[var(--card)]" : ""
+                        }`}
+                        style={{ backgroundColor: p.color, borderColor: isSelected ? p.color : "transparent" }}
+                      />
+                      <span className={`text-[9px] font-bold ${isSelected ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"}`}>
+                        {p.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
