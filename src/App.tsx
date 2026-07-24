@@ -1232,51 +1232,7 @@ export default function App() {
               );
             })()}
 
-            {/* 2. ACTIVE PRIORITY STAGE */}
-            {activeStage && (
-              <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "50ms" }}>
-                <div className="flex items-start justify-between">
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent)] font-mono">Tahap Prioritas Aktif (Level {activeStage.order})</span>
-                    <h3 className="font-display text-lg font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                      <PiggyBank className="h-4.5 w-4.5 text-[var(--accent)]" />
-                      {activeStage.name.split(" (")[0]}
-                    </h3>
-                  </div>
-                  <div className="h-9 w-9 rounded-full bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 flex items-center justify-center text-xs font-mono font-bold">
-                    {Math.min(Math.round((activeStage.currentAmount / activeStage.targetAmount) * 100), 100)}%
-                  </div>
-                </div>
-
-                {/* Funding bar progress */}
-                <div className="space-y-1.5">
-                  <div className="h-2 w-full bg-[var(--tab-bar)] rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-[var(--accent)] rounded-full transition-all duration-700"
-                      style={{ width: `${Math.min((activeStage.currentAmount / activeStage.targetAmount) * 100, 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[10px] text-[var(--text-secondary)] font-mono">
-                    <span>{formatIDR(activeStage.currentAmount)}</span>
-                    <span className="text-[var(--text-muted)]">Target: {formatIDR(activeStage.targetAmount)}</span>
-                  </div>
-                </div>
-
-                {/* Detailed explanation rules */}
-                <div className="p-3 rounded-2xl bg-[var(--card)] border border-[var(--border-light)] text-[10px] text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
-                  <div className="flex items-center gap-1.5 font-bold text-[var(--accent)]">
-                    <Info className="h-3.5 w-3.5 shrink-0" />
-                    <span>Aturan Pemuatan Tangga</span>
-                  </div>
-                  <p>{activeStage.unlockRule}</p>
-                  {activeStage.id === "dana_darurat" && (
-                    <p className="text-[var(--warning-text)] font-medium leading-normal mt-1">⚠️ Aturan Senrei: Dana Darurat wajib disimpan dalam cash likuid (tabungan/deposito) demi keamanan mutlak, dan tidak boleh menerima kontribusi investasi.</p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* 3. SIGNATURE TANGGA PRIORITAS COMPONENT */}
+            {/* 2. SIGNATURE TANGGA PRIORITAS COMPONENT */}
             <div className="animate-fadeIn" style={{ animationDelay: "100ms" }}>
               <StaircaseVisual 
                 stages={visibleStages} 
