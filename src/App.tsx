@@ -1281,14 +1281,28 @@ export default function App() {
               if (debtRatio > 0.3) {
                 const percentage = Math.round(debtRatio * 100);
                 return (
-                  <div className="p-4 rounded-2xl bg-[var(--danger-bg)] border border-[var(--danger-border)] flex items-start gap-2.5 animate-fadeIn" style={{ animationDelay: "160ms" }}>
-                    <AlertTriangle className="h-5 w-5 text-[var(--danger-text)] shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <span className="text-xs font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Beban Utang Tinggi</span>
-                      <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                        Total utang & cicilanmu (<strong>{formatIDR(totalDebt)}</strong>) sudah <strong>{percentage}%</strong> dari gaji. Batas aman 30%. Hindari menambah utang baru!
-                      </p>
+                  <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-3 animate-fadeIn" style={{ animationDelay: "160ms" }}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-[var(--danger-text)]/10 text-[var(--danger-text)] border border-[var(--danger-border)]">
+                          <AlertTriangle className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                            Kewajiban Kartu Kredit & PayLater
+                          </h3>
+                          <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
+                            Beban utang mencapai {percentage}% dari gaji
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider shrink-0 uppercase text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">
+                        Beban Tinggi
+                      </span>
                     </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed pt-1 border-t border-[var(--border-light)] font-sans">
+                      Total utang & cicilanmu saat ini (<strong>{formatIDR(totalDebt)}</strong>) melebihi batas aman 30%. Hindari menambah utang baru!
+                    </p>
                   </div>
                 );
               }

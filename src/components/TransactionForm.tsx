@@ -509,7 +509,7 @@ export default function TransactionForm({
 
           {isCcPayment ? (
             <div className="col-span-2 space-y-1">
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih CC / PayLater Yang Dilunasi</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih Kartu Kredit & PayLater</label>
               <CustomSelect
                 value={paidCardId}
                 onChange={(v) => {
