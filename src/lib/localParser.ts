@@ -247,6 +247,42 @@ function canonicalMerchant(raw: string): string {
 export async function fallbackLocalParser(text: string) {
   const lowercase = text.toLowerCase().trim();
   
+  // 0. Self-Learning Memory Lookup (db.learnedMerchants & db.aiOverrides)
+  let learnedMerchantName: string | null = null;
+  try {
+    const override = await db.aiOverrides.get(text.trim());
+    if (override && override.overrides) {
+      const amount = override.overrides.amount || 15000;
+      const category = override.overrides.category || "kebutuhan";
+      return {
+        amount,
+        category: category as TransactionCategory,
+        description: override.overrides.description || text,
+        paymentMethod: override.overrides.paymentMethod || ("QRIS" as PaymentMethod),
+        stageLink: override.overrides.stageLink || null,
+        subCategory: override.overrides.subCategory || null,
+        investmentType: (override.overrides.investmentType as any) || null,
+        isFixedExpense: override.overrides.isFixedExpense || false,
+        aiDetails: {
+          activity: "Beli",
+          item: override.overrides.description || text,
+          location: null,
+          explanation: "Berdasarkan memori koreksi pengguna terdahulu.",
+          paymentMethodDetail: "QRIS",
+          fundingSource: "Cash Wallet",
+          merchantChannel: null,
+          merchant: null,
+          merchantCategory: "Umum",
+        },
+        isFallback: true,
+      };
+    }
+    const learned = await db.learnedMerchants.get(lowercase);
+    if (learned?.merchant) {
+      learnedMerchantName = learned.merchant;
+    }
+  } catch (_) { /* gracefully proceed */ }
+
   // 1. Parsing Jumlah Uang (Amount) Heuristics
   let amount = 0;
   
@@ -465,8 +501,8 @@ export async function fallbackLocalParser(text: string) {
     cleaned = cleaned.replace(/\b(?:di|@|at)\s+.+?(?=\s+(?:cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta)\b|$)/i, "").trim();
   }
 
-  // Deteksi Merchant dari gazetteer (pisah item vs merchant)
-  let detectedMerchant: string | null = findMerchantInText(cleaned.toLowerCase());
+  // Deteksi Merchant dari gazetteer / learned memory (pisah item vs merchant)
+  let detectedMerchant: string | null = learnedMerchantName || findMerchantInText(cleaned.toLowerCase());
   // Kecualikan "tokopedia card" (itu sumber dana, bukan merchant)
   if (detectedMerchant && /\btokopedia\s+card\b/.test(cleaned.toLowerCase())) {
     detectedMerchant = null;

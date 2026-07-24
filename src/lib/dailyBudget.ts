@@ -1,3 +1,4 @@
+import { CC_PAYLATER_IDS } from "./paymentRegistry";
 import { Transaction, TransactionCategory } from "../types";
 
 export interface CycleInfo {
@@ -167,12 +168,6 @@ export function computeDailySpendingSummary(
   let ccPaylaterToday = 0;    // CC / PayLater (cicilan + non-cicilan, full di hari jatuh tempo masing-masing)
   let ccPaylaterUnpaid = 0;   // portion CC/PL non-cicilan yg BELUM cair (belum dibayar tagihannya)
   let cashOutToday = 0;       // uang benar-benar keluar: direct + debt_payment + cicilan yg cair hari ini
-
-  const CC_PAYLATER_IDS = [
-    "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
-    "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
-    "Traveloka PayLater", "OVO PayLater"
-  ];
 
   transactions.forEach((tx) => {
     const isToday = tx.timestamp >= startOfTodayTime && tx.timestamp <= endOfTodayTime;

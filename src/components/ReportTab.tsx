@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../lib/db";
+import { db, getMonthlyInstallmentCommitment } from "../lib/db";
 import ReactMarkdown from "react-markdown";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
@@ -13,6 +13,7 @@ export function ReportTab() {
   const transactions = useLiveQuery(() => db.transactions.toArray());
   const cache = useLiveQuery(() => db.livingCostEstimateCache.get("current"));
   const subscriptions = useLiveQuery(() => db.subscriptions.toArray()) || [];
+  const monthlyCommitment = useLiveQuery(() => getMonthlyInstallmentCommitment(), []) || 0;
   const { showToast } = useToast();
 
   const [aiNarrative, setAiNarrative] = useState<string>("");
@@ -26,8 +27,22 @@ export function ReportTab() {
   });
   const [isInsightLoading, setIsInsightLoading] = useState(false);
   const [insightError, setInsightError] = useState("");
+  const [cooldownSecs, setCooldownSecs] = useState(0);
   const lastAiCallRef = useRef(0);
   const AI_COOLDOWN_MS = 30000;
+
+  useEffect(() => {
+    if (cooldownSecs <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownSecs((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownSecs]);
+
+  const startCooldown = () => {
+    lastAiCallRef.current = Date.now();
+    setCooldownSecs(30);
+  };
 
   const checkConsent = async (): Promise<boolean> => {
     if (!profile?.aiMode || profile.aiMode === "local") return true;
@@ -168,7 +183,7 @@ export function ReportTab() {
       return;
     }
     if (!(await checkConsent())) return;
-    lastAiCallRef.current = now;
+    startCooldown();
 
     setIsLoading(true);
     setError("");
@@ -242,8 +257,12 @@ export function ReportTab() {
         body: JSON.stringify({
           userId: "current",
           userName: profile?.name || "Kawan Senrei",
+          maritalStatus: profile?.maritalStatus || "single",
+          city: profile?.city || "Lainnya",
           customCityName: profile?.customCityName || profile?.city || "Lainnya",
           incomeMonthly: profile?.incomeMonthly || 0,
+          monthlyCommitment,
+          totalDebt: profile?.existing_debt_balance || 0,
           clusters: processedClusters.map((c, i) => ({
             name: profile?.aiMode && profile.aiMode !== "local" ? `Biaya Tetap #${i + 1}` : c.name,
             averageAmount: c.avg,
@@ -295,7 +314,7 @@ export function ReportTab() {
       return;
     }
     if (!(await checkConsent())) return;
-    lastAiCallRef.current = now;
+    startCooldown();
 
     setIsInsightLoading(true);
     setInsightError("");
@@ -856,16 +875,18 @@ export function ReportTab() {
           </div>
            <div className="flex flex-col items-center gap-1.5 shrink-0">
             <button
-            onClick={handleFullInsight}
-            disabled={isInsightLoading}
-            className="h-9 px-4 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            {isInsightLoading ? (
-              <><div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> Memproses...</>
-            ) : (
-              <><Sparkles className="h-3.5 w-3.5" /> {fullInsight ? "Refresh" : "Analisis Sekarang"}</>
-            )}
-          </button>
+              onClick={handleFullInsight}
+              disabled={isInsightLoading || cooldownSecs > 0}
+              className="h-9 px-4 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-[10px] rounded-xl transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              {isInsightLoading ? (
+                <><div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" /> Memproses...</>
+              ) : cooldownSecs > 0 ? (
+                <><Sparkles className="h-3.5 w-3.5 opacity-50" /> Tunggu {cooldownSecs}s</>
+              ) : (
+                <><Sparkles className="h-3.5 w-3.5" /> {fullInsight ? "Refresh" : "Analisis Sekarang"}</>
+              )}
+            </button>
             <span className={`text-[9px] px-2 py-0.5 rounded-md font-sans font-bold tracking-wide ${
               profile?.aiMode && profile.aiMode !== "local"
                 ? "bg-[var(--accent)]/10 text-[var(--accent)]"

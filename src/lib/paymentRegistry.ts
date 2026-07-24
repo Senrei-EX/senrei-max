@@ -312,3 +312,40 @@ export function matchPaymentMethodDetailFromText(text: string): string {
   if (/\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) return "Bank Transfer";
   return "QRIS";
 }
+
+/**
+ * SSOT List of Credit Card and PayLater Funding Source IDs.
+ */
+export const CC_PAYLATER_IDS = [
+  "SPayLater",
+  "GoPay Later",
+  "Kredivo",
+  "Akulaku",
+  "Indodana",
+  "Traveloka PayLater",
+  "OVO PayLater",
+  "BCA Visa",
+  "Mandiri Mastercard",
+  "BRI Tokopedia Card",
+  "CIMB JCB",
+];
+
+export interface CcPayLaterConfig {
+  id: string;
+  label: string;
+}
+
+export const CC_PAYLATER_CONFIG: CcPayLaterConfig[] = [
+  { id: "BCA Visa", label: "💳 BCA Visa" },
+  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard" },
+  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card" },
+  { id: "CIMB JCB", label: "💳 CIMB JCB" },
+  { id: "SPayLater", label: "💸 SPayLater" },
+  { id: "GoPay Later", label: "💸 GoPay Later" },
+  { id: "Kredivo", label: "💸 Kredivo" },
+  { id: "Akulaku", label: "💸 Akulaku" },
+  { id: "Indodana", label: "💸 Indodana" },
+  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater" },
+  { id: "OVO PayLater", label: "💸 OVO PayLater" },
+];
+

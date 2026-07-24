@@ -28,18 +28,20 @@ export default function CustomSelect({ value, onChange, children, className = ""
 
   React.Children.forEach(children, (child) => {
     if (!React.isValidElement(child)) return;
-    if (child.type === "optgroup") {
-      const groupLabel = child.props.label;
+    const element = child as React.ReactElement<any>;
+    if (element.type === "optgroup") {
+      const groupLabel = element.props.label;
       const opts: OptionItem[] = [];
-      React.Children.forEach(child.props.children, (opt: any) => {
+      React.Children.forEach(element.props.children, (opt) => {
         if (React.isValidElement(opt) && opt.type === "option") {
-          opts.push({ value: opt.props.value, label: opt.props.children as string });
-          flatOptions.push({ value: opt.props.value, label: opt.props.children as string });
+          const optEl = opt as React.ReactElement<any>;
+          opts.push({ value: optEl.props.value, label: optEl.props.children as string });
+          flatOptions.push({ value: optEl.props.value, label: optEl.props.children as string });
         }
       });
       groups.push({ label: groupLabel, options: opts });
-    } else if (child.type === "option") {
-      const item = { value: child.props.value, label: child.props.children as string };
+    } else if (element.type === "option") {
+      const item = { value: element.props.value, label: element.props.children as string };
       flatOptions.push(item);
       groups.push({ options: [item] });
     }

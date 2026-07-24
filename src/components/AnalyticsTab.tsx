@@ -1,3 +1,4 @@
+import { CC_PAYLATER_IDS } from "../lib/paymentRegistry";
 import React, { useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
@@ -104,11 +105,6 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
 
   const outstandingDebt = useMemo(() => {
     let debt = 0;
-    const CC_PAYLATER_IDS = [
-      "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
-      "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
-      "Traveloka PayLater", "OVO PayLater"
-    ];
 
     // Heuristic: auto-detect CC payments even without isCcPayment flag
     const ccPaymentKeywords = [
@@ -413,9 +409,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
       subCat = resolveMerchantCategory(subCat);
 
       if (tx.category === TransactionCategory.Kebutuhan) {
-        pokokSums[subCat] = (pokokSums[subCat] || 0) + tx.amount;
+        const label = subCat === "Makanan Pokok" ? "Makanan Pokok & Sembako" : subCat;
+        pokokSums[label] = (pokokSums[label] || 0) + tx.amount;
       } else if (tx.category === TransactionCategory.Keinginan) {
-        jajanSums[subCat] = (jajanSums[subCat] || 0) + tx.amount;
+        const label = subCat === "Makanan Pokok" ? "Kuliner, Resto & Cafe" : subCat;
+        jajanSums[label] = (jajanSums[label] || 0) + tx.amount;
       }
     });
 
@@ -787,73 +785,6 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                 <span className="text-[9px] text-[var(--accent)] font-bold uppercase tracking-wider block mb-0.5">Insight</span>
                 <p className="text-xs text-[var(--text-primary)] font-serif leading-relaxed">
                   Pengeluaran masih terkendali. Total pengeluaran masih berada di bawah batas periode.
-                </p>
-              </div>
-            );
-          })()}
-
-          {/* Debt Payoff Planner — Tier 4 #13 */}
-          {(() => {
-            const totalDebt = (profile?.existing_debt_balance || 0) + outstandingDebt;
-            if (totalDebt <= 0) return null;
-            const debts: { name: string; balance: number; interest: number }[] = [];
-            if (profile?.existing_debt_balance) {
-              debts.push({ name: "Utang Tercatat", balance: profile.existing_debt_balance, interest: 0.12 });
-            }
-            transactions.forEach(tx => {
-              if (tx.isCcPayment || (tx.aiDetails?.paymentMethodDetail === "Credit Card") || (tx.aiDetails?.paymentMethodDetail === "PayLater")) {
-                const name = (tx.description || "").split(" ").slice(0, 3).join(" ");
-                if (tx.amount > 0) debts.push({ name, balance: tx.amount, interest: 0.24 });
-              }
-            });
-            if (debts.length === 0) return null;
-            const snowball = [...debts].sort((a, b) => a.balance - b.balance);
-            const avalanche = [...debts].sort((a, b) => b.interest - a.interest);
-            const monthlyExtra = Math.max(50000, Math.round(siklusStats.cycleRemaining * 0.3));
-            const simPayoff = (sorted: typeof debts): number => {
-              let remaining = sorted.map(d => d.balance);
-              const monthly = sorted.map(() => monthlyExtra / sorted.length);
-              for (let m = 1; m <= 120; m++) {
-                for (let i = 0; i < remaining.length; i++) {
-                  remaining[i] = Math.max(0, remaining[i] - monthly[i]);
-                }
-                remaining = remaining.filter(r => r > 0);
-                if (remaining.length === 0) return m;
-              }
-              return 120;
-            };
-            const snowMonths = simPayoff(snowball);
-            const avaMonths = simPayoff(avalanche);
-            return (
-              <div className="p-3.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-3 mt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-[var(--danger-text)] font-bold uppercase tracking-wider">Debt Payoff Planner</span>
-                  <span className="text-[10px] font-mono font-bold text-[var(--danger-text)]">{formatIDR(totalDebt)}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-[9px]">
-                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200/50">
-                    <span className="font-bold text-[var(--accent)] block">Bola Salju</span>
-                    <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">{snowMonths} bln</span>
-                    <p className="text-[7px] text-[var(--text-muted)] font-sans">Prioritas utang terkecil dulu</p>
-                    <ol className="mt-1 space-y-0.5">
-                      {snowball.slice(0, 4).map((d, i) => (
-                        <li key={i} className="text-[7px] text-[var(--text-secondary)] truncate">#{i + 1} {d.name}</li>
-                      ))}
-                    </ol>
-                  </div>
-                  <div className="p-2 bg-red-50 dark:red-950/30 rounded-xl border border-red-200/50">
-                    <span className="font-bold text-[var(--danger-text)] block">Longsoran</span>
-                    <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">{avaMonths} bln</span>
-                    <p className="text-[7px] text-[var(--text-muted)] font-sans">Prioritas bunga tertinggi dulu</p>
-                    <ol className="mt-1 space-y-0.5">
-                      {avalanche.slice(0, 4).map((d, i) => (
-                        <li key={i} className="text-[7px] text-[var(--text-secondary)] truncate">#{i + 1} {d.name}</li>
-                      ))}
-                    </ol>
-                  </div>
-                </div>
-                <p className="text-[8px] text-[var(--text-muted)] font-sans">
-                  Estimasi lunas jika alokasi ~{formatIDR(monthlyExtra)}/bln dari sisa anggaran. Urutan prioritas menyesuaikan strategi.
                 </p>
               </div>
             );

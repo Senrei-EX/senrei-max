@@ -304,11 +304,11 @@ export const db = new SenreiDatabase();
 // "Gagal memuat database" on mobile PWA after a deploy). Close & reload
 // so the new version can upgrade cleanly.
 db.on("versionchange", () => {
+  console.warn("Versi database diperbarui di tab/PWA lain. Menutup koneksi lama.");
   db.close();
-  if (typeof location !== "undefined") location.reload();
 });
 db.on("blocked", () => {
-  if (typeof location !== "undefined") location.reload();
+  console.warn("Pembaruan database tertunda karena tab/PWA lain sedang aktif.");
 });
 
 // Default Cities data for Macro Context in Indonesia

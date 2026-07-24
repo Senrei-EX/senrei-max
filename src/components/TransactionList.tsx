@@ -1,11 +1,13 @@
 import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { triggerHaptic } from "../lib/haptics";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
 import { Wallet, PiggyBank, Trash2, Pencil, Calendar, X, Check, AlertCircle, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { confirmAsync } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
 import { formatIDR } from "../lib/formatters";
-import { MERCHANT_CHANNELS, getMerchantChannelMeta } from "../lib/categoryLabels";
+import { MERCHANT_CHANNELS, getMerchantChannelMeta, getCategoryBadgeStyle } from "../lib/categoryLabels";
 import { ALL_PAYMENT_METHODS, getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, getPersonalFundingInstances } from "../lib/db";
@@ -285,29 +287,57 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   const isExpanded = expandedTxId === tx.id;
 
                   return (
-                    <div
-                      key={tx.id || Math.random()}
-                      onClick={() => {
-                        if (hasId) {
-                          setExpandedTxId(isExpanded ? null : tx.id!);
-                        }
-                      }}
-                      className="flex flex-col p-3 rounded-xl hover:bg-[var(--tab-bar)]/50 transition-all duration-150 cursor-pointer border-b border-[var(--border-light)] last:border-b-0"
-                    >
+                    <div key={tx.id || Math.random()} className="relative overflow-hidden rounded-xl border-b border-[var(--border-light)] last:border-b-0 group">
+                      {/* Swipe Action Background Indicators */}
+                      <div className="absolute inset-0 flex items-center justify-between px-4 bg-[var(--border-light)] pointer-events-none rounded-xl">
+                        <div className="flex items-center text-[var(--accent)] font-bold text-xs gap-1">
+                          <Pencil className="h-4 w-4" />
+                          <span>Edit</span>
+                        </div>
+                        <div className="flex items-center text-[var(--danger-text)] font-bold text-xs gap-1">
+                          <span>Hapus</span>
+                          <Trash2 className="h-4 w-4" />
+                        </div>
+                      </div>
+
+                      <motion.div
+                        drag="x"
+                        dragSnapToOrigin
+                        dragConstraints={{ left: -70, right: 70 }}
+                        onDragEnd={(_, info) => {
+                          if (info.offset.x < -60 && hasId) {
+                            triggerHaptic("warning");
+                            confirmAsync("Hapus transaksi ini?").then(ok => {
+                              if (ok) onDeleteTransaction(tx.id!);
+                            });
+                          } else if (info.offset.x > 60) {
+                            triggerHaptic("medium");
+                            handleStartEdit(tx);
+                          }
+                        }}
+                        onClick={() => {
+                          if (hasId) {
+                            triggerHaptic("light");
+                            setExpandedTxId(isExpanded ? null : tx.id!);
+                          }
+                        }}
+                        className="flex flex-col p-3 rounded-xl bg-[var(--card)] hover:bg-[var(--tab-bar)]/50 transition-colors duration-150 cursor-pointer relative z-10 select-none touch-pan-y"
+                      >
                       {/* Default row view */}
                       <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3">
-                        {/* Category icon (neutral, consistent) */}
-                        <div className={`p-2.5 rounded-xl shrink-0 border ${
-                          isTabungan
-                            ? "bg-indigo-50 text-indigo-850 border-indigo-100"
-                            : "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20"
-                        }`}>
-                          {isTabungan ? (
-                            <PiggyBank className="h-4 w-4" />
-                          ) : (
-                            <Wallet className="h-4 w-4" />
-                          )}
-                        </div>
+                        {/* Category icon (SSOT styling) */}
+                        {(() => {
+                          const badgeStyle = getCategoryBadgeStyle(tx.category);
+                          return (
+                            <div className={`p-2.5 rounded-xl shrink-0 border ${badgeStyle.iconBgClass}`}>
+                              {isTabungan ? (
+                                <PiggyBank className="h-4 w-4" />
+                              ) : (
+                                <Wallet className="h-4 w-4" />
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* Metadata: [Metode] • [Bank] • [Jam] — truncate CSS, konten tetap */}
                         <p className="min-w-0 truncate text-[10px] font-normal text-[var(--text-secondary)] leading-tight font-mono">
@@ -405,6 +435,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                           </div>
                         </div>
                       )}
+                      </motion.div>
                     </div>
                   );
                 })}

@@ -625,7 +625,7 @@ Output JSON murni, tanpa markdown:
 });
 
 app.post("/api/generate-living-cost-estimate", async (req, res) => {
-  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly } = req.body;
+  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly, maritalStatus, city, customCityName, monthlyCommitment, totalDebt } = req.body;
 
   if (!clusters || !Array.isArray(clusters) || clusters.length === 0) {
     return res.json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis.", mode: "local" });

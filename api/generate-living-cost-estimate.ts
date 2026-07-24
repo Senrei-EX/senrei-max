@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly } = req.body;
+  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly, maritalStatus, city, customCityName, monthlyCommitment, totalDebt } = req.body;
 
   if (!clusters || !Array.isArray(clusters) || clusters.length === 0) {
     return res.status(200).json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis.", mode: "local" });
@@ -81,7 +81,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
   enrichedClusters.forEach((c: any, i: number) => { c.isDuplicateCategory = duplicateFlags[i]; });
 
-    const systemPrompt = `Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei. Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown.
+  const cityName = customCityName || city || "Indonesia";
+  const userContext = `Profil Pengguna: ${maritalStatus === "married_with_kids" ? "Menikah & Punya Anak" : maritalStatus === "married" ? "Menikah Tanpa Anak" : "Lajang"}, Kota: ${cityName}, Gaji: Rp ${(incomeMonthly || 0).toLocaleString("id-ID")}/bln, Cicilan Aktif: Rp ${(monthlyCommitment || 0).toLocaleString("id-ID")}/bln, Total Utang: Rp ${(totalDebt || 0).toLocaleString("id-ID")}.`;
+
+  const systemPrompt = `Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei. Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown.
+
+Kontekstualisasi (${userContext}):
+Sesuaikan gaya saran dengan status pernikahan dan tingkat biaya hidup kota pengguna. Jika rasio cicilan/utang tinggi, utamakan saran pelonggaran kewajiban.
 
 Kamu TIDAK boleh sekadar mendeskripsikan ulang angka-angka di bawah. Tugasmu adalah **menemukan dan mengurutkan** peluang penghematan atau perbaikan dari data yang ada.
 
@@ -89,11 +95,11 @@ Aturan Penulisan:
 1. Sapa pengguna dengan hangat.
 2. Sebutkan scope data yang dipakai (jumlah item cluster yang dianalisis).
 3. Buat estimasi total biaya hidup rutin di baris pertama/kedua.
-3. Berikan rincian bullet-point per item pengeluaran.
-4. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang penghematan paling berdampak, diurutkan dari yang paling signifikan (bukan dari cluster yang nominalnya terbesar, tapi dari yang punya potensi penghematan tertinggi).
-5. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
-6. Gunakan bahasa Indonesia santai tapi profesional.
-7. HANYA kembalikan teks markdown hasil narasi, jangan bungkus dalam kode markdown block ataupun format JSON.
+4. Berikan rincian bullet-point per item pengeluaran.
+5. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang penghematan paling berdampak, diurutkan dari yang paling signifikan.
+6. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
+7. Gunakan bahasa Indonesia santai tapi profesional.
+8. HANYA kembalikan teks markdown hasil narasi.
 
 Flag Signal yang tersedia (gunakan untuk deteksi opportunity):
 - \`priceChangePct\` — persen perubahan harga antar siklus (positif = naik, negatif = turun)

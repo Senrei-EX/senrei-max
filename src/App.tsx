@@ -1,3 +1,5 @@
+import { CC_PAYLATER_IDS, CC_PAYLATER_CONFIG } from "./lib/paymentRegistry";
+import { triggerHaptic } from "./lib/haptics";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, hashPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
@@ -35,6 +37,8 @@ import { createPortal } from "react-dom";
 import { 
   Sparkles, 
   Plus, 
+  Home,
+  Target,
   HelpCircle, 
   TrendingUp, 
   LogOut, 
@@ -119,7 +123,19 @@ export default function App() {
   } | null>(null);
   const [loadingStuck, setLoadingStuck] = useState(false);
   const [loadingError, setLoadingError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(typeof window !== "undefined" ? !navigator.onLine : false);
   const migrationRan = useRef(false);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   // One-time migration: clean description existing transaksi (nominal angka + kata kerja "Beli")
   useEffect(() => {
@@ -581,9 +597,21 @@ export default function App() {
     );
   }
 
-  // If user is not onboarded, show the Onboarding screen
-  if (!profile || !profile.isOnboarded || !stages || stages.length === 0) {
+  // Only show Onboarding screen if DB loading has finished AND profile is confirmed not onboarded
+  if (hasLoadedOnce.current && (!profile || (!profile.onboardedAt && !(profile as any).isOnboarded))) {
     return <Onboarding onComplete={handleOnboardingComplete} />;
+  }
+
+  // If profile is still resolving from IndexedDB query after initial load, render clean loading spinner
+  if (!profile) {
+    return (
+      <div className="w-full max-w-md mx-auto h-screen bg-[var(--bg)] flex items-center justify-center text-[var(--text-primary)] font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
+          <span className="text-xs font-mono text-[var(--text-muted)]">Memuat profil...</span>
+        </div>
+      </div>
+    );
   }
 
   // If PIN lock is enabled and not yet verified in this session, show the PIN Gate screen
@@ -804,12 +832,6 @@ export default function App() {
   // Untuk badge "Terpotong biaya tetap" di PaceBar.
   const fixedExpenses = profile?.fixedRentAmount || 0;
 
-  const CC_PAYLATER_IDS = [
-    "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
-    "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
-    "Traveloka PayLater", "OVO PayLater"
-  ];
-
   // GUNAKAN getEffectiveCycle biar KONSISTEN dengan AnalyticsTab (harus sebelum loop)
   const eff = getEffectiveCycle(profile, today);
   const cycleBudget = eff.cycleBudget;
@@ -1023,8 +1045,19 @@ export default function App() {
         </div>
       </header>
 
-      {/* PRIMARY CONTENTS CONTAINER */}
-      <main className="flex-1 p-4 space-y-5 overflow-y-auto pb-32">
+      {/* MAIN CONTAINER */}
+      <main className="max-w-md mx-auto px-4 pt-4 pb-28 space-y-4 relative min-h-[calc(100vh-4rem)]">
+        {/* OFFLINE STATUS BANNER */}
+        {isOffline && (
+          <div className="mb-4 px-4 py-2.5 rounded-2xl bg-[var(--warning-text)]/10 border border-[var(--border)] text-[var(--warning-text)] text-xs font-semibold flex items-center justify-between shadow-xs animate-fadeIn">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[var(--warning-text)] animate-ping" />
+              ⚡ Mode Luring — Transaksi Tetap Tersimpan di HP
+            </span>
+            <span className="text-[10px] font-mono opacity-80">OFFLINE</span>
+          </div>
+        )}
+
         <AnimatePresence mode="wait">
         {activeTab === "dashboard" && (
           <motion.div
@@ -1272,11 +1305,6 @@ export default function App() {
 
             {/* standalone Trigger #4 high debt ratio alert card */}
             {(() => {
-              const CC_PAYLATER_IDS = [
-                "BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB",
-                "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana",
-                "Traveloka PayLater", "OVO PayLater"
-              ];
               let ccOutstanding = 0;
               (transactions || []).forEach(tx => {
                 if (tx.timestamp <= today.getTime()) {
@@ -1358,20 +1386,6 @@ export default function App() {
 
             {/* 7. CC & PAYLATER OUTSTANDING DEBTS CARD */}
             {(() => {
-              const CC_PAYLATER_CONFIG = [
-                { id: "BCA Visa", label: "💳 BCA Visa" },
-                { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard" },
-                { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card" },
-                { id: "CIMB JCB", label: "💳 CIMB JCB" },
-                { id: "SPayLater", label: "💸 SPayLater" },
-                { id: "GoPay Later", label: "💸 GoPay Later" },
-                { id: "Kredivo", label: "💸 Kredivo" },
-                { id: "Akulaku", label: "💸 Akulaku" },
-                { id: "Indodana", label: "💸 Indodana" },
-                { id: "Traveloka PayLater", label: "💸 Traveloka PayLater" },
-                { id: "OVO PayLater", label: "💸 OVO PayLater" }
-              ];
-
               const activeCards = CC_PAYLATER_CONFIG.filter(c => profile.preferredFundingSources?.includes(c.id));
               if (activeCards.length === 0) return null;
 
@@ -1752,8 +1766,8 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-fuchsia-50/50 border border-fuchsia-100 rounded-2xl text-[11px] text-fuchsia-900 text-left leading-relaxed">
-                  <span className="font-bold block text-fuchsia-950 mb-0.5">Tantangan Naik Kelas 🚀</span>
+                <div className="p-3.5 bg-[var(--accent-light)] border border-[var(--border)] rounded-2xl text-[11px] text-[var(--text-primary)] text-left leading-relaxed">
+                  <span className="font-bold block text-[var(--accent)] mb-0.5">Tantangan Naik Kelas 🚀</span>
                   <span>Karena keuanganmu sedang sehat, apakah Anda ingin menaikkan target tabungan bulanan secara permanen menjadi **15%** atau **20%** agar impian tercapai lebih cepat?</span>
                 </div>
 
@@ -1761,7 +1775,7 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => handleCloseEval(0.15)}
-                      className="h-10 rounded-2xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+                      className="h-10 rounded-2xl bg-[var(--accent)]/85 hover:bg-[var(--accent)] text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
                     >
                       Naik ke 15%
                     </button>
@@ -1932,71 +1946,84 @@ export default function App() {
       <div className="absolute left-4 right-4 z-40 bg-[var(--card)]/90 backdrop-blur-xl border border-[var(--border)] px-6 py-2 flex items-center justify-between rounded-[28px] h-16 shadow-[0_10px_30px_rgba(0,0,0,0.06)]"
         style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}>
         
-        {/* Left Slot 1: Dashboard */}
+        {/* Slot 1: Home (Dashboard Utama) */}
         <button
-          onClick={() => setActiveTab("dashboard")}
+          onClick={() => { triggerHaptic("light"); setActiveTab("dashboard"); }}
           className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
-          title="Dashboard"
+          title="Dashboard Utama"
           id="nav-dashboard"
         >
           {activeTab === "dashboard" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <LayoutGrid className={`h-5 w-5 transition-transform ${activeTab === "dashboard" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <Home className={`h-5 w-5 transition-all ${activeTab === "dashboard" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          {activeTab === "dashboard" && (
+            <span className="w-1 h-1 rounded-full bg-[var(--accent)] mt-0.5 absolute -bottom-1" />
+          )}
         </button>
 
-        {/* Left Slot 2: Analisis */}
+        {/* Slot 2: TrendingUp (Analisis Arus Kas & Pacing) */}
         <button
-          onClick={() => setActiveTab("analisis")}
+          onClick={() => { triggerHaptic("light"); setActiveTab("analisis"); }}
           className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
-          title="Analisis Kas"
+          title="Analisis Arus Kas & Pacing"
           id="nav-analisis"
         >
           {activeTab === "analisis" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <Wallet className={`h-5 w-5 transition-transform ${activeTab === "analisis" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <TrendingUp className={`h-5 w-5 transition-all ${activeTab === "analisis" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          {activeTab === "analisis" && (
+            <span className="w-1 h-1 rounded-full bg-[var(--accent)] mt-0.5 absolute -bottom-1" />
+          )}
         </button>
 
-        {/* Center: Prominent Circular Floating Lime-Green 'Catat' Button */}
-        <div className="flex items-center justify-center">
+        {/* Center: Prominent Circular Floating Accent 'Catat' Button */}
+        <div className="flex items-center justify-center relative">
           <button
             onClick={() => {
+              triggerHaptic("medium");
               setModalInputTab("ai");
               setShowAddModal(true);
             }}
-            className="h-12 w-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold flex items-center justify-center shadow-[0_5px_15px_rgba(6,95,70,0.3)] active:scale-90 hover:scale-105 transition-all cursor-pointer"
-            title="Catat Transaksi Baru (AI)"
+            className="h-12 w-12 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold flex items-center justify-center shadow-[0_5px_18px_rgba(6,95,70,0.35)] active:scale-90 hover:scale-105 transition-all cursor-pointer"
+            title="Catat Transaksi Baru (AI / Manual)"
             id="nav-catat"
           >
             <Plus className="h-6 w-6 text-white stroke-[3.5]" />
           </button>
         </div>
 
-        {/* Right Slot 0: Report */}
+        {/* Slot 4: Sparkles (Laporan AI & Biaya Rutin) */}
         <button
-          onClick={() => setActiveTab("report")}
+          onClick={() => { triggerHaptic("light"); setActiveTab("report"); }}
           className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
-          title="Laporan Evaluasi"
+          title="Laporan AI & Biaya Rutin"
           id="nav-report"
         >
           {activeTab === "report" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <FileText className={`h-5 w-5 transition-transform ${activeTab === "report" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <Sparkles className={`h-5 w-5 transition-all ${activeTab === "report" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          {activeTab === "report" && (
+            <span className="w-1 h-1 rounded-full bg-[var(--accent)] mt-0.5 absolute -bottom-1" />
+          )}
         </button>
 
-        {/* Right Slot 1: Target Saya & Edukasi */}
+        {/* Slot 5: Target (Target Finansial & Tangga Prioritas) */}
         <button
-          onClick={() => setActiveTab("goals")}
+          onClick={() => { triggerHaptic("light"); setActiveTab("goals"); }}
           className="flex flex-col items-center justify-center p-2 rounded-2xl relative group cursor-pointer transition-all active:scale-90"
-          title="Target Finansial"
+          title="Target Finansial & Tangga Prioritas"
           id="nav-goals"
         >
           {activeTab === "goals" && (
             <div className="absolute inset-0 bg-[var(--accent-light)] rounded-2xl scale-125 animate-pulse-subtle" />
           )}
-          <ArrowLeftRight className={`h-5 w-5 transition-transform ${activeTab === "goals" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          <Target className={`h-5 w-5 transition-all ${activeTab === "goals" ? "text-[var(--accent)] scale-110 drop-shadow-[0_0_8px_rgba(6,95,70,0.25)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]"}`} />
+          {activeTab === "goals" && (
+            <span className="w-1 h-1 rounded-full bg-[var(--accent)] mt-0.5 absolute -bottom-1" />
+          )}
         </button>
 
 

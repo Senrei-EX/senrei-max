@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo } from "../lib/db";
+import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo, learnMerchant } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
 import {
   PAYMENT_METHOD_CATEGORIES,
@@ -409,6 +409,10 @@ export default function TransactionForm({
       source: initialData?.source,
     });
 
+    if (merchant && merchant.trim()) {
+      learnMerchant(merchant.toLowerCase().trim(), merchant.trim()).catch(() => {});
+    }
+
     // Reset Form
     setDescription("");
     setAmount("");
@@ -765,8 +769,8 @@ export default function TransactionForm({
                       </div>
                     )}
                     {/* P3c: Warning kalau komitmen cicilan mendekati/melebihi porsi */}
-                    {isInstallment && tenor > 1 && amount > 0 && (() => {
-                      const newMonthly = Math.round(Number(amount) / tenor);
+                    {isInstallment && Number(tenor) > 1 && Number(amount) > 0 && (() => {
+                      const newMonthly = Math.round(Number(amount) / Number(tenor));
                       const projected = currentMonthlyCommitment + newMonthly;
                       const savingsRate = profile?.monthlySavingsContribution
                         ? profile.monthlySavingsContribution / (profile.incomeMonthly || 1)

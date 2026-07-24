@@ -13,6 +13,61 @@ export function getCategoryLabel(category: string): string {
   return category;
 }
 
+export interface CategoryBadgeStyle {
+  label: string;
+  badgeClass: string;
+  iconBgClass: string;
+  textClass: string;
+  borderClass: string;
+}
+
+export function getCategoryBadgeStyle(category: string): CategoryBadgeStyle {
+  switch (category.toLowerCase()) {
+    case "kebutuhan":
+    case "pokok":
+      return {
+        label: "Pokok",
+        badgeClass: "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20",
+        iconBgClass: "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20",
+        textClass: "text-[var(--accent)]",
+        borderClass: "border-[var(--accent)]/20",
+      };
+    case "keinginan":
+    case "jajan":
+      return {
+        label: "Jajan",
+        badgeClass: "bg-[var(--warning-text)]/10 text-[var(--warning-text)] border-[var(--border)]",
+        iconBgClass: "bg-[var(--warning-text)]/10 text-[var(--warning-text)] border-[var(--border)]",
+        textClass: "text-[var(--warning-text)]",
+        borderClass: "border-[var(--border)]",
+      };
+    case "tabungan":
+      return {
+        label: "Tabungan",
+        badgeClass: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
+        iconBgClass: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
+        textClass: "text-indigo-600 dark:text-indigo-400",
+        borderClass: "border-indigo-200 dark:border-indigo-800",
+      };
+    case "tetap":
+      return {
+        label: "Tetap",
+        badgeClass: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
+        iconBgClass: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
+        textClass: "text-blue-600 dark:text-blue-400",
+        borderClass: "border-blue-200 dark:border-blue-800",
+      };
+    default:
+      return {
+        label: category,
+        badgeClass: "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)]",
+        iconBgClass: "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)]",
+        textClass: "text-[var(--text-secondary)]",
+        borderClass: "border-[var(--border)]",
+      };
+  }
+}
+
 export function getJajanMicrocopy(
   status: "safe" | "warn" | "over",
   personality: MoneyPersonality

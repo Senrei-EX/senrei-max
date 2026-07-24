@@ -6,3 +6,9 @@ export function formatIDR(num: number): string {
   if (num === null || num === undefined || isNaN(num)) return "Rp0";
   return "Rp" + new Intl.NumberFormat("id-ID").format(num);
 }
+
+export function formatNumberDots(num: number): string {
+  if (num === null || num === undefined || isNaN(num)) return "0";
+  return new Intl.NumberFormat("id-ID").format(num);
+}
+
