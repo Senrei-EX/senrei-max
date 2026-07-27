@@ -249,21 +249,21 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
           const isDeficit = bufferSpent > bufferTotal;
 
           let statusText = "Sehat";
-          let badgeClass = "text-emerald-700 bg-emerald-50 border-emerald-200";
+          let badgeClass = "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20";
           let barColor = "bg-[var(--accent)]";
 
           if (isDeficit) {
             statusText = "Defisit";
-            badgeClass = "text-rose-700 bg-rose-50 border-rose-200";
+            badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
             barColor = "bg-[var(--danger-text)]";
           } else if (bufferPct <= 20) {
             statusText = "Kritis";
-            badgeClass = "text-rose-700 bg-rose-50 border-rose-200";
+            badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
             barColor = "bg-[var(--danger-text)]";
           } else if (bufferPct <= 50) {
             statusText = "Waspada";
-            badgeClass = "text-amber-700 bg-amber-50 border-amber-200";
-            barColor = "bg-amber-500";
+            badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-200";
+            barColor = "bg-[var(--warning-text)]";
           }
 
           return (
@@ -271,10 +271,10 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div>
                   <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <Wallet className="h-4 w-4 text-[var(--info-text)]" />
+                    <Wallet className="h-4 w-4 text-[var(--accent)]" />
                     Buffer Cadangan ({bufferPct}%)
                   </h4>
-                  <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Untuk listrik, langganan & pengeluaran tak terduga</p>
+                  <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Biaya rutin dan tidak terduga</p>
                 </div>
                 <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badgeClass}`}>
                   {isDeficit ? <AlertOctagon className="h-3.5 w-3.5" /> : bufferPct <= 50 ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}

@@ -33,6 +33,7 @@ import {
   Trash2,
   Play,
   Pause,
+  Pencil,
   Calendar,
   CreditCard,
   ChevronDown,
@@ -253,6 +254,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
   // Subscription management states
   const [showAddSubForm, setShowAddSubForm] = useState(false);
+  const [editingSub, setEditingSub] = useState<Subscription | null>(null);
   const [subName, setSubName] = useState("");
   const [subAmount, setSubAmount] = useState<number>(0);
   const [subBillingDay, setSubBillingDay] = useState<number>(5);
@@ -260,6 +262,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [subPaymentMethod, setSubPaymentMethod] = useState<PaymentMethod>(PaymentMethod.QRIS);
   const [subFundingSource, setSubFundingSource] = useState("BCA");
   const [subBillingIntervalMonths, setSubBillingIntervalMonths] = useState<number>(1);
+  const [subIsActive, setSubIsActive] = useState<boolean>(true);
 
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
@@ -478,6 +481,40 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setShowAddSubForm(false);
     
     // Auto post straight away if billing day is today or past today
+    await processAutoSubscriptions();
+  };
+
+  const handleStartEditSub = (sub: Subscription) => {
+    setEditingSub(sub);
+    setSubName(sub.name);
+    setSubAmount(sub.amount);
+    setSubBillingDay(sub.billingDay);
+    setSubCategory(sub.category);
+    setSubPaymentMethod(sub.paymentMethod);
+    setSubFundingSource(sub.fundingSource || "BCA");
+    setSubBillingIntervalMonths(sub.billingIntervalMonths || 1);
+    setSubIsActive(sub.isActive ?? true);
+    setShowAddSubForm(false);
+  };
+
+  const handleSaveEditedSub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSub || !subName.trim() || subAmount <= 0) return;
+
+    await db.subscriptions.update(editingSub.id!, {
+      name: subName.trim(),
+      amount: subAmount,
+      billingDay: subBillingDay,
+      category: subCategory,
+      paymentMethod: subPaymentMethod,
+      fundingSource: subFundingSource,
+      billingIntervalMonths: subBillingIntervalMonths,
+      isActive: subIsActive,
+    });
+
+    setEditingSub(null);
+    setSubName("");
+    setSubAmount(0);
     await processAutoSubscriptions();
   };
 
@@ -1442,11 +1479,26 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 </button>
               </div>
 
-              {/* Form Tambah Langganan Baru */}
-              {showAddSubForm && (
-                <form onSubmit={handleAddSubscription} className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-3 animate-slideDown text-xs">
-                  <div className="text-[10px] font-bold text-[var(--text-primary)] uppercase tracking-wide border-b border-[var(--border)] pb-1">
-                    Tambah Langganan Baru
+              {/* Form Tambah / Edit Langganan */}
+              {(showAddSubForm || editingSub) && (
+                <form onSubmit={editingSub ? handleSaveEditedSub : handleAddSubscription} className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl space-y-3 animate-slideDown text-xs shadow-sm">
+                  <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+                    <span className="text-[10px] font-bold text-[var(--text-primary)] uppercase tracking-wide">
+                      {editingSub ? `Edit Langganan: ${editingSub.name}` : "Tambah Langganan Baru"}
+                    </span>
+                    {editingSub && (
+                      <button
+                        type="button"
+                        onClick={() => setSubIsActive(!subIsActive)}
+                        className={`px-2 py-0.5 rounded text-[8.5px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                          subIsActive 
+                            ? "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/30" 
+                            : "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)]"
+                        }`}
+                      >
+                        {subIsActive ? "⚡ Auto-Post Aktif" : "⏸️ Paused"}
+                      </button>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -1567,17 +1619,18 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       </CustomSelect>
                     </div>
 
-                    {/* Kategori */}
-                    <div className="col-span-2 space-y-1">
-                      <span className="text-[9px] text-[var(--text-secondary)] font-bold block">Klasifikasi Anggaran</span>
+                    {/* Kategori Budget */}
+                    <div className="space-y-1 col-span-2">
+                      <span className="text-[9px] text-[var(--text-secondary)] font-bold block">Kategori Anggaran</span>
                       <CustomSelect
                         value={subCategory}
                         modal
-                        onChange={(v) => setSubCategory(v as any)}
+                        onChange={(v) => setSubCategory(v as TransactionCategory)}
                         buttonClassName="text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)]"
                       >
-                        <option value={TransactionCategory.Kebutuhan}>Kebutuhan Pokok (50% Anggaran)</option>
-                        <option value={TransactionCategory.Keinginan}>Keinginan / Jajan (30% Anggaran)</option>
+                        <option value={TransactionCategory.Kebutuhan}>Kebutuhan (Pokok)</option>
+                        <option value={TransactionCategory.Keinginan}>Keinginan (Jajan)</option>
+                        <option value={TransactionCategory.Tetap}>Tetap (Biaya Rutin / Langganan)</option>
                       </CustomSelect>
                     </div>
                   </div>
@@ -1585,16 +1638,19 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   <div className="flex gap-2 pt-1.5 border-t border-[var(--border)]">
                     <button
                       type="button"
-                      onClick={() => setShowAddSubForm(false)}
-                      className="flex-1 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-98 transition-all cursor-pointer"
+                      onClick={() => {
+                        setShowAddSubForm(false);
+                        setEditingSub(null);
+                      }}
+                      className="flex-1 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-98 transition-all cursor-pointer font-medium"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-hover)] active:scale-98 transition-all cursor-pointer"
+                      className="flex-1 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold hover:bg-[var(--accent-hover)] active:scale-98 transition-all cursor-pointer shadow-sm"
                     >
-                      Simpan Langganan
+                      {editingSub ? "Update Langganan" : "Simpan Langganan"}
                     </button>
                   </div>
                 </form>
@@ -1609,11 +1665,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 ) : (
                   subscriptions.map((sub) => {
                     const isCc = isCcOrPaylaterSource(sub.fundingSource) || sub.paymentMethod === PaymentMethod.BNPL;
-                    const borderCategoryClass = sub.category === "kebutuhan" 
-                      ? "border-l-[var(--accent)]" 
-                      : sub.category === "keinginan" 
-                      ? "border-l-amber-500" 
-                      : "border-l-purple-500";
+                    const borderCategoryClass = "border-l-[var(--accent)]";
 
                     // Hitung estimasi jatuh tempo berikutnya
                     const now = new Date();
@@ -1667,15 +1719,11 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                           <div className="flex items-center gap-1 border-l border-[var(--border)] pl-2">
                             <button
                               type="button"
-                              onClick={() => handleToggleSub(sub)}
-                              title={sub.isActive ? "Pause Auto-Post" : "Aktifkan Auto-Post"}
-                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${
-                                sub.isActive 
-                                  ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-200 hover:bg-[var(--warning-text)]/20" 
-                                  : "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 hover:bg-[var(--accent-light)]"
-                              }`}
+                              onClick={() => handleStartEditSub(sub)}
+                              title="Edit Langganan"
+                              className="p-1.5 rounded-lg border text-[var(--text-secondary)] bg-[var(--tab-bar)] border-[var(--border)] hover:bg-[var(--card)] hover:text-[var(--text-primary)] active:scale-90 transition-all cursor-pointer"
                             >
-                              {sub.isActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                              <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
