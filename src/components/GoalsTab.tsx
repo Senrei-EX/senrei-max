@@ -240,7 +240,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
             Target Tabungan Kustom
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Kelola tujuan menabung personal Anda di luar Tangga Prioritas primer
+            Kelola target menabung personal di luar Tangga Prioritas utama
           </p>
         </div>
 

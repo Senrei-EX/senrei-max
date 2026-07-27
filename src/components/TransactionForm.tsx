@@ -485,7 +485,7 @@ export default function TransactionForm({
               Pembayaran Tagihan
             </label>
             <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-0.5">
-              Pelunasan utang Kartu Kredit / PayLater
+              Bayar tagihan Kartu Kredit / PayLater
             </p>
           </div>
         </div>
@@ -611,7 +611,7 @@ export default function TransactionForm({
                 <option value={TransactionCategory.Kebutuhan}>Kebutuhan</option>
                 <option value={TransactionCategory.Keinginan}>Keinginan</option>
                 <option value={TransactionCategory.Tabungan}>Tabungan</option>
-                <option value={TransactionCategory.Tetap}>Tagihan & Langganan (Kos/Listrik/Streaming)</option>
+                <option value={TransactionCategory.Tetap}>Tetap (Tagihan & Langganan)</option>
               </CustomSelect>
             )}
           </div>
@@ -968,8 +968,8 @@ export default function TransactionForm({
           <div className="p-3 rounded-2xl bg-[var(--warning-text)]/10 border border-amber-200 text-[10px] text-[var(--warning-text)] flex items-start gap-2 animate-scaleIn">
             <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--warning-text)] font-bold" />
             <div>
-              <strong className="block font-semibold text-[var(--warning-text)]">Nudge Finansial: Amankan Fondasi Terlebih Dahulu!</strong>
-              Senrei menyarankan untuk menyelesaikan <strong className="text-[var(--accent)]">Dana Darurat (Tangga 1)</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom. Ini penting demi ketahanan keuangan Anda dari risiko darurat.
+              <strong className="block font-semibold text-[var(--warning-text)]">Nudge: Selesaikan Dana Darurat Dulu!</strong>
+              Senrei menyarankan untuk menyelesaikan <strong className="text-[var(--accent)]">Tahap 1: Dana Darurat</strong> sampai 100% sebelum mulai mengisi Target Finansial kustom demi ketahanan keuanganmu dari risiko darurat.
             </div>
           </div>
         )}

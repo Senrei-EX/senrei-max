@@ -115,7 +115,7 @@ export default function StageUnlockModal({
           ) : (
             <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/30 text-center mb-6">
               <p className="text-xs font-bold text-[var(--accent)]">🎉 SELAMAT! MANDIRI FINANSIAL SEJATI 🎉</p>
-              <p className="text-[10px] text-[var(--text-secondary)] mt-1">Kamu telah menyelesaikan seluruh 4 tingkat Tangga Prioritas Keuangan!</p>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-1">Kamu telah menyelesaikan seluruh Tangga Prioritas Keuangan!</p>
             </div>
           )}
 
@@ -123,7 +123,7 @@ export default function StageUnlockModal({
           {completedStage.id === "dana_anak" && (
             <div className="p-4 rounded-2xl bg-[var(--warning-text)]/10 border border-amber-100 space-y-2 mb-6 text-left">
               <h4 className="text-xs font-bold text-amber-805 flex items-center gap-1.5 uppercase tracking-wider">
-                <ShieldCheck className="h-4 w-4" /> Financial Unmeshment Guardrail
+                <ShieldCheck className="h-4 w-4" /> Pemisahan Finansial (Guardrail)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
                 <strong>Ingat saran Prita Ghozie:</strong> Masa depan pendidikan anak memang penting, tetapi 

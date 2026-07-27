@@ -672,7 +672,7 @@ export function ReportTab() {
                   <AlertCircle className="h-4.5 w-4.5 text-[var(--warning-text)] shrink-0" />
                   <span className="font-sans text-[11px] text-[var(--warning-text)]">
                     Kos kali ini <strong className="font-mono">{formatIDR(latestKos.amount)}</strong>, beda dari estimasi{" "}
-                    <strong className="font-mono">{formatIDR(fixedRent)}</strong>. Update jadi acuan baru mulai siklus depan?
+                    <strong className="font-mono">{formatIDR(fixedRent)}</strong>. Update jadi patokan baru mulai siklus depan?
                   </span>
                 </div>
                 <button

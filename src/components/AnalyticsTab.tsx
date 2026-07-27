@@ -964,11 +964,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
 
               <div className="p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl text-xs space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-secondary)]">Terboros:</span>
+                  <span className="text-[var(--text-secondary)]">Termahal:</span>
                   <strong className="text-[var(--text-primary)] font-bold">{mingguanStats.highestDay} ({formatIDR(mingguanStats.highestAmount)})</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-secondary)]">Terhemat:</span>
+                  <span className="text-[var(--text-secondary)]">Termurah:</span>
                   <strong className="text-[var(--text-primary)] font-bold">{mingguanStats.lowestDay} ({formatIDR(mingguanStats.lowestAmount)})</strong>
                 </div>
                 <div className="flex justify-between">

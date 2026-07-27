@@ -2015,10 +2015,10 @@ function UnifiedDebtAndInstallmentWidget({
           </div>
           <div>
             <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
-              Kewajiban & Cicilan
+              Tagihan Mendatang
             </h3>
             <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
-              {cardDebts.length} tagihan • {activePlansCount} cicilan aktif
+              Rincian kartu kredit, paylater, & cicilan yang perlu dilunasi
             </p>
           </div>
         </div>
