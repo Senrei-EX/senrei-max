@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
-import { PAYMENT_METHOD_CATEGORIES, getFundingSources } from "../lib/paymentRegistry";
+import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource } from "../lib/paymentRegistry";
 import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
@@ -1608,7 +1608,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                   </div>
                 ) : (
                   subscriptions.map((sub) => {
-                    const isCc = sub.paymentMethod === PaymentMethod.BNPL;
+                    const isCc = isCcOrPaylaterSource(sub.fundingSource) || sub.paymentMethod === PaymentMethod.BNPL;
                     return (
                       <div key={sub.id} className={`p-3 border rounded-xl flex items-center justify-between gap-3 transition-all ${sub.isActive ? "bg-[var(--card)] border-[var(--border)]" : "bg-[var(--card)]/50 border-[var(--border)] opacity-60"}`}>
                         <div className="space-y-1 text-left">
