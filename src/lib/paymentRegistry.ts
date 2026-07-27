@@ -220,6 +220,60 @@ export function getValidFundingCategoriesForPaymentMethod(
 }
 
 /**
+ * Resolves paymentMethodDetail, fundingSourceId, and valid funding sources
+ * given a fundingSourceId or paymentMethod enum.
+ * Smart SSOT filter that respects user's preferredFundingSources.
+ */
+export function resolvePaymentAndFunding(
+  fundingSourceId: string | undefined,
+  paymentMethodEnum: string | undefined,
+  preferredSources: string[] = [],
+  personalInstances: FundingSourceInstance[] = []
+): { paymentMethodDetail: string; fundingSourceId: string; validSources: FundingSourceInstance[] } {
+  const allSources = getFundingSources(personalInstances, true);
+  
+  // Filter by preferredSources if provided
+  const preferredFilter = preferredSources.length > 0 
+    ? allSources.filter(s => preferredSources.includes(s.id))
+    : allSources;
+  const availableSources = preferredFilter.length > 0 ? preferredFilter : allSources;
+
+  // 1. If fundingSourceId is provided, look it up first
+  if (fundingSourceId) {
+    const src = availableSources.find(s => s.id.toLowerCase() === fundingSourceId.toLowerCase())
+      || allSources.find(s => s.id.toLowerCase() === fundingSourceId.toLowerCase());
+    
+    if (src) {
+      const pmDetail = fundingCategoryToPaymentMethodCategory(src.category) || "Credit Card";
+      const validCategories = getValidFundingCategoriesForPaymentMethod(pmDetail);
+      const validSources = availableSources.filter(s => validCategories.includes(s.category));
+      return {
+        paymentMethodDetail: pmDetail,
+        fundingSourceId: src.id,
+        validSources: validSources.length > 0 ? validSources : [src],
+      };
+    }
+  }
+
+  // 2. Fallback to paymentMethodEnum mapping
+  let defaultPmDetail = "Bank Transfer";
+  if (paymentMethodEnum === "BNPL") defaultPmDetail = "Credit Card";
+  else if (paymentMethodEnum === "QRIS") defaultPmDetail = "QRIS";
+  else if (paymentMethodEnum === "EWallet") defaultPmDetail = "E-Wallet";
+  else if (paymentMethodEnum === "Cash") defaultPmDetail = "Cash";
+
+  const validCategories = getValidFundingCategoriesForPaymentMethod(defaultPmDetail);
+  const validSources = availableSources.filter(s => validCategories.includes(s.category));
+  const fallbackSource = validSources[0]?.id || availableSources[0]?.id || "BCA";
+
+  return {
+    paymentMethodDetail: defaultPmDetail,
+    fundingSourceId: fallbackSource,
+    validSources: validSources.length > 0 ? validSources : availableSources,
+  };
+}
+
+/**
  * Generate teks daftar funding source untuk system prompt LLM (api/parse-transaction.ts).
  * Kelompokkan per kategori instance.
  */

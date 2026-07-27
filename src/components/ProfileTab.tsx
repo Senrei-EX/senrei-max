@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
-import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource } from "../lib/paymentRegistry";
+import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource, resolvePaymentAndFunding, getValidFundingCategoriesForPaymentMethod } from "../lib/paymentRegistry";
 import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
@@ -490,8 +490,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setSubAmount(sub.amount);
     setSubBillingDay(sub.billingDay);
     setSubCategory(sub.category);
-    setSubPaymentMethod(sub.paymentMethod);
-    setSubFundingSource(sub.fundingSource || "BCA");
+
+    // Resolving SSOT Cara Bayar & Sumber Dana tanpa hardcode
+    const resolved = resolvePaymentAndFunding(
+      sub.fundingSource,
+      sub.paymentMethod,
+      profile.preferredFundingSources || [],
+      customFundingSources as any
+    );
+
+    setSubPaymentMethod(sub.paymentMethod || PaymentMethod.QRIS);
+    setSubFundingSource(resolved.fundingSourceId);
     setSubBillingIntervalMonths(sub.billingIntervalMonths || 1);
     setSubIsActive(sub.isActive ?? true);
     setShowAddSubForm(false);
@@ -500,6 +509,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const handleSaveEditedSub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSub || !subName.trim() || subAmount <= 0) return;
+
+    const oldName = editingSub.name;
 
     await db.subscriptions.update(editingSub.id!, {
       name: subName.trim(),
@@ -511,6 +522,35 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       billingIntervalMonths: subBillingIntervalMonths,
       isActive: subIsActive,
     });
+
+    // Sync reflektif ke transaksi siklus berjalan jika ada
+    const cycleStartDayVal = profile.cycleStartDay || 1;
+    const now = new Date();
+    let cycleStart = new Date(now.getFullYear(), now.getMonth(), cycleStartDayVal);
+    if (now.getDate() < cycleStartDayVal) {
+      cycleStart = new Date(now.getFullYear(), now.getMonth() - 1, cycleStartDayVal);
+    }
+
+    const allCurrentCycleTx = await db.transactions.where("timestamp").aboveOrEqual(cycleStart.getTime()).toArray();
+    const currentSubTx = allCurrentCycleTx.find(t => 
+      t.isFixedExpense && 
+      (t.aiDetails?.item?.toLowerCase() === oldName.toLowerCase() || 
+       t.description.toLowerCase().includes(oldName.toLowerCase()))
+    );
+
+    if (currentSubTx && currentSubTx.id) {
+      await db.transactions.update(currentSubTx.id, {
+        amount: subAmount,
+        category: subCategory,
+        paymentMethod: subPaymentMethod,
+        description: `Langganan ${subName.trim()}`,
+        aiDetails: {
+          ...(currentSubTx.aiDetails || {}),
+          item: subName.trim(),
+          fundingSource: subFundingSource,
+        }
+      });
+    }
 
     setEditingSub(null);
     setSubName("");
@@ -1578,9 +1618,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         onChange={(v) => {
                           const pm = v as PaymentMethod;
                           setSubPaymentMethod(pm);
-                          if (pm === PaymentMethod.Cash) setSubFundingSource("Cash Wallet");
-                          else if (pm === PaymentMethod.QRIS || pm === PaymentMethod.EWallet) setSubFundingSource("GoPay");
-                          else if (pm === PaymentMethod.BNPL) setSubFundingSource("SPayLater");
+                          const resolved = resolvePaymentAndFunding(undefined, pm, profile.preferredFundingSources || [], customFundingSources as any);
+                          if (resolved.fundingSourceId) {
+                            setSubFundingSource(resolved.fundingSourceId);
+                          }
                         }}
                         buttonClassName="text-[10px] rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)]"
                       >
@@ -1601,21 +1642,37 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                         onChange={(v) => setSubFundingSource(v)}
                         buttonClassName="text-[10px] rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 pr-8 text-[var(--text-primary)]"
                       >
-                        {["Tunai / Kas Kecil", "Bank Account", "Kartu Kredit", "E-Wallet", "PayLater / Limit Kredit"].map((catName) => {
-                          const combined = [
-                            ...ALL_FUNDING_SOURCES,
-                            ...customFundingSources
-                          ];
-                          const filtered = combined.filter(s => s.category === catName);
-                          if (filtered.length === 0) return null;
-                          return (
+                        {(() => {
+                          const userPreferred = profile.preferredFundingSources || [];
+                          const combined = getFundingSources(customFundingSources as any, true);
+                          const preferredFilter = userPreferred.length > 0
+                            ? combined.filter(s => userPreferred.includes(s.id))
+                            : combined;
+
+                          let pmDetailStr = "Bank Transfer";
+                          if (subPaymentMethod === PaymentMethod.BNPL) pmDetailStr = "Credit Card";
+                          else if (subPaymentMethod === PaymentMethod.QRIS) pmDetailStr = "QRIS";
+                          else if (subPaymentMethod === PaymentMethod.EWallet) pmDetailStr = "E-Wallet";
+                          else if (subPaymentMethod === PaymentMethod.Cash) pmDetailStr = "Cash";
+
+                          const validCats = getValidFundingCategoriesForPaymentMethod(pmDetailStr);
+                          const filteredSources = preferredFilter.filter(s => validCats.includes(s.category));
+                          const displaySources = filteredSources.length > 0 ? filteredSources : preferredFilter;
+
+                          const groups: Record<string, typeof displaySources> = {};
+                          displaySources.forEach(s => {
+                            if (!groups[s.category]) groups[s.category] = [];
+                            groups[s.category].push(s);
+                          });
+
+                          return Object.entries(groups).map(([catName, items]) => (
                             <optgroup key={catName} label={catName}>
-                              {filtered.map(s => (
+                              {items.map(s => (
                                 <option key={s.id} value={s.id}>{s.label}</option>
                               ))}
                             </optgroup>
-                          );
-                        })}
+                          ));
+                        })()}
                       </CustomSelect>
                     </div>
 

@@ -8,7 +8,7 @@ import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
 import { formatIDR } from "../lib/formatters";
 import { MERCHANT_CHANNELS, getMerchantChannelMeta, getCategoryBadgeStyle } from "../lib/categoryLabels";
-import { ALL_PAYMENT_METHODS, getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
+import { ALL_PAYMENT_METHODS, getFundingSources, resolvePaymentAndFunding, getValidFundingCategoriesForPaymentMethod, type FundingSourceInstance } from "../lib/paymentRegistry";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, getPersonalFundingInstances } from "../lib/db";
 
@@ -31,6 +31,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
   const [editPaymentMethod, setEditPaymentMethod] = useState<PaymentMethod>(PaymentMethod.QRIS);
   const [editPaymentMethodDetail, setEditPaymentMethodDetail] = useState<string>("QRIS");
   const [editFundingSource, setEditFundingSource] = useState<string>("BCA");
+  const userProfile = useLiveQuery(() => db.userProfile.toCollection().first());
   const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
   const allFundingSources: FundingSourceInstance[] = getFundingSources(personalInstances, false);
   const [editStageLink, setEditStageLink] = useState<string>("dana_darurat");
@@ -106,8 +107,17 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
     setEditAmount(tx.amount);
     setEditCategory(tx.category);
     setEditPaymentMethod(tx.paymentMethod);
-    setEditPaymentMethodDetail(tx.aiDetails?.paymentMethodDetail || "QRIS");
-    setEditFundingSource(tx.aiDetails?.fundingSource || "BCA");
+
+    // Resolving SSOT Cara Bayar & Sumber Dana tanpa hardcode
+    const resolved = resolvePaymentAndFunding(
+      tx.aiDetails?.fundingSource,
+      tx.paymentMethod,
+      userProfile?.preferredFundingSources || [],
+      personalInstances
+    );
+
+    setEditPaymentMethodDetail(resolved.paymentMethodDetail);
+    setEditFundingSource(resolved.fundingSourceId);
     setEditStageLink(tx.stageLink || "dana_darurat");
     setEditSubCategory(tx.subCategory || "cash");
     setEditInvestmentType(tx.investmentType);
@@ -562,7 +572,18 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                 <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Cara Bayar</label>
                 <CustomSelect
                   value={editPaymentMethodDetail}
-                  onChange={(v) => setEditPaymentMethodDetail(v)}
+                  onChange={(v) => {
+                    setEditPaymentMethodDetail(v);
+                    const validCats = getValidFundingCategoriesForPaymentMethod(v);
+                    const preferred = userProfile?.preferredFundingSources || [];
+                    const preferredFilter = preferred.length > 0
+                      ? allFundingSources.filter(s => preferred.includes(s.id))
+                      : allFundingSources;
+                    const filtered = preferredFilter.filter(s => validCats.includes(s.category));
+                    if (filtered.length > 0) {
+                      setEditFundingSource(filtered[0].id);
+                    }
+                  }}
                   buttonClassName="text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
                   {ALL_PAYMENT_METHODS.map((m) => (
@@ -579,9 +600,19 @@ export default function TransactionList({ transactions, onDeleteTransaction, onU
                   onChange={(v) => setEditFundingSource(v)}
                   buttonClassName="text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  {allFundingSources.map((s) => (
-                    <option key={s.id} value={s.id}>{s.label}</option>
-                  ))}
+                  {(() => {
+                    const preferred = userProfile?.preferredFundingSources || [];
+                    const preferredFilter = preferred.length > 0
+                      ? allFundingSources.filter(s => preferred.includes(s.id))
+                      : allFundingSources;
+                    const validCats = getValidFundingCategoriesForPaymentMethod(editPaymentMethodDetail);
+                    const filtered = preferredFilter.filter(s => validCats.includes(s.category));
+                    const displaySources = filtered.length > 0 ? filtered : preferredFilter;
+
+                    return displaySources.map((s) => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ));
+                  })()}
                 </CustomSelect>
               </div>
 
