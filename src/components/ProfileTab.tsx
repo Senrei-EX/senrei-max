@@ -645,7 +645,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
           {/* BOTTOM: Versi + Credit */}
           <div className="shrink-0 text-center text-xs text-white/70 font-sans space-y-1">
-            <p className="font-mono font-medium">v0.4.0 "Animus"</p>
+            <p className="font-mono font-medium">v0.4.5 "Animus"</p>
             <p className="text-[10px] text-white/60 italic">Forged Through a Leap of Faith — Robbi</p>
           </div>
         </motion.div>,
@@ -2089,7 +2089,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
       {/* VERSION FOOTER (tampil di semua halaman Settings) */}
       <p className="text-center text-[9px] text-[var(--text-muted)] font-sans">
-        Senrei <span className="font-mono font-medium">v0.4.0 "Animus"</span>
+        Senrei <span className="font-mono font-medium">v0.4.5 "Animus"</span>
       </p>
     </div>
   );
