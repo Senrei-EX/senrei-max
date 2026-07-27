@@ -201,8 +201,8 @@ export function computeDailySpendingSummary(
     cashOutToday += tx.amount;
   });
 
-  const paceToday = spentKebutuhanToday + spentKeinginanToday;
   const spentToday = spentKebutuhanToday + spentKeinginanToday + spentTetapToday;
+  const paceToday = spentToday;
   const dailyMax = calculateDailyBudget(
     incomeMonthly,
     totalDays,
@@ -215,9 +215,9 @@ export function computeDailySpendingSummary(
   );
 
   let status: "Aman" | "Nyaris" | "Over" = "Aman";
-  if (paceToday > dailyMax) {
+  if (spentToday > dailyMax) {
     status = "Over";
-  } else if (paceToday > dailyMax * 0.75) {
+  } else if (spentToday > dailyMax * 0.75) {
     status = "Nyaris";
   }
 
