@@ -243,40 +243,66 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
         </div>
 
         {/* Kategori 4: Buffer (Cadangan Biaya Tetap) */}
-        <div className={`bg-[var(--card)] p-3.5 rounded-2xl border ${bufferSpent > bufferTotal ? "border-[var(--danger-border)]" : "border-[var(--border)]"}`}>
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <div>
-              <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <Wallet className="h-4 w-4 text-[var(--info-text)]" />
-                Buffer Cadangan ({bufferTotal > 0 ? Math.round((Math.max(0, bufferTotal - bufferSpent) / bufferTotal) * 100) : 0}% sisa)
-              </h4>
-              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Untuk listrik, langganan & pengeluaran tak terduga</p>
-            </div>
-            {bufferSpent > bufferTotal && (
-              <div className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">
-                <AlertOctagon className="h-4 w-4" />
-                <span>Defisit</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
-            <span className={bufferSpent > bufferTotal ? "text-[var(--danger-text)] font-bold" : "text-[var(--text-secondary)] font-bold"}>{formatIDR(bufferSpent)}</span>
-            <span className="text-[var(--text-secondary)]">dari {formatIDR(bufferTotal)} (sisa {formatIDR(Math.max(0, bufferTotal - bufferSpent))})</span>
-          </div>
+        {(() => {
+          const sisaBuffer = Math.max(0, bufferTotal - bufferSpent);
+          const bufferPct = bufferTotal > 0 ? Math.round((sisaBuffer / bufferTotal) * 100) : 0;
+          const isDeficit = bufferSpent > bufferTotal;
 
-          <div className="relative w-full h-3 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
-            <motion.div
-              className={`h-full rounded-full ${bufferSpent > bufferTotal ? "bg-[var(--danger-text)]" : "bg-[var(--info-text)]"}`}
-              initial={{ width: 0 }}
-              animate={{ width: `${bufferTotal > 0 ? Math.min((bufferSpent / bufferTotal) * 100, 100) : 0}%` }}
-              transition={{ duration: 0.8 }}
-            />
-          </div>
-          {bufferSpent > bufferTotal && (
-            <p className="text-[9px] text-[var(--danger-text)] mt-1.5 italic font-sans">Buffer defisit! Kelebihan {formatIDR(bufferSpent - bufferTotal)} diambil dari sisa budget.</p>
-          )}
-        </div>
+          let statusText = "Sehat";
+          let badgeClass = "text-emerald-700 bg-emerald-50 border-emerald-200";
+          let barColor = "bg-[var(--accent)]";
+
+          if (isDeficit) {
+            statusText = "Defisit";
+            badgeClass = "text-rose-700 bg-rose-50 border-rose-200";
+            barColor = "bg-[var(--danger-text)]";
+          } else if (bufferPct <= 20) {
+            statusText = "Kritis";
+            badgeClass = "text-rose-700 bg-rose-50 border-rose-200";
+            barColor = "bg-[var(--danger-text)]";
+          } else if (bufferPct <= 50) {
+            statusText = "Waspada";
+            badgeClass = "text-amber-700 bg-amber-50 border-amber-200";
+            barColor = "bg-amber-500";
+          }
+
+          return (
+            <div className={`bg-[var(--card)] p-3.5 rounded-2xl border ${isDeficit ? "border-[var(--danger-border)]" : "border-[var(--border)]"}`}>
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <Wallet className="h-4 w-4 text-[var(--info-text)]" />
+                    Buffer Cadangan ({bufferPct}%)
+                  </h4>
+                  <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Untuk listrik, langganan & pengeluaran tak terduga</p>
+                </div>
+                <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badgeClass}`}>
+                  {isDeficit ? <AlertOctagon className="h-3.5 w-3.5" /> : bufferPct <= 50 ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                  <span>{statusText}</span>
+                </div>
+              </div>
+              
+              <div className="flex justify-between items-baseline text-xs font-mono mb-1.5">
+                <span className={isDeficit ? "text-[var(--danger-text)] font-bold" : "text-[var(--text-primary)] font-bold"}>{formatIDR(bufferSpent)}</span>
+                <span className="text-[var(--text-secondary)]">dari {formatIDR(bufferTotal)} (sisa {formatIDR(sisaBuffer)})</span>
+              </div>
+
+              <div className="relative w-full h-3 bg-[var(--tab-bar)] rounded-full overflow-hidden border border-[var(--border)]">
+                <motion.div
+                  className={`h-full rounded-full ${barColor}`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${bufferTotal > 0 ? Math.min((bufferSpent / bufferTotal) * 100, 100) : 0}%` }}
+                  transition={{ duration: 0.8 }}
+                />
+              </div>
+              {isDeficit ? (
+                <p className="text-[9px] text-[var(--danger-text)] mt-1.5 italic font-sans">Buffer defisit! Kelebihan {formatIDR(bufferSpent - bufferTotal)} diambil dari sisa budget.</p>
+              ) : bufferPct <= 30 ? (
+                <p className="text-[9px] text-[var(--warning-text)] mt-1.5 font-sans font-medium">⚠️ Buffer menipis — pertimbangkan hemat pengeluaran rutin.</p>
+              ) : null}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

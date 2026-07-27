@@ -1609,49 +1609,73 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                 ) : (
                   subscriptions.map((sub) => {
                     const isCc = isCcOrPaylaterSource(sub.fundingSource) || sub.paymentMethod === PaymentMethod.BNPL;
+                    const borderCategoryClass = sub.category === "kebutuhan" 
+                      ? "border-l-[var(--accent)]" 
+                      : sub.category === "keinginan" 
+                      ? "border-l-amber-500" 
+                      : "border-l-purple-500";
+
+                    // Hitung estimasi jatuh tempo berikutnya
+                    const now = new Date();
+                    let dueYear = now.getFullYear();
+                    let dueMonth = now.getMonth();
+                    if (now.getDate() > sub.billingDay) {
+                      dueMonth += (sub.billingIntervalMonths || 1);
+                    }
+                    const dueDate = new Date(dueYear, dueMonth, sub.billingDay);
+                    const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+                    const nextDueDateStr = `${dueDate.getDate()} ${monthNames[dueDate.getMonth()]}`;
+
                     return (
-                      <div key={sub.id} className={`p-3 border rounded-xl flex items-center justify-between gap-3 transition-all ${sub.isActive ? "bg-[var(--card)] border-[var(--border)]" : "bg-[var(--card)]/50 border-[var(--border)] opacity-60"}`}>
-                        <div className="space-y-1 text-left">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] font-bold text-[var(--text-primary)]">{sub.name}</span>
-                            <span className={`px-1.5 py-0.2 rounded-full border text-[7.5px] font-black uppercase tracking-wider ${sub.category === "kebutuhan" ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20" : "text-cyan-800 bg-cyan-50 border-cyan-100"}`}>
-                              {sub.category === "kebutuhan" ? "Pokok" : "Jajan"}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1 text-[8.5px] text-[var(--text-secondary)]">
-                            <span className="font-mono bg-[var(--tab-bar)] px-1 py-0.2 rounded text-[var(--text-primary)] flex items-center gap-0.5">
-                              <Calendar className="h-2.5 w-2.5" /> Tgl {sub.billingDay}
-                            </span>
-                            {sub.billingIntervalMonths && sub.billingIntervalMonths > 1 && (
-                              <span className="bg-purple-50 border border-purple-100 text-purple-750 px-1 py-0.2 rounded font-black">
-                                {sub.billingIntervalMonths === 3 ? "3 Bulanan" : sub.billingIntervalMonths === 6 ? "6 Bulanan" : sub.billingIntervalMonths === 12 ? "Tahunan" : `${sub.billingIntervalMonths} Bln`}
+                      <div 
+                        key={sub.id} 
+                        className={`p-3.5 border border-l-4 rounded-xl flex items-center justify-between gap-3 transition-all ${borderCategoryClass} ${
+                          sub.isActive 
+                            ? "bg-[var(--card)] border-[var(--border)] shadow-sm" 
+                            : "bg-[var(--card)]/40 border-[var(--border)] border-dashed opacity-60 grayscale"
+                        }`}
+                      >
+                        <div className="space-y-1 text-left min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-[var(--text-primary)] truncate">{sub.name}</span>
+                            {!sub.isActive && (
+                              <span className="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider bg-[var(--tab-bar)] text-[var(--text-muted)] border border-[var(--border)]">
+                                Paused
                               </span>
                             )}
-                            <span className="bg-[var(--tab-bar)] px-1 py-0.2 rounded text-[var(--text-primary)] flex items-center gap-0.5">
-                              <CreditCard className="h-2.5 w-2.5" /> {isCc ? "CC / PayLater" : "Debit / Tunai"} ({sub.fundingSource})
+                          </div>
+                          
+                          <div className="flex flex-wrap items-center gap-1.5 text-[9px] text-[var(--text-secondary)] font-sans">
+                            <span className="font-mono bg-[var(--tab-bar)] px-1.5 py-0.5 rounded text-[var(--text-primary)] font-medium">
+                              Tgl {sub.billingDay} {sub.billingIntervalMonths && sub.billingIntervalMonths > 1 ? `(${sub.billingIntervalMonths} Bln)` : "setiap bln"}
+                            </span>
+                            <span className="bg-[var(--tab-bar)] px-1.5 py-0.5 rounded text-[var(--text-primary)] font-medium">
+                              {sub.fundingSource || (isCc ? "CC / PayLater" : "Debit / Tunai")}
+                            </span>
+                            <span className="text-[var(--text-muted)] font-mono text-[8.5px]">
+                              • Jatuh tempo: {nextDueDateStr}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-right space-y-0.5">
-                            <span className="text-[11px] font-mono font-black text-[var(--text-primary)] block">
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="text-right">
+                            <span className="text-sm font-mono font-black text-[var(--text-primary)] block tracking-tight">
                               {formatIDR(sub.amount)}
                             </span>
-                            {sub.lastPostedMonth && (
-                              <span className="text-[8px] text-[var(--text-secondary)] font-mono">
-                                Posted: {sub.lastPostedMonth}
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-1 border-l border-[var(--border)] pl-2">
                             <button
                               type="button"
                               onClick={() => handleToggleSub(sub)}
-                              title={sub.isActive ? "Matikan Auto-Post" : "Aktifkan Auto-Post"}
-                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${sub.isActive ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-100 hover:bg-[var(--warning-text)]/20" : "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 hover:bg-[var(--accent-light)]"}`}
+                              title={sub.isActive ? "Pause Auto-Post" : "Aktifkan Auto-Post"}
+                              className={`p-1.5 rounded-lg border transition-all active:scale-90 cursor-pointer ${
+                                sub.isActive 
+                                  ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-amber-200 hover:bg-[var(--warning-text)]/20" 
+                                  : "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20 hover:bg-[var(--accent-light)]"
+                              }`}
                             >
-                              {sub.isActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                              {sub.isActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                             </button>
                             <button
                               type="button"
@@ -1659,7 +1683,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                               title="Hapus Langganan"
                               className="p-1.5 rounded-lg border text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] hover:bg-[var(--danger-bg)] active:scale-90 transition-all cursor-pointer"
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
