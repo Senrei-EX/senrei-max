@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory } from "../types";
+import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory, Transaction } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
 import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource, resolvePaymentAndFunding, getValidFundingCategoriesForPaymentMethod } from "../lib/paymentRegistry";
 import { confirmAsync, useToast } from "./ui/Toast";
@@ -41,7 +41,8 @@ import {
   Sparkles,
   RefreshCw,
   CheckCircle2,
-  Download
+  Download,
+  X
 } from "lucide-react";
 
 interface ProfileTabProps {
@@ -263,6 +264,14 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [subFundingSource, setSubFundingSource] = useState("BCA");
   const [subBillingIntervalMonths, setSubBillingIntervalMonths] = useState<number>(1);
   const [subIsActive, setSubIsActive] = useState<boolean>(true);
+
+  // Micro 3 Price Change Impact Modal State
+  const [pendingPriceChangeSub, setPendingPriceChangeSub] = useState<{
+    sub: Subscription;
+    newAmount: number;
+    postedTx: Transaction | null;
+  } | null>(null);
+  const [priceChangeImpact, setPriceChangeImpact] = useState<"next_month" | "correct_current">("next_month");
 
   const [pinLockEnabled, setPinLockEnabled] = useState(profile.pinLockEnabled || false);
   const [pinLockCode, setPinLockCode] = useState(profile.pinLockCode || "");
@@ -512,18 +521,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
     const oldName = editingSub.name;
 
-    await db.subscriptions.update(editingSub.id!, {
-      name: subName.trim(),
-      amount: subAmount,
-      billingDay: subBillingDay,
-      category: subCategory,
-      paymentMethod: subPaymentMethod,
-      fundingSource: subFundingSource,
-      billingIntervalMonths: subBillingIntervalMonths,
-      isActive: subIsActive,
-    });
-
-    // Sync reflektif ke transaksi siklus berjalan jika ada
+    // Hitung tanggal awal siklus berjalan
     const cycleStartDayVal = profile.cycleStartDay || 1;
     const now = new Date();
     let cycleStart = new Date(now.getFullYear(), now.getMonth(), cycleStartDayVal);
@@ -538,14 +536,48 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
        t.description.toLowerCase().includes(oldName.toLowerCase()))
     );
 
-    if (currentSubTx && currentSubTx.id) {
-      await db.transactions.update(currentSubTx.id, {
-        amount: subAmount,
+    // Jika harga berubah DAN transaksi bulan ini sudah ter-post ➔ Tampilkan modal Micro 3 (Dampak Harga Baru)
+    if (editingSub.amount !== subAmount && currentSubTx) {
+      setPendingPriceChangeSub({
+        sub: editingSub,
+        newAmount: subAmount,
+        postedTx: currentSubTx,
+      });
+      return;
+    }
+
+    // Jika nominal tidak berubah ➔ Eksekusi simpan langsung
+    await executeFinalSubSave(editingSub, currentSubTx, "correct_current");
+  };
+
+  const executeFinalSubSave = async (
+    targetSub: Subscription,
+    postedTx: Transaction | null,
+    impact: "next_month" | "correct_current"
+  ) => {
+    await db.subscriptions.update(targetSub.id!, {
+      name: subName.trim(),
+      amount: subAmount,
+      billingDay: subBillingDay,
+      category: subCategory,
+      paymentMethod: subPaymentMethod,
+      fundingSource: subFundingSource,
+      billingIntervalMonths: subBillingIntervalMonths,
+      isActive: subIsActive,
+    });
+
+    if (postedTx && postedTx.id) {
+      // Jika "Harga Naik" ➔ Simpan transaksi ter-post hari ini pada harga lama
+      // Jika "Salah Input" ➔ Update transaksi ter-post hari ini ke harga baru
+      const updatedAmount = impact === "correct_current" ? subAmount : targetSub.amount;
+
+      await db.transactions.update(postedTx.id, {
+        amount: updatedAmount,
         category: subCategory,
         paymentMethod: subPaymentMethod,
         description: `Langganan ${subName.trim()}`,
         aiDetails: {
-          ...(currentSubTx.aiDetails || {}),
+          ...(postedTx.aiDetails || {}),
           item: subName.trim(),
           fundingSource: subFundingSource,
         }
@@ -553,6 +585,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
 
     setEditingSub(null);
+    setPendingPriceChangeSub(null);
     setSubName("");
     setSubAmount(0);
     await processAutoSubscriptions();
@@ -2220,6 +2253,79 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       <p className="text-center text-[9px] text-[var(--text-muted)] font-sans">
         Senrei <span className="font-mono font-medium">v0.4.5 "Animus"</span>
       </p>
+
+      {/* Micro 3 Modal: Dampak Harga Baru */}
+      {pendingPriceChangeSub && (
+        <Overlay onClick={() => setPendingPriceChangeSub(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-xs w-full space-y-3 shadow-xl font-sans text-left animate-scaleIn">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+              <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wide">
+                Dampak Harga Baru
+              </h4>
+              <button
+                type="button"
+                onClick={() => setPendingPriceChangeSub(null)}
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
+              Nominal langganan diubah dari <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(pendingPriceChangeSub.sub.amount)}</span> menjadi <span className="font-mono font-bold text-[var(--accent)]">{formatIDR(pendingPriceChangeSub.newAmount)}</span>.
+            </p>
+
+            <div className="space-y-2 pt-1">
+              <label 
+                onClick={() => setPriceChangeImpact("next_month")}
+                className={`p-2.5 rounded-xl border flex items-start gap-2 cursor-pointer transition-all ${
+                  priceChangeImpact === "next_month" 
+                    ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--text-primary)] shadow-sm" 
+                    : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--tab-bar)]"
+                }`}
+              >
+                <input type="radio" checked={priceChangeImpact === "next_month"} readOnly className="mt-0.5 accent-[var(--accent)]" />
+                <div className="text-left">
+                  <span className="text-xs font-bold block text-[var(--text-primary)]">🟢 1. Harga Naik</span>
+                  <span className="text-[9.5px] text-[var(--text-secondary)] block mt-0.5">Mulai bulan depan (transaksi hari ini tetap)</span>
+                </div>
+              </label>
+
+              <label 
+                onClick={() => setPriceChangeImpact("correct_current")}
+                className={`p-2.5 rounded-xl border flex items-start gap-2 cursor-pointer transition-all ${
+                  priceChangeImpact === "correct_current" 
+                    ? "bg-[var(--accent-light)] border-[var(--accent)] text-[var(--text-primary)] shadow-sm" 
+                    : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--tab-bar)]"
+                }`}
+              >
+                <input type="radio" checked={priceChangeImpact === "correct_current"} readOnly className="mt-0.5 accent-[var(--accent)]" />
+                <div className="text-left">
+                  <span className="text-xs font-bold block text-[var(--text-primary)]">⚪ 2. Salah Input</span>
+                  <span className="text-[9.5px] text-[var(--text-secondary)] block mt-0.5">Update transaksi hari ini ke harga baru</span>
+                </div>
+              </label>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
+              <button
+                type="button"
+                onClick={() => setPendingPriceChangeSub(null)}
+                className="flex-1 py-1.5 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] text-xs font-medium bg-[var(--card)] hover:bg-[var(--tab-bar)] active:scale-95 transition-all cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => executeFinalSubSave(pendingPriceChangeSub.sub, pendingPriceChangeSub.postedTx, priceChangeImpact)}
+                className="flex-1 py-1.5 rounded-xl bg-[var(--accent)] text-white text-xs font-bold hover:bg-[var(--accent-hover)] active:scale-95 transition-all cursor-pointer shadow-sm"
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
+        </Overlay>
+      )}
     </div>
   );
 }
