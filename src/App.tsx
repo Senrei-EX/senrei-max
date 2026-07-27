@@ -2107,6 +2107,19 @@ function UnifiedDebtAndInstallmentWidget({
 
               const isExpanded = expandedCardId === card.id;
 
+              const allCardTxs = (transactions || []).filter(tx =>
+                tx.aiDetails?.fundingSource === card.id && tx.timestamp <= today.getTime()
+              );
+              const installmentTxs = allCardTxs.filter(tx => tx.isInstallment === true);
+              const regularTxs = allCardTxs.filter(tx => !tx.isInstallment && !tx.isCcPayment);
+              const paymentTxs = (transactions || []).filter(tx =>
+                tx.isCcPayment === true && tx.paidCardId === card.id && tx.timestamp <= today.getTime()
+              );
+
+              const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => {
+                return sum + tx.amount;
+              }, 0);
+
               return (
                 <div key={card.id} className="rounded-xl border border-[var(--border)] overflow-hidden">
                   <button
@@ -2130,6 +2143,109 @@ function UnifiedDebtAndInstallmentWidget({
                       </div>
                     </div>
                   </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-[var(--border)] bg-[var(--card)] p-3 space-y-3 animate-scaleIn">
+                      {installmentTxs.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-black text-[var(--warning-text)] uppercase tracking-wider flex items-center gap-1">
+                            <Receipt className="h-3 w-3" /> Cicilan Aktif
+                          </span>
+                          {installmentTxs.map(tx => {
+                            const perMonth = tx.amount;
+                            const idx = tx.installmentIndex || 1;
+                            const total = tx.tenor || 1;
+                            const remaining = total - idx + 1;
+                            const progressPct = Math.round((idx / total) * 100);
+                            const badgeColor = remaining <= 1 ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20"
+                              : remaining <= 4 ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)]"
+                              : "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
+                            return (
+                              <div key={tx.id} className="p-2.5 bg-[var(--warning-text)]/10/50 border border-[var(--border)] rounded-xl space-y-1.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-[10px] font-semibold text-[var(--text-primary)] leading-snug">{tx.description}</span>
+                                  <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
+                                    Sisa {remaining} bln
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between text-[9px] text-[var(--text-secondary)]">
+                                  <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
+                                  <span>Bulan {idx}/{total}</span>
+                                </div>
+                                <div className="w-full bg-[var(--border)] rounded-full h-1">
+                                  <div className="bg-[var(--warning-text)]/100 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {regularTxs.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1">
+                            <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran
+                          </span>
+                          {regularTxs.slice(0, 8).map(tx => (
+                            <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-medium text-[var(--text-primary)] block truncate">{tx.description}</span>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  {tx.aiDetails?.merchantChannel && (
+                                    <span className="text-[8px] text-fuchsia-600 font-medium">
+                                      {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji}
+                                    </span>
+                                  )}
+                                  <span className="text-[8px] text-[var(--text-muted)] font-mono">
+                                    {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] shrink-0">{formatIDR(tx.amount)}</span>
+                            </div>
+                          ))}
+                          {regularTxs.length > 8 && (
+                            <p className="text-[9px] text-[var(--text-muted)] text-center">+{regularTxs.length - 8} transaksi lainnya</p>
+                          )}
+                        </div>
+                      )}
+
+                      {paymentTxs.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-black text-[var(--accent)] uppercase tracking-wider flex items-center gap-1">
+                            <ArrowDownCircle className="h-3 w-3" /> Riwayat Pelunasan
+                          </span>
+                          {paymentTxs.map(tx => (
+                            <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
+                              <div>
+                                <span className="text-[10px] font-medium text-[var(--accent)] block">{tx.description}</span>
+                                <span className="text-[8px] text-[var(--text-muted)] font-mono">
+                                  {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-mono font-bold text-[var(--accent)] shrink-0">−{formatIDR(tx.amount)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-[var(--border)] space-y-1">
+                        {monthlyInstallmentTotal > 0 && (
+                          <div className="flex justify-between text-[9px]">
+                            <span className="text-[var(--text-secondary)]">Cicilan bulan ini</span>
+                            <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(monthlyInstallmentTotal)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-[9px]">
+                          <span className="text-[var(--text-secondary)]">Total belum lunas</span>
+                          <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(card.outstanding)}</span>
+                        </div>
+                        {installmentTxs.length === 0 && regularTxs.length === 0 && paymentTxs.length === 0 && (
+                          <p className="text-[9px] text-[var(--text-muted)] text-center py-1">Belum ada rincian transaksi tercatat via AI parser</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })
