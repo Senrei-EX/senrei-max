@@ -221,3 +221,25 @@ export const DailyBudget = {
     return Math.max(0, Math.round((allocatedKebutuhan - fixedExpenses + allocatedKeinginan) / totalDaysInMonth));
   }
 };
+
+export function getDynamicActivityFromCategory(
+  merchantCategory?: string | null,
+  category?: string | null,
+  isCcPayment?: boolean
+): string {
+  if (isCcPayment) return "Bayar Tagihan";
+  if (category === "tabungan") return "Nabung";
+
+  const mc = (merchantCategory || "").toLowerCase().trim();
+  if (mc.includes("kopi") || mc.includes("cemilan") || mc.includes("snack")) return "Jajan";
+  if (mc.includes("makanan") || mc.includes("pokok") || mc.includes("kuliner")) return "Makan";
+  if (mc.includes("belanja")) return "Belanja";
+  if (mc.includes("transport")) return "Transport";
+  if (mc.includes("tagihan") || mc.includes("utilitas")) return "Bayar Tagihan";
+  if (mc.includes("pakaian") || mc.includes("fashion")) return "Fashion";
+  if (mc.includes("hiburan") || mc.includes("hobi") || mc.includes("gaya hidup")) return "Hiburan";
+  if (mc.includes("kesehatan") || mc.includes("skincare")) return "Kesehatan";
+  if (mc.includes("investasi")) return "Investasi";
+
+  return "Beli";
+}

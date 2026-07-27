@@ -1,6 +1,7 @@
 import Dexie, { Table } from "dexie";
 import { Transaction, Stage, UserProfile, TransactionCategory, Goal, LivingCostEstimateCache, Subscription, PaymentMethod, AiOverride, InstallmentPlan } from "../types";
 import { FundingSourceInstance } from "./paymentRegistry";
+import { getDynamicActivityFromCategory } from "./categoryLabels";
 
 export interface PaymentMethodInstanceRow extends FundingSourceInstance {
   id: string; // instance id (sama dg label unik, e.g. "BCA Visa", "Kartu BCA saya")
@@ -684,4 +685,42 @@ export async function updateGoal(id: number, changes: Partial<Goal>): Promise<vo
 
 export async function deleteGoal(id: number): Promise<void> {
   await db.goals.delete(id);
+}
+
+// -------------------------------------------------------------
+// MIGRATION: Auto-update existing transaction activities
+// -------------------------------------------------------------
+export async function migrateExistingTransactionActivities(): Promise<void> {
+  try {
+    const txs = await db.transactions.toArray();
+    let updatedCount = 0;
+
+    for (const tx of txs) {
+      if (!tx.id) continue;
+      const currentActivity = tx.aiDetails?.activity;
+      const merchantCategory = tx.aiDetails?.merchantCategory;
+      const isCcPayment = tx.isCcPayment;
+      const category = tx.category;
+
+      const dynamicActivity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment);
+
+      // Upgrade if activity was hardcoded "Makan" or "Bayar" when merchantCategory is specific (e.g. Kopi & Cemilan -> Jajan)
+      if (currentActivity === "Makan" || currentActivity === "Bayar" || !currentActivity) {
+        if (currentActivity !== dynamicActivity) {
+          const newAiDetails = {
+            ...(tx.aiDetails || {}),
+            activity: dynamicActivity,
+          };
+          await db.transactions.update(tx.id, { aiDetails: newAiDetails });
+          updatedCount++;
+        }
+      }
+    }
+
+    if (updatedCount > 0) {
+      console.log(`[Auto-Migration] Updated ${updatedCount} transactions with dynamic activity labels.`);
+    }
+  } catch (err) {
+    console.error("[Auto-Migration] Error migrating transaction activities:", err);
+  }
 }

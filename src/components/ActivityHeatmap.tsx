@@ -47,7 +47,9 @@ export default function ActivityHeatmap({
         dailyTotalSpent[dayNum] = 0;
       }
       dailyTransactions[dayNum].push(tx);
-      dailyTotalSpent[dayNum] += tx.amount;
+      if (tx.category !== TransactionCategory.Tabungan && !tx.isCcPayment) {
+        dailyTotalSpent[dayNum] += tx.amount;
+      }
     }
   });
 

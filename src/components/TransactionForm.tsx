@@ -10,7 +10,7 @@ import {
   FUNDING_CATEGORY_NAMES,
   type FundingSourceInstance,
 } from "../lib/paymentRegistry";
-import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES } from "../lib/categoryLabels";
+import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES, getDynamicActivityFromCategory } from "../lib/categoryLabels";
 import { 
   PlusCircle, 
   Wallet, 
@@ -361,8 +361,7 @@ export default function TransactionForm({
     else if (paymentMethodDetail === "Unpaid / Debt") primaryPaymentMethod = PaymentMethod.Pinjol;
 
     // Deduce activity
-    const activity = isCcPayment ? "Bayar Tagihan" : (category === TransactionCategory.Tabungan ? "Nabung" : 
-                     (/makan|kopi|cemilan/i.test(merchantCategory)) ? "Makan" : "Bayar");
+    const activity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment);
 
     const finalDescription = isCcPayment ? `Bayar Tagihan ${paidCardId}` : description.trim();
     const finalCategory = isCcPayment ? TransactionCategory.Kebutuhan : category;
