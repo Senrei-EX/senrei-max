@@ -120,7 +120,7 @@ export interface DailyBudgetResult {
   spentToday: number; // total_today = Pokok + Jajan + Tetap
   paceToday: number; // pace_today = Pokok + Jajan
   dailyMax: number;
-  status: "AMAN" | "PERLU DIREM" | "KELEBIHAN";
+  status: "Aman" | "Nyaris" | "Over";
   spentKebutuhanToday: number;
   spentKeinginanToday: number;
   spentTetapToday: number;
@@ -163,7 +163,7 @@ export function computeDailySpendingSummary(
   let spentKeinginanToday = 0;
   let spentTetapToday = 0;
 
-  // Accrual vs cash-flow split (per prompt-spend-tracker-revised-1 line 102)
+  // Accrual vs cash-flow split
   let directToday = 0;        // cash / debit / qris (langsung)
   let ccPaylaterToday = 0;    // CC / PayLater (cicilan + non-cicilan, full di hari jatuh tempo masing-masing)
   let ccPaylaterUnpaid = 0;   // portion CC/PL non-cicilan yg BELUM cair (belum dibayar tagihannya)
@@ -178,43 +178,27 @@ export function computeDailySpendingSummary(
 
     const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
     const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
-                           tx.paymentMethod === "pinjol" || 
                            tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
                            tx.aiDetails?.paymentMethodDetail === "PayLater" ||
                            isCardFunding;
 
-    // debt_payment (pelunasan tagihan CC/PL non-cicilan) -> masuk cash-out, TIDAK ke kategori manapun
-    if (tx.isCcPayment) {
-      cashOutToday += tx.amount;
-      return;
+    if (tx.isFixedExpense) {
+      spentTetapToday += tx.amount;
+    } else {
+      if (tx.category === TransactionCategory.Kebutuhan) spentKebutuhanToday += tx.amount;
+      else if (tx.category === TransactionCategory.Keinginan) spentKeinginanToday += tx.amount;
     }
 
-    // Expense hari ini
     if (isCcOrPaylater) {
-      // CC/PayLater (cicilan + non-cicilan) -> accrual penuh hari ini
       ccPaylaterToday += tx.amount;
-      if (!tx.isInstallment) {
-        // non-cicilan: belum cair (tagihan belum dibayar) -> tidak masuk cash-out
+      if (!tx.isCcPayment) {
         ccPaylaterUnpaid += tx.amount;
-      } else {
-        // cicilan yang jatuh tempo hari ini -> sudah cair
-        cashOutToday += tx.amount;
       }
     } else {
-      // cash / debit / qris -> langsung cair
       directToday += tx.amount;
-      cashOutToday += tx.amount;
     }
 
-    // Kategori budget: CC/PL non-cicilan TETAP masuk pengeluaran hari itu (akrual),
-    // cicilan juga masuk. Semua kategori dihitung tanpa kecuali kartu.
-    if (tx.category === TransactionCategory.Kebutuhan) {
-      spentKebutuhanToday += tx.amount;
-    } else if (tx.category === TransactionCategory.Keinginan) {
-      spentKeinginanToday += tx.amount;
-    } else if (tx.category === TransactionCategory.Tetap) {
-      spentTetapToday += tx.amount;
-    }
+    cashOutToday += tx.amount;
   });
 
   const paceToday = directToday + ccPaylaterToday;
@@ -230,11 +214,11 @@ export function computeDailySpendingSummary(
     isFirstCyclePartial
   );
 
-  let status: "AMAN" | "PERLU DIREM" | "KELEBIHAN" = "AMAN";
+  let status: "Aman" | "Nyaris" | "Over" = "Aman";
   if (paceToday > dailyMax) {
-    status = "KELEBIHAN";
+    status = "Over";
   } else if (paceToday > dailyMax * 0.75) {
-    status = "PERLU DIREM";
+    status = "Nyaris";
   }
 
   return {
@@ -260,19 +244,19 @@ export function computeDailySpendingSummary(
 /**
  * Menghitung status batas harian.
  */
-export function getDailyStatus(spentToday: number, dailyMax: number): "AMAN" | "PERLU DIREM" | "KELEBIHAN" {
-  if (spentToday > dailyMax) return "KELEBIHAN";
-  if (spentToday > dailyMax * 0.75) return "PERLU DIREM";
-  return "AMAN";
+export function getDailyStatus(spentToday: number, dailyMax: number): "Aman" | "Nyaris" | "Over" {
+  if (spentToday > dailyMax) return "Over";
+  if (spentToday > dailyMax * 0.75) return "Nyaris";
+  return "Aman";
 }
 
 /**
  * Menghitung kelas style dari status batas harian.
  */
-export function getStatusStyle(status: "AMAN" | "PERLU DIREM" | "KELEBIHAN"): { textClass: string; bgClass: string } {
-  if (status === "KELEBIHAN") {
+export function getStatusStyle(status: "Aman" | "Nyaris" | "Over"): { textClass: string; bgClass: string } {
+  if (status === "Over") {
     return { textClass: "text-rose-600", bgClass: "bg-rose-50 border-rose-100" };
-  } else if (status === "PERLU DIREM") {
+  } else if (status === "Nyaris") {
     return { textClass: "text-amber-700", bgClass: "bg-amber-50 border-amber-100" };
   } else {
     return { textClass: "text-emerald-800", bgClass: "bg-emerald-50 border-emerald-100" };
