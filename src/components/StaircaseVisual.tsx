@@ -35,7 +35,7 @@ export default function StaircaseVisual({ stages, profile, onToggleDisplayMode, 
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight">
-            Tangga Target
+            Tangga Prioritas
           </h3>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
             Klik tangga untuk detail

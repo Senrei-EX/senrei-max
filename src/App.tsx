@@ -2,7 +2,7 @@ import { CC_PAYLATER_IDS, CC_PAYLATER_CONFIG } from "./lib/paymentRegistry";
 import { triggerHaptic } from "./lib/haptics";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
+import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, verifyPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
 import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, deleteTransaction } from "./lib/transactionService";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
@@ -97,7 +97,7 @@ export default function App() {
   const [profileSubSection, setProfileSubSection] = useState<"profil" | "expenses" | "targets" | "custom_ai" | "about">("profil");
   
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
-  const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [quickDepositStageId, setQuickDepositStageId] = useState<string | null>(null);
   
@@ -673,8 +673,8 @@ export default function App() {
                 onChange={async (e) => {
                   const val = e.target.value.replace(/[^0-9]/g, "");
                   if (val.length === 4 || val.length === 6) {
-                    const hashed = await hashPin(val);
-                    if (hashed === profile.pinLockCode) {
+                    const isValid = await verifyPin(val, profile.pinLockCode);
+                    if (isValid) {
                       setPinVerified(true);
                       setPinAttempts(0);
                     } else {
@@ -731,8 +731,8 @@ export default function App() {
                 <button
                   onClick={async () => {
                     if (!pinRecoveryAnswer.trim()) { setPinRecoveryError("Isi jawaban terlebih dahulu."); return; }
-                    const hashed = await hashPin(pinRecoveryAnswer.toLowerCase().trim());
-                    if (hashed === profile.pinSecurityAnswer) {
+                    const isValidAnswer = await verifyPin(pinRecoveryAnswer.toLowerCase().trim(), profile.pinSecurityAnswer);
+                    if (isValidAnswer) {
                       // Correct answer — unlock + clear PIN for them to set new one
                       const updated = { ...profile, pinLockEnabled: false, pinLockCode: undefined, pinSecurityQuestion: undefined, pinSecurityAnswer: undefined };
                       await db.userProfile.put(updated);

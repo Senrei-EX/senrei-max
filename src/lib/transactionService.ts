@@ -35,6 +35,13 @@ interface SaveTxInput {
 
 /** Expense biasa (cash/debit/qris/CC/paylater non-cicilan) — 1 row. */
 export async function addExpense(txData: SaveTxInput): Promise<void> {
+  if (!txData.amount || txData.amount <= 0) {
+    throw new Error("Nominal transaksi harus lebih dari 0.");
+  }
+  if (!txData.description || !txData.description.trim()) {
+    throw new Error("Deskripsi transaksi tidak boleh kosong.");
+  }
+
   const finalTimestamp = txData.timestamp || Date.now();
   await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals], async () => {
     const newTx: Transaction = {
@@ -53,9 +60,9 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
         const txDate = new Date(finalTimestamp);
         const billingDay = Math.max(1, Math.min(28, txDate.getDate()));
         const currentYearMonth = `${txDate.getFullYear()}-${String(txDate.getMonth() + 1).padStart(2, "0")}`;
-        let fundingSource = txData.aiDetails?.fundingSource || "BCA";
-        if (txData.paymentMethod === PaymentMethod.Cash && fundingSource === "BCA") fundingSource = "Cash Wallet";
-        else if (txData.paymentMethod === PaymentMethod.BNPL && fundingSource === "BCA") fundingSource = "SPayLater";
+        let fundingSource = txData.aiDetails?.fundingSource || "Cash Wallet";
+        if (txData.paymentMethod === PaymentMethod.Cash) fundingSource = "Cash Wallet";
+        else if (txData.paymentMethod === PaymentMethod.BNPL && fundingSource === "Cash Wallet") fundingSource = "SPayLater";
         await db.subscriptions.add({
           name: subName,
           amount: txData.amount,
@@ -69,25 +76,40 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
       }
     }
 
-    await saveAiOverride(txData);
+    try {
+      await saveAiOverride(txData);
+    } catch (e) {
+      console.warn("Save AI override failed:", e);
+    }
     await syncStagesProgress();
   });
 }
 
 /** Cicilan (installment) — explode N bulan + (P3b) entity installment_plan. */
 export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
+  if (!txData.amount || txData.amount <= 0) {
+    throw new Error("Nominal cicilan harus lebih dari 0.");
+  }
   const tenor = txData.tenor || 1;
+  if (tenor < 1 || !Number.isInteger(tenor)) {
+    throw new Error("Tenor cicilan harus berupa angka bulat positif.");
+  }
+
   const finalTimestamp = txData.timestamp || Date.now();
   await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     if (tenor > 1) {
-      const monthlyAmount = Math.round(txData.amount / tenor);
+      // Precise division: Math.floor base monthly + remainder to final cycle
+      const baseMonthly = Math.floor(txData.amount / tenor);
+      const remainder = txData.amount - (baseMonthly * tenor);
       const baseDate = new Date(finalTimestamp);
+
       for (let i = 0; i < tenor; i++) {
         const t = new Date(baseDate.getTime());
         t.setMonth(baseDate.getMonth() + i);
+        const cycleAmount = i === tenor - 1 ? baseMonthly + remainder : baseMonthly;
         const newTx: Transaction = {
           ...txData,
-          amount: monthlyAmount,
+          amount: cycleAmount,
           description: `${txData.description} (Bulan ${i + 1}/${tenor})`,
           timestamp: t.getTime(),
           source: txData.source || "manual",
@@ -103,7 +125,7 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
         description: txData.description,
         totalAmount: txData.amount,
         tenor,
-        monthlyAmount,
+        monthlyAmount: baseMonthly,
         startDate: finalTimestamp,
         paidCycles: 0,
         status: "active",
@@ -117,13 +139,24 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
       } as Transaction);
     }
 
-    await saveAiOverride(txData);
+    try {
+      await saveAiOverride(txData);
+    } catch (e) {
+      console.warn("Save AI override failed:", e);
+    }
     await syncStagesProgress();
   });
 }
 
 /** Pelunasan tagihan CC/PayLater (isCcPayment=true, non-installment). */
 export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
+  if (!txData.amount || txData.amount <= 0) {
+    throw new Error("Nominal pelunasan tagihan harus lebih dari 0.");
+  }
+  if (txData.isCcPayment && !txData.paidCardId?.trim()) {
+    throw new Error("Nama kartu/tagihan yang dilunasi wajib ditentukan.");
+  }
+
   const finalTimestamp = txData.timestamp || Date.now();
   await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
     await db.transactions.add({
@@ -131,18 +164,23 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
       timestamp: finalTimestamp,
       source: txData.source || "manual",
     } as Transaction);
-    await saveAiOverride(txData);
+    try {
+      await saveAiOverride(txData);
+    } catch (e) {
+      console.warn("Save AI override failed:", e);
+    }
     await syncStagesProgress();
   });
 }
 
 /** Update transaksi existing (edit). */
 export async function updateTransaction(updatedTx: Transaction): Promise<void> {
+  if (updatedTx.id === undefined) {
+    throw new Error("ID transaksi tidak ditemukan untuk melakukan pembaruan.");
+  }
   await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
-    if (updatedTx.id !== undefined) {
-      await db.transactions.put(updatedTx);
-      await syncStagesProgress();
-    }
+    await db.transactions.put(updatedTx);
+    await syncStagesProgress();
   });
 }
 

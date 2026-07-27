@@ -112,6 +112,9 @@ export const DEFAULT_FUNDING_SOURCES: FundingSourceInstance[] = [
   { id: "OVO PayLater", label: "💸 OVO PayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
 ];
 
+export const DEFAULT_PREFERRED_PAYMENT_METHODS = ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];
+export const DEFAULT_PREFERRED_FUNDING_SOURCES = ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
+
 // ─────────────────────────────────────────────────────────────
 // HELPER SELECTORS (dipakai di semua komponen + parser)
 // ─────────────────────────────────────────────────────────────

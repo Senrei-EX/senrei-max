@@ -101,6 +101,7 @@ export interface Transaction {
     merchantChannel?: string;     // e.g., "Offline Store", "Online Store", etc.
     merchant?: string;            // e.g., "RM Sederhana", "Starbucks", etc.
     merchantCategory?: string;    // e.g., "Makanan Pokok", "Kopi & Cemilan", "Gaya Hidup", etc.
+    _oldFundingSource?: string;   // Migration backup
   };
 }
 

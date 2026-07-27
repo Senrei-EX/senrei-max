@@ -210,6 +210,14 @@ export function resolveMerchantCategory(text: string): string {
   return "Umum";
 }
 
+export function resolveMerchantDisplayCategory(category: string, merchantCategory?: string | null): string {
+  const resolved = resolveMerchantCategory(merchantCategory || "Lainnya");
+  if (resolved === "Makanan Pokok") {
+    return category === "kebutuhan" ? "Makanan Pokok & Sembako" : "Kuliner, Resto & Cafe";
+  }
+  return resolved;
+}
+
 export const DailyBudget = {
   calculateDailyMax: (incomeMonthly: number, fixedRentAmount?: number, fixedElectricityAmount?: number, fixedLaundryAmount?: number, fixedOthersAmount?: number, totalDaysInMonth: number = 30): number => {
     const allocatedKebutuhan = Math.round(incomeMonthly * 0.5);

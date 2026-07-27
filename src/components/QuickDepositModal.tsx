@@ -5,6 +5,7 @@ import { getFundingSources, FUNDING_CATEGORY_NAMES, type FundingSourceInstance }
 import { db, getPersonalFundingInstances } from "../lib/db";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
+import { useToast } from "./ui/Toast";
 
 interface QuickDepositModalProps {
   stageId: string;
@@ -18,13 +19,14 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
   const [amount, setAmount] = useState("");
   const [source, setSource] = useState("BCA");
   const [saving, setSaving] = useState(false);
+  const { showToast } = useToast();
 
   const formatNumber = (num: number): string => {
     return new Intl.NumberFormat("id-ID").format(num);
   };
 
   const parseNumber = (str: string): number => {
-    return parseInt(str.replace(/[^\d]/g, ""), 10) || 0;
+    return parseInt(str.replace(/\./g, "").replace(/,/g, ""), 10) || 0;
   };
 
   const handleNominalChange = (val: string) => {
@@ -60,8 +62,9 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
         },
       });
       onDepositComplete();
-    } catch (err) {
+    } catch (err: any) {
       console.error("Quick deposit failed:", err);
+      showToast(err.message || "Gagal menyimpan setoran tabungan.", "error");
     } finally {
       setSaving(false);
     }

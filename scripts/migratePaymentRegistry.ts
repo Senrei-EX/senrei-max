@@ -139,7 +139,7 @@ export interface ApplyResult {
  * Panggil di dalam db.transaction("rw", db.transactions) oleh caller.
  */
 export async function applyMigration(
-  transactions: { id?: number; description: string; aiDetails?: { fundingSource?: string; paymentMethodDetail?: string } }[],
+  transactions: { id?: number; description: string; aiDetails?: { fundingSource?: string; paymentMethodDetail?: string; _oldFundingSource?: string } }[],
   personalInstances: FundingSourceInstance[] = [],
   opts: ApplyOptions = {}
 ): Promise<ApplyResult> {
@@ -153,61 +153,71 @@ export async function applyMigration(
     errors: [],
   };
 
-  for (const tx of transactions) {
-    const oldFs = tx.aiDetails?.fundingSource;
-    if (!oldFs) continue;
-    const isKnown = knownIds.has(oldFs.toLowerCase());
-    if (isKnown) continue; // sudah benar, skip
+  await db.transaction("rw", db.transactions, async () => {
+    for (const tx of transactions) {
+      const oldFs = tx.aiDetails?.fundingSource;
+      if (!oldFs) continue;
+      const isKnown = knownIds.has(oldFs.toLowerCase());
+      if (isKnown) continue; // sudah benar, skip
 
-    // cari keyword match
-    let mappedTo: string | undefined;
-    const text = `${tx.description} ${oldFs}`;
-    for (const src of all) {
-      const re = FUNDING_SOURCE_KEYWORDS[src.id];
-      if (re && re.test(text.toLowerCase())) {
-        mappedTo = src.id;
-        break;
-      }
-    }
-
-    const descLower = tx.description.toLowerCase();
-    const ccKeyword = /\b(?:cc|credit|kredit|kartu kredit|bca visa|mandiri mastercard|bri tokopedia|cimb jcb|spaylater|gopay later|kredivo|akulaku|indodana|traveloka|ovo paylater)\b/.test(descLower);
-    const isBug02 = oldFs.toLowerCase() === "cash wallet" && ccKeyword;
-
-    if (isBug02) {
-      if (opts.fixBug02Candidates && mappedTo) {
-        try {
-          await db.transactions.update(tx.id as number, {
-            aiDetails: { ...tx.aiDetails, fundingSource: mappedTo },
-          });
-          result.changed++;
-        } catch (e: any) {
-          result.errors.push(`row ${tx.id}: ${e?.message || e}`);
+      // cari keyword match
+      let mappedTo: string | undefined;
+      const text = `${tx.description} ${oldFs}`;
+      for (const src of all) {
+        const re = FUNDING_SOURCE_KEYWORDS[src.id];
+        if (re && re.test(text.toLowerCase())) {
+          mappedTo = src.id;
+          break;
         }
-      } else {
-        result.skippedBug02++; // aman: jangan auto-fix tanpa konfirmasi
       }
-      continue;
-    }
 
-    if (mappedTo) {
-      if (opts.fixKeywordMapped) {
-        try {
-          await db.transactions.update(tx.id as number, {
-            aiDetails: { ...tx.aiDetails, fundingSource: mappedTo },
-          });
-          result.changed++;
-        } catch (e: any) {
-          result.errors.push(`row ${tx.id}: ${e?.message || e}`);
+      const descLower = tx.description.toLowerCase();
+      const ccKeyword = /\b(?:cc|credit|kredit|kartu kredit|bca visa|mandiri mastercard|bri tokopedia|cimb jcb|spaylater|gopay later|kredivo|akulaku|indodana|traveloka|ovo paylater)\b/.test(descLower);
+      const isBug02 = oldFs.toLowerCase() === "cash wallet" && ccKeyword;
+
+      if (isBug02) {
+        if (opts.fixBug02Candidates && mappedTo) {
+          try {
+            await db.transactions.update(tx.id as number, {
+              aiDetails: { 
+                ...tx.aiDetails, 
+                fundingSource: mappedTo,
+                _oldFundingSource: oldFs 
+              },
+            });
+            result.changed++;
+          } catch (e: any) {
+            result.errors.push(`row ${tx.id}: ${e?.message || e}`);
+          }
+        } else {
+          result.skippedBug02++; // aman: jangan auto-fix tanpa konfirmasi
         }
-      } else {
-        result.skippedUnmapped++; // dihitung sebagai keyword-map tapi belum di-apply
+        continue;
       }
-      continue;
-    }
 
-    result.skippedUnmapped++; // string bebas tak dikenal, biarkan manual
-  }
+      if (mappedTo) {
+        if (opts.fixKeywordMapped) {
+          try {
+            await db.transactions.update(tx.id as number, {
+              aiDetails: { 
+                ...tx.aiDetails, 
+                fundingSource: mappedTo,
+                _oldFundingSource: oldFs
+              },
+            });
+            result.changed++;
+          } catch (e: any) {
+            result.errors.push(`row ${tx.id}: ${e?.message || e}`);
+          }
+        } else {
+          result.skippedUnmapped++; // dihitung sebagai keyword-map tapi belum di-apply
+        }
+        continue;
+      }
+
+      result.skippedUnmapped++; // string bebas tak dikenal, biarkan manual
+    }
+  });
 
   return result;
 }

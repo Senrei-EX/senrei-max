@@ -292,10 +292,25 @@ function dbExec<T>(fn: () => Promise<T>): Promise<T | null> {
   return fn().catch((err) => { console.error("DB error:", err); return null; });
 }
 
-export async function hashPin(pin: string): Promise<string> {
-  const enc = new TextEncoder().encode(pin);
+const PIN_SALT_PREFIX = "Senrei_v040_Animus_Salt_";
+
+export async function hashPin(pin: string, customSalt = PIN_SALT_PREFIX): Promise<string> {
+  const enc = new TextEncoder().encode(`${customSalt}${pin}`);
   const buf = await crypto.subtle.digest("SHA-256", enc);
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function verifyPin(enteredText: string, storedHash?: string): Promise<boolean> {
+  if (!storedHash) return false;
+  // 1. Try salted hash first
+  const salted = await hashPin(enteredText, PIN_SALT_PREFIX);
+  if (salted === storedHash) return true;
+
+  // 2. Translucent backward compatibility for unsalted legacy hashes
+  const legacyEnc = new TextEncoder().encode(enteredText);
+  const legacyBuf = await crypto.subtle.digest("SHA-256", legacyEnc);
+  const legacyHash = Array.from(new Uint8Array(legacyBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return legacyHash === storedHash;
 }
 
 export const db = new SenreiDatabase();
@@ -305,8 +320,11 @@ export const db = new SenreiDatabase();
 // "Gagal memuat database" on mobile PWA after a deploy). Close & reload
 // so the new version can upgrade cleanly.
 db.on("versionchange", () => {
-  console.warn("Versi database diperbarui di tab/PWA lain. Menutup koneksi lama.");
+  console.warn("Versi database diperbarui di tab/PWA lain. Menutup koneksi lama & memperbarui halaman.");
   db.close();
+  if (typeof window !== "undefined") {
+    setTimeout(() => window.location.reload(), 200);
+  }
 });
 db.on("blocked", () => {
   console.warn("Pembaruan database tertunda karena tab/PWA lain sedang aktif.");
@@ -603,7 +621,6 @@ export async function processAutoSubscriptions() {
 
       // 1. Cek apakah sudah waktunya dipost berdasarkan interval bulan
       if (sub.lastPostedMonth) {
-        // Cek jika sudah pernah dipost pada bulan berjalan ini
         if (sub.lastPostedMonth === currentYearMonth) {
           continue;
         }
@@ -618,7 +635,6 @@ export async function processAutoSubscriptions() {
 
       // 2. Jika tanggal hari ini sudah mencapai/melewati tanggal billing day
       if (today.getDate() >= sub.billingDay) {
-        // Buat timestamp di tanggal tagihan (mundur jika perlu) jam 08:00 pagi
         const txDate = new Date(currentYear, today.getMonth(), sub.billingDay, 8, 0, 0, 0);
 
         const newTx: Transaction = {
@@ -638,12 +654,12 @@ export async function processAutoSubscriptions() {
           }
         };
 
-        // Tambah transaksi
-        await db.transactions.add(newTx);
-
-        // Update status post bulanan
-        await db.subscriptions.update(sub.id!, {
-          lastPostedMonth: currentYearMonth
+        // Atomically post transaction & update subscription status
+        await db.transaction("rw", [db.transactions, db.subscriptions], async () => {
+          await db.transactions.add(newTx);
+          await db.subscriptions.update(sub.id!, {
+            lastPostedMonth: currentYearMonth
+          });
         });
         
         console.log(`[Subscription Auto-Post] Successfully posted sub: ${sub.name} (Amount: ${sub.amount}) for date: ${sub.billingDay}`);

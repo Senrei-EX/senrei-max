@@ -6,16 +6,36 @@ function getGeminiApiKey(): string | null {
   return null;
 }
 
+function isValidCustomEndpoint(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-flash"): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
   console.log("GEMINI_PAYLOAD_URL:", url.replace(apiKey, "REDACTED"));
   console.log("GEMINI_PAYLOAD_BODY:", body);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
-  });
+  }, 30000);
   if (!res.ok) {
     const errBody = await res.text();
     throw new Error(`Gemini API returned ${res.status}: ${errBody}`);
@@ -192,7 +212,7 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
   }
 
   async function callAI(prompt: string): Promise<{ reply: string; mode: string }> {
-    if (customAiEndpoint?.trim()) {
+    if (customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
       try {
         let url = customAiEndpoint.trim();
         if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
@@ -200,10 +220,10 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
         }
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-        const response = await fetch(url, {
+        const response = await fetchWithTimeout(url, {
           method: "POST", headers,
           body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: prompt }] }),
-        });
+        }, 30000);
         if (!response.ok) throw new Error("Status failed");
         const resData = await response.json() as any;
         let replyText = "";

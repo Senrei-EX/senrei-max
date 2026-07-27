@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { UserProfile, MoneyPersonality } from "../types";
 import { MACRO_CONTEXTS, calculateStageTargets, upsertFundingInstance } from "../lib/db";
-import { PAYMENT_METHOD_CATEGORIES, getFundingSources, type FundingSourceInstance } from "../lib/paymentRegistry";
+import { 
+  PAYMENT_METHOD_CATEGORIES, 
+  getFundingSources, 
+  DEFAULT_PREFERRED_PAYMENT_METHODS, 
+  DEFAULT_PREFERRED_FUNDING_SOURCES, 
+  type FundingSourceInstance 
+} from "../lib/paymentRegistry";
 import MoneyPersonalityQuiz from "./MoneyPersonalityQuiz";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
@@ -160,12 +166,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   }, [incomeMonthly]);
 
   // Personalized Payment Methods & Funding Sources (Revisi 4.5)
-  const [preferredPaymentMethods, setPreferredPaymentMethods] = useState<string[]>([
-    "Cash", "QRIS", "Bank Transfer", "E-Wallet"
-  ]);
-  const [preferredFundingSources, setPreferredFundingSources] = useState<string[]>([
-    "Cash Wallet", "BCA", "GoPay", "DANA", "OVO"
-  ]);
+  const [preferredPaymentMethods, setPreferredPaymentMethods] = useState<string[]>(DEFAULT_PREFERRED_PAYMENT_METHODS);
+  const [preferredFundingSources, setPreferredFundingSources] = useState<string[]>(DEFAULT_PREFERRED_FUNDING_SOURCES);
 
   // BUG-03: instance kartu kredit / paylater konkret yang dibuat saat onboarding
   const [onboardingCards, setOnboardingCards] = useState<FundingSourceInstance[]>([]);

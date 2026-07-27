@@ -68,10 +68,7 @@ interface TransactionFormProps {
   }) => void;
 }
 
-// Payment method & funding source SEKARANG dikelola terpusat di paymentRegistry.ts
-// (Single Source of Truth — lihat prompt P1). Import agar importer lama tidak break.
-import { ALL_PAYMENT_METHODS } from "../lib/paymentRegistry";
-export { ALL_PAYMENT_METHODS };
+
 
 export default function TransactionForm({ 
   stages, 
@@ -642,7 +639,7 @@ export default function TransactionForm({
               <div>
                 <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block mb-1.5">Edit Cara Pembayaran Aktif</span>
                 <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
-                  {ALL_PAYMENT_METHODS.map((item) => {
+                  {PAYMENT_METHOD_CATEGORIES.map((item) => {
                     const isChecked = preferredPaymentMethods.includes(item.id);
                     return (
                       <button
@@ -725,7 +722,7 @@ export default function TransactionForm({
                   onChange={(v) => setPaymentMethodDetail(v)}
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
-                  {ALL_PAYMENT_METHODS.filter(m => {
+                  {PAYMENT_METHOD_CATEGORIES.filter(m => {
                     const isPreferred = preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
                     if (isCcPayment) {
                       return isPreferred && m.id !== "Credit Card" && m.id !== "PayLater";

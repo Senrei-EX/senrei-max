@@ -350,6 +350,34 @@ function getGeminiApiKey(): string | null {
   return null;
 }
 
+function isValidCustomEndpoint(urlStr: string): boolean {
+  if (!urlStr || typeof urlStr !== "string") return false;
+  const trimmed = urlStr.trim();
+  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch (_) {
+    return false;
+  }
+}
+
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (err: any) {
+    clearTimeout(id);
+    if (err.name === "AbortError") {
+      throw new Error(`Request timed out after ${timeoutMs / 1000}s`);
+    }
+    throw err;
+  }
+}
+
 async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-flash"): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = JSON.stringify({
@@ -358,11 +386,11 @@ async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-f
   });
   console.log("GEMINI_PAYLOAD_URL:", url.replace(apiKey, "REDACTED"));
   console.log("GEMINI_PAYLOAD_BODY:", body);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
-  });
+  }, 30000);
   if (!res.ok) {
     const errBody = await res.text();
     throw new Error(`Gemini API returned ${res.status}: ${errBody}`);
@@ -468,15 +496,18 @@ Teks Input: "${text}"`;
   if (customAiEndpoint?.trim()) {
     try {
       let url = customAiEndpoint.trim();
+      if (!isValidCustomEndpoint(url)) {
+        throw new Error("Invalid custom AI endpoint URL scheme (must be http:// or https://)");
+      }
       if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
         url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
       }
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-      const response = await fetch(url, {
+      const response = await fetchWithTimeout(url, {
         method: "POST", headers,
         body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages }),
-      });
+      }, 30000);
       if (!response.ok) throw new Error(`Custom AI Endpoint returned status code ${response.status}`);
       const resData = await response.json() as any;
       let replyText = "";

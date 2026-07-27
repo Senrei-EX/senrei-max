@@ -5,7 +5,7 @@ import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "..
 import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
 import { db } from "../lib/db";
 import { formatIDR } from "../lib/formatters";
-import { resolveMerchantCategory } from "../lib/categoryLabels";
+import { resolveMerchantCategory, resolveMerchantDisplayCategory } from "../lib/categoryLabels";
 import { 
   TrendingUp, 
   Wallet, 
@@ -403,16 +403,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
     const jajanSums: Record<string, number> = {};
 
     currentMonthTransactions.forEach(tx => {
-      let subCat = tx.aiDetails?.merchantCategory || "Lainnya";
-      
-      // Clean/standardize subcategories (SSOT: MERCHANT_CATEGORY_KEYWORDS)
-      subCat = resolveMerchantCategory(subCat);
+      const label = resolveMerchantDisplayCategory(tx.category, tx.aiDetails?.merchantCategory);
 
       if (tx.category === TransactionCategory.Kebutuhan) {
-        const label = subCat === "Makanan Pokok" ? "Makanan Pokok & Sembako" : subCat;
         pokokSums[label] = (pokokSums[label] || 0) + tx.amount;
       } else if (tx.category === TransactionCategory.Keinginan) {
-        const label = subCat === "Makanan Pokok" ? "Kuliner, Resto & Cafe" : subCat;
         jajanSums[label] = (jajanSums[label] || 0) + tx.amount;
       }
     });

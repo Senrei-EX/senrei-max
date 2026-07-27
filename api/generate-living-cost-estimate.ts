@@ -151,7 +151,27 @@ ${JSON.stringify(enrichedClusters, null, 2)}`;
     return sendResponse(localFallback(), "local");
   }
 
-  if (customAiEndpoint?.trim()) {
+  function isValidCustomEndpoint(urlStr: string): boolean {
+    try {
+      const parsed = new URL(urlStr);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      return res;
+    } finally {
+      clearTimeout(id);
+    }
+  }
+
+  if (customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
     try {
       let url = customAiEndpoint.trim();
       if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
@@ -159,10 +179,10 @@ ${JSON.stringify(enrichedClusters, null, 2)}`;
       }
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-      const response = await fetch(url, {
+      const response = await fetchWithTimeout(url, {
         method: "POST", headers,
         body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: systemPrompt }] }),
-      });
+      }, 30000);
       if (!response.ok) throw new Error("Status failed");
       const resData = await response.json() as any;
       let replyText = "";
