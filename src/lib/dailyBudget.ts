@@ -201,8 +201,8 @@ export function computeDailySpendingSummary(
     cashOutToday += tx.amount;
   });
 
-  const paceToday = directToday + ccPaylaterToday;
-  const spentToday = directToday + ccPaylaterToday + spentTetapToday;
+  const paceToday = spentKebutuhanToday + spentKeinginanToday;
+  const spentToday = spentKebutuhanToday + spentKeinginanToday + spentTetapToday;
   const dailyMax = calculateDailyBudget(
     incomeMonthly,
     totalDays,
