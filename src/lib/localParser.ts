@@ -412,29 +412,10 @@ export async function fallbackLocalParser(text: string) {
     isCcPayment = true;
     category = "kebutuhan"; // Pokok
     
-    // Deteksi kartu
-    if (/\b(?:spaylater|shopee|shopeepaylater)\b/.test(lowercase)) {
-      paidCardId = "SPayLater";
-    } else if (/\b(?:gopay|gojek|gopaylater)\b/.test(lowercase)) {
-      paidCardId = "GoPay Later";
-    } else if (/\b(?:kredivo)\b/.test(lowercase)) {
-      paidCardId = "Kredivo";
-    } else if (/\b(?:akulaku)\b/.test(lowercase)) {
-      paidCardId = "Akulaku";
-    } else if (/\b(?:indodana)\b/.test(lowercase)) {
-      paidCardId = "Indodana";
-    } else if (/\b(?:traveloka)\b/.test(lowercase)) {
-      paidCardId = "Traveloka PayLater";
-    } else if (/\b(?:ovo)\b/.test(lowercase)) {
-      paidCardId = "OVO PayLater";
-    } else if (/\b(?:bca)\b/.test(lowercase)) {
-      paidCardId = "BCA Visa";
-    } else if (/\b(?:mandiri)\b/.test(lowercase)) {
-      paidCardId = "Mandiri Mastercard";
-    } else if (/\b(?:bri|tokopedia)\b/.test(lowercase)) {
-      paidCardId = "BRI Tokopedia Card";
-    } else if (/\b(?:cimb)\b/.test(lowercase)) {
-      paidCardId = "CIMB JCB";
+    // Deteksi kartu secara dinamis (built-in & custom user cards)
+    const detectedCard = matchFundingSourceFromText(text, personalInstances);
+    if (detectedCard && detectedCard !== "Cash Wallet") {
+      paidCardId = detectedCard;
     } else {
       paidCardId = "SPayLater"; // Fallback
     }
