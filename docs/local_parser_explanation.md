@@ -78,23 +78,36 @@ Local parser menghitung skor kecocokan kata kunci (Skor Eksak = 1.0, Skor Fuzzy 
 
 ---
 
-## 💳 4. Deteksi Metode Pembayaran & Cicilan
+## 💳 4. Deteksi Metode Pembayaran, Dynamic Card Gazetteer & Cicilan
 
-### 4.1 Metode Pembayaran Utama (`paymentMethod`)
-- `BNPL`: Match `paylater`, `spaylater`, `kredivo`, `akulaku`, `bnpl`, `shopeepaylater`.
-- `e-wallet`: Match `gopay`, `ovo`, `dana`, `shopeepay`, `spay`, `wallet`, `linkaja`.
+### 4.1 Metode Pembayaran Utama (`paymentMethod` & `paymentMethodDetail`)
+- `Credit Card`: Match `card`, `kartu`, `visa`, `mastercard`, `jcb`, `cc`, `credit`, `kredit`, `kartu kredit`.
+- `Debit Card`: Match `debit`, `kartu debit`, `atm`, `kartu atm`.
+- `PayLater / BNPL`: Match `paylater`, `spaylater`, `kredivo`, `akulaku`, `bnpl`, `shopeepaylater`.
+- `e-wallet`: Match `gopay`, `ovo`, `dana`, `shopeepay`, `spay`, `wallet`, `linkaja`, `shopee pay`.
 - `QRIS`: Match `qris`.
 - `cash`: Match `tunai`, `cash`, `duit`, `kembalian`, `dompet`.
 - `pinjol`: Match `pinjol`, `pinjam`, `pinjaman`, `adapundi`.
-- `transfer`: Match `transfer`, `tf`, `rekening`, `mbanking`, `cc`, `debit`, `kartu kredit`.
+- `transfer`: Match `transfer`, `tf`, `rekening`, `mbanking`, `m-banking`.
 
-### 4.2 Pelunasan Tagihan Kartu Kredit & PayLater (`isCcPayment`)
+### 4.2 Dynamic Card & Funding Source Gazetteer (Belanja Biasa & Pelunasan)
+Pencocokan kartu dan sumber dana dilakukan secara terpadu melalui 2 layer:
+1. **Built-in Gazetteer Cards**:
+   - `BCA Visa`, `Mandiri Mastercard`, `BRI Tokopedia Card`, `CIMB JCB`, `SPayLater`, `GoPay Later`, `Kredivo`, `Akulaku`, `Indodana`, `Traveloka PayLater`, `OVO PayLater`, `BCA`, `Mandiri`, `BRI`, `BNI`, dsb.
+   - Pengecekan dilakukan menggunakan regex spesifik (misal: `"tokopedia card"` langsung mencocokkan `BRI Tokopedia Card` daripada sekadar merchant Tokopedia atau bank BRI).
+2. **Dynamic User-Added Custom Cards (`db.paymentMethods`)**:
+   - Jika pengguna menambahkan kartu kredit/PayLater/rekening kustom sendiri di **Menu Settings** atau **Onboarding** (misal: `"Kartu Kredit Danamon World"`), parser lokal akan mengambil daftar `paymentMethods` kustom dari IndexedDB secara dinamis.
+   - Apabila input menyebutkan nama kartu kustom tersebut (contoh: *"jajan 50rb via danamon world"*), parser otomatis menetapkan `fundingSource` = `"Danamon World"` dan `paymentMethodDetail` = `"Credit Card"`.
+3. **Auto-Cascading Rule**:
+   - Jika `fundingSource` terdeteksi sebagai kartu kredit (baik built-in maupun kustom user), `paymentMethodDetail` secara otomatis diatur ke `"Credit Card"` dan `paymentMethod` diatur ke `"transfer"` / `"credit"`.
+
+### 4.3 Pelunasan Tagihan Kartu Kredit & PayLater (`isCcPayment`)
 Jika ditemukan keyword pelunasan: `bayar tagihan`, `lunasin`, `bayar cc`, `tagihan cc`, `tagihan paylater`, `bayar paylater`, `lunas spaylater`, dsb.
 - `isCcPayment` = `true`
 - Kategori dipaksa ke **`kebutuhan`**
-- `paidCardId` dideteksi otomatis (`BCA Visa`, `Mandiri Mastercard`, `BRI Tokopedia Card`, `CIMB JCB`, `SPayLater`, `GoPay Later`, `Kredivo`, `Akulaku`, `Indodana`, `Traveloka PayLater`, `OVO PayLater`).
+- `paidCardId` dideteksi otomatis menggunakan gazetteer kartu di atas.
 
-### 4.3 Cicilan & Tenor (`isInstallment` & `tenor`)
+### 4.4 Cicilan & Tenor (`isInstallment` & `tenor`)
 Jika ditemukan keyword `cicil`, `cicilan`, `angsuran`, `tenor`, `kali`, `bulan`:
 - `isInstallment` = `true`
 - `tenor` diisi dari pencarian regex: `cicil 12x`, `12 bulan`, `tenor 6`, `6x` ➔ default **`12`** jika tidak ditentukan.

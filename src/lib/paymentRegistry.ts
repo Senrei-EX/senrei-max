@@ -251,10 +251,10 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
   "Indodana": /\b(?:indodana)\b/,
   "Traveloka PayLater": /\b(?:traveloka)\b/,
   "OVO PayLater": /\b(?:ovo\s+paylater|ovo paylater)\b/,
-  "BCA Visa": /\b(?:bca\s+visa|bca\s+cc|bca\s+kredit)\b/,
-  "Mandiri Mastercard": /\b(?:mandiri\s+mastercard|mandiri\s+cc|mandiri\s+kredit)\b/,
-  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|bri\s+cc|bri\s+kredit|tokopedia\s+card|tokopedia\s+kredit|tokopedia\s+cc)\b/,
-  "CIMB JCB": /\b(?:cimb\s+jcb|cimb\s+cc|cimb\s+kredit)\b/,
+  "BCA Visa": /\b(?:bca\s+visa|bca\s+card|bca\s+cc|bca\s+kredit)\b/,
+  "Mandiri Mastercard": /\b(?:mandiri\s+mastercard|mandiri\s+card|mandiri\s+cc|mandiri\s+kredit)\b/,
+  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|tokopedia\s+card|tokopedia\s+kredit|tokopedia\s+cc|bri\s+cc|bri\s+kredit)\b/,
+  "CIMB JCB": /\b(?:cimb\s+jcb|cimb\s+card|cimb\s+cc|cimb\s+kredit)\b/,
   "BCA": /\b(?:bca)\b/,
   "Mandiri": /\b(?:mandiri)\b/,
   "BNI": /\b(?:bni)\b/,
@@ -281,7 +281,7 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
 };
 
 /**
- * Resolver teks → instance funding source id (fallback lokal, tanpa DB).
+ * Resolver teks → instance funding source id (dengan dukungan kartu kustom user).
  * Mengembalikan id yang cocok dengan keyword, atau default "Cash Wallet".
  */
 export function matchFundingSourceFromText(
@@ -290,10 +290,25 @@ export function matchFundingSourceFromText(
 ): string {
   const lowercase = text.toLowerCase();
   const all = [...DEFAULT_FUNDING_SOURCES, ...personalInstances];
+
+  // First pass: Check static FUNDING_SOURCE_KEYWORDS regex (prioritas kartu spesifik)
   for (const src of all) {
     const re = FUNDING_SOURCE_KEYWORDS[src.id];
     if (re && re.test(lowercase)) return src.id;
   }
+
+  // Second pass: Dynamic label matching untuk kartu kustom buatan user dari Settings/Onboarding
+  for (const src of all) {
+    const cleanLabel = src.label.replace(/[^\w\s]/gi, "").toLowerCase().trim();
+    if (cleanLabel && cleanLabel.length > 2 && lowercase.includes(cleanLabel)) {
+      return src.id;
+    }
+    const cleanId = src.id.toLowerCase().trim();
+    if (cleanId && cleanId.length > 2 && lowercase.includes(cleanId)) {
+      return src.id;
+    }
+  }
+
   return "Cash Wallet";
 }
 
@@ -302,8 +317,8 @@ export function matchFundingSourceFromText(
  */
 export function matchPaymentMethodDetailFromText(text: string): string {
   const lowercase = text.toLowerCase();
-  if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) return "Credit Card";
-  if (/\b(?:debit|kartu debit)\b/.test(lowercase)) return "Debit Card";
+  if (/\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/.test(lowercase)) return "Credit Card";
+  if (/\b(?:debit|kartu debit|atm|kartu atm)\b/.test(lowercase)) return "Debit Card";
   if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) return "PayLater";
   if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) return "E-Wallet";
   if (/\bqris\b/.test(lowercase)) return "QRIS";

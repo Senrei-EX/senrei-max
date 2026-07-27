@@ -1,7 +1,13 @@
 import { TransactionCategory, PaymentMethod } from "../types";
 import { distance } from "fastest-levenshtein";
 import { db } from "./db";
-import { matchPaymentMethodDetailFromText, matchFundingSourceFromText } from "./paymentRegistry";
+import { 
+  matchPaymentMethodDetailFromText, 
+  matchFundingSourceFromText,
+  DEFAULT_FUNDING_SOURCES,
+  FUNDING_CATEGORY_NAMES,
+  CC_PAYLATER_IDS
+} from "./paymentRegistry";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false; // too short, skip fuzzy
@@ -348,25 +354,50 @@ export async function fallbackLocalParser(text: string) {
     category = "keinginan";
   }
 
-  // 3. Parsing Metode Pembayaran (resolver dari paymentRegistry — SSOT P1)
-  let paymentMethod = "QRIS";
+  // 3. Penentuan Sumber Dana & Metode Pembayaran (Dynamic Card Gazetteer SSOT)
+  let personalInstances: any[] = [];
+  try {
+    personalInstances = await db.paymentMethods.where("isActive").equals(1).toArray();
+  } catch (_) { /* gracefully proceed */ }
+
+  let fundingSource = matchFundingSourceFromText(text, personalInstances);
   let paymentMethodDetail = matchPaymentMethodDetailFromText(text);
-  if (/\b(?:cc|credit|kredit|kartu kredit)\b/.test(lowercase)) {
+
+  // Auto-cascade: Jika fundingSource terdeteksi sebagai Kartu Kredit / PayLater / E-Wallet / Bank
+  if (fundingSource && fundingSource !== "Cash Wallet") {
+    const matchedSrc = [...DEFAULT_FUNDING_SOURCES, ...personalInstances].find(s => s.id === fundingSource);
+    if (matchedSrc) {
+      if (matchedSrc.category === FUNDING_CATEGORY_NAMES.CREDIT || CC_PAYLATER_IDS.includes(fundingSource)) {
+        paymentMethodDetail = "Credit Card";
+      } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.PAYLATER) {
+        paymentMethodDetail = "PayLater";
+      } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.EWALLET) {
+        paymentMethodDetail = "E-Wallet";
+      } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.BANK) {
+        if (/\b(?:debit|kartu debit|atm)\b/.test(lowercase)) {
+          paymentMethodDetail = "Debit Card";
+        } else {
+          paymentMethodDetail = "Bank Transfer";
+        }
+      }
+    }
+  }
+
+  let paymentMethod = "QRIS";
+  if (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "Debit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/.test(lowercase)) {
     paymentMethod = "transfer"; // High level mapped to transfer
-  } else if (/\b(?:debit|kartu debit)\b/.test(lowercase)) {
-    paymentMethod = "transfer"; // High level mapped to transfer
-  } else if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
+  } else if (paymentMethodDetail === "PayLater" || /\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
     paymentMethod = "BNPL";
-  } else if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
+  } else if (paymentMethodDetail === "E-Wallet" || /\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
     paymentMethod = "e-wallet";
+  } else if (paymentMethodDetail === "Cash" || /\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
+    paymentMethod = "cash";
+  } else if (paymentMethodDetail === "Unpaid / Debt" || /\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
+    paymentMethod = "pinjol";
+  } else if (paymentMethodDetail === "Bank Transfer" || /\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) {
+    paymentMethod = "transfer";
   } else if (/\bqris\b/.test(lowercase)) {
     paymentMethod = "QRIS";
-  } else if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
-    paymentMethod = "cash";
-  } else if (/\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
-    paymentMethod = "pinjol";
-  } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) {
-    paymentMethod = "transfer";
   }
 
   // 3.5. Parsing CC Payment & Installment
@@ -539,8 +570,8 @@ export async function fallbackLocalParser(text: string) {
     description += ` di ${location}`;
   }
 
-  // 6. Penentuan Sumber Dana (Funding Source) — resolver dari registry (SSOT P1 / BUG-02)
-  let fundingSource = matchFundingSourceFromText(text);
+  // 6. Penentuan Sumber Dana (Funding Source) — sudah dihitung di step 3
+  // fundingSource sudah memuat hasil matchFundingSourceFromText(text, personalInstances)
 
   // 7. Penentuan Saluran Merchant (Merchant Channel)
   let merchantChannel = null;
