@@ -1261,55 +1261,6 @@ export default function App() {
               />
             </div>
 
-            {/* standalone Trigger #4 high debt ratio alert card */}
-            {(() => {
-              let ccOutstanding = 0;
-              (transactions || []).forEach(tx => {
-                if (tx.timestamp <= today.getTime()) {
-                  const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
-                  const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
-                                         tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
-                                         tx.aiDetails?.paymentMethodDetail === "PayLater" ||
-                                         isCardFunding;
-                  if (isCcOrPaylater && !tx.isCcPayment) {
-                    ccOutstanding += tx.amount;
-                  }
-                }
-              });
-
-              const totalDebt = ccOutstanding;
-              const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
-              if (debtRatio > 0.3) {
-                const percentage = Math.round(debtRatio * 100);
-                return (
-                  <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-3 animate-fadeIn" style={{ animationDelay: "160ms" }}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-[var(--danger-text)]/10 text-[var(--danger-text)] border border-[var(--danger-border)]">
-                          <AlertTriangle className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                            Kewajiban Kartu Kredit & PayLater
-                          </h3>
-                          <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
-                            Beban utang mencapai {percentage}% dari gaji
-                          </p>
-                        </div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider shrink-0 uppercase text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">
-                        Beban Tinggi
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed pt-1 border-t border-[var(--border-light)] font-sans">
-                      Total utang & cicilanmu saat ini (<strong>{formatIDR(totalDebt)}</strong>) melebihi batas aman 30%. Hindari menambah utang baru!
-                    </p>
-                  </div>
-                );
-              }
-              return null;
-            })()}
-
             {/* 5. CONTRIBUTION HEATMAP & DETAILED DAY EXPANDER */}
             <div className="animate-fadeIn" style={{ animationDelay: "200ms" }}>
               <ActivityHeatmap 
@@ -1332,12 +1283,6 @@ export default function App() {
               />
             </div>
 
-            {/* WIDGET: Total Komitmen Cicilan Bulanan (P3c) + early payoff */}
-            <InstallmentCommitmentWidget
-              plans={activePlans}
-              monthlyCommitment={monthlyCommitment}
-            />
-
             {/* RECENT HISTORIC TRANSACTION LIST */}
             <div className="animate-fadeIn" style={{ animationDelay: "225ms" }}>
               <TransactionList 
@@ -1356,269 +1301,18 @@ export default function App() {
               />
             </div>
 
-            {/* 7. CC & PAYLATER OUTSTANDING DEBTS CARD */}
-            {(() => {
-              const activeCards = CC_PAYLATER_CONFIG.filter(c => profile.preferredFundingSources?.includes(c.id));
-              if (activeCards.length === 0) return null;
-
-              // Sumber 1: CC/PL non-cicilan -> dari transactions (Skenario 2 & 4)
-              const nonInstallmentDebt: Record<string, number> = {};
-              activeCards.forEach(c => { nonInstallmentDebt[c.id] = 0; });
-              // Sumber 2: Cicilan -> dari installment_plan (Skenario 3, konsisten dgn paidCycles)
-              const installmentDebt: Record<string, number> = {};
-              activePlans.forEach(p => {
-                if (nonInstallmentDebt[p.cardId] === undefined) return;
-                const paid = (p.paidCycles || 0) * (p.monthlyAmount || 0);
-                installmentDebt[p.cardId] = Math.max(0, (p.totalAmount || 0) - paid);
-              });
-
-              const cardDebts = activeCards.map(card => {
-                // CC/PL non-cicilan: akumulasi purchase, kurangi debt_payment
-                (transactions || []).forEach(tx => {
-                  if (tx.timestamp > today.getTime()) return;
-                  if (tx.isInstallment) return; // cicilan di-handle dari installment_plan
-                  if (tx.aiDetails?.fundingSource !== card.id) return;
-                  if (tx.isCcPayment === true && tx.paidCardId === card.id) {
-                    nonInstallmentDebt[card.id] -= tx.amount;
-                  } else if (tx.isCcPayment !== true) {
-                    nonInstallmentDebt[card.id] += tx.amount;
-                  }
-                });
-
-                const outstanding = Math.max(0, nonInstallmentDebt[card.id] + (installmentDebt[card.id] || 0));
-                const due = getDueDate(today, card.id, profile.billingCycles || {});
-                
-                const startOfToday = new Date(today);
-                startOfToday.setHours(0, 0, 0, 0);
-                const dueZero = new Date(due);
-                dueZero.setHours(0, 0, 0, 0);
-
-                const diffTime = dueZero.getTime() - startOfToday.getTime();
-                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-
-                return {
-                  id: card.id,
-                  label: card.label,
-                  outstanding,
-                  due,
-                  diffDays
-                };
-              }).filter(c => c.outstanding > 0);
-
-              return (
-                <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
-                  <div className="flex items-center gap-2 border-b border-[var(--border-light)] pb-3">
-                    <div className="p-1.5 rounded-lg bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20">
-                      <CreditCard className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                        Tagihan Kartu Kredit & PayLater
-                      </h3>
-                      <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
-                        Tagihan jatuh tempo terdekat
-                      </p>
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const totalDebt = cardDebts.reduce((sum, c) => sum + c.outstanding, 0);
-                    const debtRatio = profile.incomeMonthly > 0 ? totalDebt / profile.incomeMonthly : 0;
-                    if (debtRatio > 0.3) {
-                      const percentage = Math.round(debtRatio * 100);
-                      return (
-                        <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl flex items-start gap-2.5 animate-fadeIn">
-                          <AlertTriangle className="h-4 w-4 text-[var(--danger-text)] shrink-0 mt-0.5" />
-                          <div className="space-y-0.5">
-                            <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Beban Utang Tinggi</span>
-                            <p className="text-[10px] text-[var(--text-primary)] leading-normal">
-                              Total utangmu (<strong>{formatIDR(totalDebt)}</strong>) sudah <strong>{percentage}%</strong> dari gaji. Batas aman 30%. Hindari utang baru!
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()}
-
-                  {cardDebts.length === 0 ? (
-                    <div className="py-2 text-center text-xs font-medium text-[var(--accent)] bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl flex items-center justify-center gap-1.5">
-                      <span>🎉 Semua tagihan Kartu Kredit & PayLater lunas!</span>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {cardDebts.map(card => {
-                        let badgeClass = "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20";
-                        let progressText = "";
-
-                        if (card.diffDays < 0) {
-                          badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold";
-                          progressText = `Terlambat ${Math.abs(card.diffDays)} hari!`;
-                        } else if (card.diffDays === 0) {
-                          badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold animate-pulse";
-                          progressText = "Jatuh tempo HARI INI!";
-                        } else if (card.diffDays <= 5) {
-                          badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)] font-bold";
-                          progressText = `${card.diffDays} hari lagi`;
-                        } else {
-                          badgeClass = "text-[var(--text-secondary)] bg-[var(--card)] border-[var(--border)]";
-                          progressText = `${card.diffDays} hari lagi`;
-                        }
-
-                        const formattedDueDate = new Intl.DateTimeFormat("id-ID", {
-                          day: "numeric",
-                          month: "short"
-                        }).format(card.due);
-
-                        const isExpanded = expandedCardId === card.id;
-
-                        const allCardTxs = (transactions || []).filter(tx =>
-                          tx.aiDetails?.fundingSource === card.id && tx.timestamp <= today.getTime()
-                        );
-                        const installmentTxs = allCardTxs.filter(tx => tx.isInstallment === true);
-                        const regularTxs = allCardTxs.filter(tx => !tx.isInstallment && !tx.isCcPayment);
-                        const paymentTxs = (transactions || []).filter(tx =>
-                          tx.isCcPayment === true && tx.paidCardId === card.id && tx.timestamp <= today.getTime()
-                        );
-
-                        const monthlyInstallmentTotal = installmentTxs.reduce((sum, tx) => {
-                          return sum + tx.amount;
-                        }, 0);
-
-                        return (
-                          <div key={card.id} className="rounded-xl border border-[var(--border)] overflow-hidden">
-                            <button
-                              onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
-                              className="w-full p-3 bg-[var(--card)] flex items-center justify-between gap-3 hover:bg-[var(--tab-bar)] transition-colors"
-                            >
-                              <div className="space-y-0.5 text-left">
-                                <span className="text-[10px] font-bold text-[var(--text-primary)] block">{card.label}</span>
-                                <p className="text-xs font-mono font-black text-[var(--text-primary)] leading-none">
-                                  {formatIDR(card.outstanding)}
-                                </p>
-                              </div>
-                              <div className="flex flex-col items-end gap-1 shrink-0">
-                                <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>
-                                  {progressText}
-                                </span>
-                                <div className="flex items-center gap-1 text-[8px] text-[var(--text-secondary)] font-mono">
-                                  <span>Due: {formattedDueDate}</span>
-                                  <ChevronDown className={`h-3 w-3 text-[var(--text-muted)] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
-                                </div>
-                              </div>
-                            </button>
-
-                            {isExpanded && (
-                              <div className="border-t border-[var(--border)] bg-[var(--card)] p-3 space-y-3 animate-scaleIn">
-
-                                {installmentTxs.length > 0 && (
-                                  <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-[var(--warning-text)] uppercase tracking-wider flex items-center gap-1">
-                                      <Receipt className="h-3 w-3" /> Cicilan Aktif
-                                    </span>
-                                    {installmentTxs.map(tx => {
-                                      const perMonth = tx.amount;
-                                      const idx = tx.installmentIndex || 1;
-                                      const total = tx.tenor || 1;
-                                      const remaining = total - idx + 1;
-                                      const progressPct = Math.round((idx / total) * 100);
-                                      const badgeColor = remaining <= 1 ? "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20"
-                                        : remaining <= 4 ? "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)]"
-                                        : "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]";
-                                      return (
-                                        <div key={tx.id} className="p-2.5 bg-[var(--warning-text)]/10/50 border border-[var(--border)] rounded-xl space-y-1.5">
-                                          <div className="flex items-start justify-between gap-2">
-                                            <span className="text-[10px] font-semibold text-[var(--text-primary)] leading-snug">{tx.description}</span>
-                                            <span className={`text-[8px] px-1.5 py-0.5 rounded-full border font-bold shrink-0 ${badgeColor}`}>
-                                              Sisa {remaining} bln
-                                            </span>
-                                          </div>
-                                          <div className="flex items-center justify-between text-[9px] text-[var(--text-secondary)]">
-                                            <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(perMonth)}<span className="font-normal">/bln</span></span>
-                                            <span>Bulan {idx}/{total}</span>
-                                          </div>
-                                          <div className="w-full bg-[var(--border)] rounded-full h-1">
-                                            <div className="bg-[var(--warning-text)]/100 h-1 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-
-                                {regularTxs.length > 0 && (
-                                  <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1">
-                                      <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran
-                                    </span>
-                                    {regularTxs.slice(0, 8).map(tx => (
-                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
-                                        <div className="min-w-0">
-                                          <span className="text-[10px] font-medium text-[var(--text-primary)] block truncate">{tx.description}</span>
-                                          <div className="flex items-center gap-1 mt-0.5">
-                                            {tx.aiDetails?.merchantChannel && (
-                                              <span className="text-[8px] text-fuchsia-600 font-medium">
-                                                {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji}
-                                              </span>
-                                            )}
-                                            <span className="text-[8px] text-[var(--text-muted)] font-mono">
-                                              {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
-                                            </span>
-                                          </div>
-                                        </div>
-                                        <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] shrink-0">{formatIDR(tx.amount)}</span>
-                                      </div>
-                                    ))}
-                                    {regularTxs.length > 8 && (
-                                      <p className="text-[9px] text-[var(--text-muted)] text-center">+{regularTxs.length - 8} transaksi lainnya</p>
-                                    )}
-                                  </div>
-                                )}
-
-                                {paymentTxs.length > 0 && (
-                                  <div className="space-y-1.5">
-                                    <span className="text-[9px] font-black text-[var(--accent)] uppercase tracking-wider flex items-center gap-1">
-                                      <ArrowDownCircle className="h-3 w-3" /> Riwayat Pelunasan
-                                    </span>
-                                    {paymentTxs.map(tx => (
-                                      <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
-                                        <div>
-                                          <span className="text-[10px] font-medium text-[var(--accent)] block">{tx.description}</span>
-                                          <span className="text-[8px] text-[var(--text-muted)] font-mono">
-                                            {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
-                                          </span>
-                                        </div>
-                                        <span className="text-[10px] font-mono font-bold text-[var(--accent)] shrink-0">−{formatIDR(tx.amount)}</span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-
-                                <div className="pt-2 border-t border-[var(--border)] space-y-1">
-                                  {monthlyInstallmentTotal > 0 && (
-                                    <div className="flex justify-between text-[9px]">
-                                      <span className="text-[var(--text-secondary)]">Cicilan bulan ini</span>
-                                      <span className="font-mono font-bold text-[var(--warning-text)]">{formatIDR(monthlyInstallmentTotal)}</span>
-                                    </div>
-                                  )}
-                                  <div className="flex justify-between text-[9px]">
-                                    <span className="text-[var(--text-secondary)]">Total belum lunas</span>
-                                    <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(card.outstanding)}</span>
-                                  </div>
-                                  {installmentTxs.length === 0 && regularTxs.length === 0 && paymentTxs.length === 0 && (
-                                    <p className="text-[9px] text-[var(--text-muted)] text-center py-1">Belum ada rincian transaksi tercatat via AI parser</p>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            {/* WIDGET TERPADU (PALING BAWAH): Kewajiban Kartu Kredit, PayLater & Cicilan Bulanan */}
+            <UnifiedDebtAndInstallmentWidget
+              plans={activePlans}
+              monthlyCommitment={monthlyCommitment}
+              incomeMonthly={profile.incomeMonthly}
+              transactions={transactions || []}
+              today={today}
+              expandedCardId={expandedCardId}
+              setExpandedCardId={setExpandedCardId}
+              preferredFundingSources={profile.preferredFundingSources}
+              billingCycles={profile.billingCycles}
+            />
           </motion.div>
         )}
         {activeTab === "analisis" && (
@@ -2216,15 +1910,30 @@ function UserMenuDropdown({ profile, activeTab, profileSubSection, setActiveTab,
   return createPortal(menu, document.body);
 }
 
-/* ─── P3b: Widget komitmen cicilan + tombol lunasi dipercepat ─── */
-function InstallmentCommitmentWidget({
+/* ─── P3b: Unified Debt & Installment Widget (Kartu Terpadu Kewajiban & Cicilan) ─── */
+function UnifiedDebtAndInstallmentWidget({
   plans,
   monthlyCommitment,
+  incomeMonthly,
+  transactions,
+  today,
+  expandedCardId,
+  setExpandedCardId,
+  preferredFundingSources = [],
+  billingCycles = {},
 }: {
   plans: any[];
   monthlyCommitment: number;
+  incomeMonthly: number;
+  transactions: any[];
+  today: Date;
+  expandedCardId: string | null;
+  setExpandedCardId: (id: string | null) => void;
+  preferredFundingSources?: string[];
+  billingCycles?: Record<string, any>;
 }) {
   const { showToast } = useToast();
+  const [activeTab, setActiveTab] = useState<"tagihan" | "cicilan">("tagihan");
 
   const handleSettleEarly = async (plan: any) => {
     const remaining = (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * (plan.paidCycles || 0);
@@ -2241,52 +1950,225 @@ function InstallmentCommitmentWidget({
     }
   };
 
+  const activeCards = CC_PAYLATER_CONFIG.filter(c => preferredFundingSources.includes(c.id));
+
+  // Sumber 1: CC/PL non-cicilan -> dari transactions
+  const nonInstallmentDebt: Record<string, number> = {};
+  activeCards.forEach(c => { nonInstallmentDebt[c.id] = 0; });
+  // Sumber 2: Cicilan -> dari installment_plan
+  const installmentDebt: Record<string, number> = {};
+  (plans || []).forEach(p => {
+    if (nonInstallmentDebt[p.cardId] === undefined) return;
+    const paid = (p.paidCycles || 0) * (p.monthlyAmount || 0);
+    installmentDebt[p.cardId] = Math.max(0, (p.totalAmount || 0) - paid);
+  });
+
+  const cardDebts = activeCards.map(card => {
+    (transactions || []).forEach(tx => {
+      if (tx.timestamp > today.getTime()) return;
+      if (tx.isInstallment) return;
+      if (tx.aiDetails?.fundingSource !== card.id) return;
+      if (tx.isCcPayment === true && tx.paidCardId === card.id) {
+        nonInstallmentDebt[card.id] -= tx.amount;
+      } else if (tx.isCcPayment !== true) {
+        nonInstallmentDebt[card.id] += tx.amount;
+      }
+    });
+
+    const outstanding = Math.max(0, nonInstallmentDebt[card.id] + (installmentDebt[card.id] || 0));
+    const due = getDueDate(today, card.id, billingCycles);
+    
+    const startOfToday = new Date(today);
+    startOfToday.setHours(0, 0, 0, 0);
+    const dueZero = new Date(due);
+    dueZero.setHours(0, 0, 0, 0);
+
+    const diffTime = dueZero.getTime() - startOfToday.getTime();
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+    return {
+      id: card.id,
+      label: card.label,
+      outstanding,
+      due,
+      diffDays
+    };
+  }).filter(c => c.outstanding > 0);
+
+  const totalDebt = cardDebts.reduce((sum, c) => sum + c.outstanding, 0);
+  const debtRatio = incomeMonthly > 0 ? totalDebt / incomeMonthly : 0;
+  const isHighDebt = debtRatio > 0.3;
+  const debtPercentage = Math.round(debtRatio * 100);
+  const activePlansCount = Array.isArray(plans) ? plans.length : 0;
+
+  if (activeCards.length === 0 && cardDebts.length === 0 && activePlansCount === 0) {
+    return null;
+  }
+
   return (
-    <div className="animate-fadeIn p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4" style={{ animationDelay: "210ms" }}>
+    <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-fadeIn" style={{ animationDelay: "175ms" }}>
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-light)] pb-3">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[var(--warning-text)]/10 text-[var(--warning-text)] border border-[var(--warning-text)]/20">
-            <Layers className="h-4 w-4" />
+          <div className="p-1.5 rounded-lg bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20">
+            <CreditCard className="h-4 w-4" />
           </div>
           <div>
             <h3 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
-              Cicilan Bulanan
+              Kewajiban & Cicilan
             </h3>
             <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
-              {Array.isArray(plans) ? plans.length : 0} cicilan aktif
+              {cardDebts.length} tagihan • {activePlansCount} cicilan aktif
             </p>
           </div>
         </div>
-        <span className="text-base font-mono font-black text-[var(--warning-text)] leading-none">
-          {formatIDR(monthlyCommitment)}<span className="text-[10px] font-normal text-[var(--text-muted)]">/bln</span>
-        </span>
+        {isHighDebt ? (
+          <span className="px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider shrink-0 uppercase text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">
+            Beban Tinggi ({debtPercentage}%)
+          </span>
+        ) : (
+          <span className="text-sm font-mono font-bold text-[var(--text-primary)] shrink-0">
+            {formatIDR(monthlyCommitment)}<span className="text-[10px] font-normal text-[var(--text-muted)]">/bln</span>
+          </span>
+        )}
       </div>
 
-      {/* Plans List */}
-      {Array.isArray(plans) && plans.length > 0 && (
-        <div className="pt-2 border-t border-[var(--border-light)] space-y-3">
-          {plans.map((plan) => {
-            const paid = plan.paidCycles || 0;
-            const remaining = Math.max(0, (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * paid);
-            return (
-              <div key={plan.id} className="flex items-center justify-between gap-2 border-b border-[var(--border-light)] last:border-0 pb-2.5 last:pb-0">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">{plan.description}</p>
-                  <p className="text-[9.5px] font-mono text-[var(--text-secondary)] mt-0.5">
-                    {formatIDR(plan.monthlyAmount)}/bln • sisa {formatIDR(remaining)} ({paid}/{plan.tenor})
-                  </p>
+      {/* Debt Warning Banner if > 30% */}
+      {isHighDebt && (
+        <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-xl flex items-start gap-2.5 animate-fadeIn">
+          <AlertTriangle className="h-4 w-4 text-[var(--danger-text)] shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="text-[9px] font-bold text-[var(--danger-text)] uppercase tracking-wider block">⚠️ Beban Utang Tinggi</span>
+            <p className="text-[10px] text-[var(--text-primary)] leading-normal">
+              Total utangmu (<strong>{formatIDR(totalDebt)}</strong>) sudah <strong>{debtPercentage}%</strong> dari gaji. Batas aman 30%. Hindari utang baru!
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Sub Tab Switcher */}
+      <div className="flex bg-[var(--tab-bar)] p-1 rounded-xl border border-[var(--border)] gap-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("tagihan")}
+          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            activeTab === "tagihan"
+              ? "bg-[var(--card)] text-[var(--text-primary)] shadow-sm border border-[var(--border)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <CreditCard className="h-3.5 w-3.5" />
+          <span>Tagihan ({cardDebts.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("cicilan")}
+          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            activeTab === "cicilan"
+              ? "bg-[var(--card)] text-[var(--text-primary)] shadow-sm border border-[var(--border)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          <span>Cicilan ({activePlansCount})</span>
+        </button>
+      </div>
+
+      {/* Tab 1: Tagihan CC & PayLater */}
+      {activeTab === "tagihan" && (
+        <div className="space-y-2">
+          {cardDebts.length === 0 ? (
+            <div className="py-3 text-center text-xs font-medium text-[var(--accent)] bg-[var(--accent-light)] border border-[var(--accent)]/20 rounded-xl flex items-center justify-center gap-1.5">
+              <span>🎉 Semua tagihan Kartu Kredit & PayLater lunas!</span>
+            </div>
+          ) : (
+            cardDebts.map((card) => {
+              let badgeClass = "text-[var(--accent)] bg-[var(--accent-light)] border-[var(--accent)]/20";
+              let progressText = "";
+
+              if (card.diffDays < 0) {
+                badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold";
+                progressText = `Terlambat ${Math.abs(card.diffDays)} hari!`;
+              } else if (card.diffDays === 0) {
+                badgeClass = "text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)] font-bold animate-pulse";
+                progressText = "Jatuh tempo HARI INI!";
+              } else if (card.diffDays <= 5) {
+                badgeClass = "text-[var(--warning-text)] bg-[var(--warning-text)]/10 border-[var(--border)] font-bold";
+                progressText = `${card.diffDays} hari lagi`;
+              } else {
+                badgeClass = "text-[var(--text-secondary)] bg-[var(--card)] border-[var(--border)]";
+                progressText = `${card.diffDays} hari lagi`;
+              }
+
+              const formattedDueDate = new Intl.DateTimeFormat("id-ID", {
+                day: "numeric",
+                month: "short"
+              }).format(card.due);
+
+              const isExpanded = expandedCardId === card.id;
+
+              return (
+                <div key={card.id} className="rounded-xl border border-[var(--border)] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedCardId(isExpanded ? null : card.id)}
+                    className="w-full p-3 bg-[var(--card)] flex items-center justify-between gap-3 hover:bg-[var(--tab-bar)] transition-colors cursor-pointer"
+                  >
+                    <div className="space-y-0.5 text-left">
+                      <span className="text-[10px] font-bold text-[var(--text-primary)] block">{card.label}</span>
+                      <p className="text-xs font-mono font-black text-[var(--text-primary)] leading-none">
+                        {formatIDR(card.outstanding)}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className={`px-2 py-0.5 rounded-full border text-[9px] uppercase tracking-wider font-bold ${badgeClass}`}>
+                        {progressText}
+                      </span>
+                      <div className="flex items-center gap-1 text-[8px] text-[var(--text-secondary)] font-mono">
+                        <span>Due: {formattedDueDate}</span>
+                        <ChevronDown className={`h-3 w-3 text-[var(--text-muted)] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                      </div>
+                    </div>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleSettleEarly(plan)}
-                  className="shrink-0 h-7 px-2.5 rounded-xl bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 text-[9px] font-bold hover:bg-[var(--accent)] hover:text-white transition-all active:scale-95 cursor-pointer"
-                >
-                  Lunasi
-                </button>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: Cicilan Aktif */}
+      {activeTab === "cicilan" && (
+        <div className="space-y-2">
+          {activePlansCount === 0 ? (
+            <div className="py-3 text-center text-xs font-medium text-[var(--text-secondary)] bg-[var(--tab-bar)] border border-[var(--border)] rounded-xl flex items-center justify-center gap-1.5">
+              <span>🎉 Tidak ada cicilan aktif saat ini.</span>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {plans.map((plan) => {
+                const paid = plan.paidCycles || 0;
+                const remaining = Math.max(0, (plan.totalAmount || 0) - (plan.monthlyAmount || 0) * paid);
+                return (
+                  <div key={plan.id} className="flex items-center justify-between gap-2 border-b border-[var(--border-light)] last:border-0 pb-2.5 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">{plan.description}</p>
+                      <p className="text-[9.5px] font-mono text-[var(--text-secondary)] mt-0.5">
+                        {formatIDR(plan.monthlyAmount)}/bln • sisa {formatIDR(remaining)} ({paid}/{plan.tenor})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSettleEarly(plan)}
+                      className="shrink-0 h-7 px-2.5 rounded-xl bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent)]/20 text-[9px] font-bold hover:bg-[var(--accent)] hover:text-white transition-all active:scale-95 cursor-pointer"
+                    >
+                      Lunasi
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
