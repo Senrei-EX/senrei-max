@@ -776,7 +776,7 @@ export default function TransactionForm({
                       return (
                         <optgroup key={catName} label={FUNDING_CATEGORY_NAMES[catName] || catName}>
                           {sourcesInCat.map(s => (
-                            <option key={s.id} value={s.label}>{s.label}</option>
+                            <option key={s.id} value={s.id}>{s.label}</option>
                           ))}
                         </optgroup>
                       );
