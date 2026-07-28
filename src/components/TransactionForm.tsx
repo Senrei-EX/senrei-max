@@ -146,8 +146,6 @@ export default function TransactionForm({
     return val;
   };
 
-  const [isPersonalizing, setIsPersonalizing] = useState(false);
-
   const formatDateForInput = (timestamp: number) => {
     const d = new Date(timestamp);
     const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -671,101 +669,14 @@ export default function TransactionForm({
 
         {/* Deep Semantics - Integrated Advanced Section */}
         <div className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+          <div className="border-b border-[var(--border)] pb-2">
             <span className="text-[10px] text-[var(--accent)] font-bold uppercase tracking-wider flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" />
               Detail Transaksi
             </span>
-            <button
-              type="button"
-              onClick={() => setIsPersonalizing(!isPersonalizing)}
-              className="text-[10px] flex items-center gap-1 text-[var(--accent)] hover:text-[var(--accent)] font-bold underline cursor-pointer"
-            >
-              <Settings className="h-3 w-3" />
-              {isPersonalizing ? "Selesai Edit" : "Informasi Transaksi"}
-            </button>
           </div>
 
-          {isPersonalizing ? (
-            <div className="space-y-4 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] animate-fadeIn text-[11px]">
-              <div>
-                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block mb-1.5">Edit Cara Pembayaran Aktif</span>
-                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
-                  {PAYMENT_METHOD_CATEGORIES.map((item) => {
-                    const isChecked = preferredPaymentMethods.includes(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={async () => {
-                          const nextMethods = isChecked
-                            ? preferredPaymentMethods.filter((x) => x !== item.id)
-                            : [...preferredPaymentMethods, item.id];
-                          if (nextMethods.length > 0) {
-                            await db.userProfile.update("current", { preferredPaymentMethods: nextMethods });
-                          }
-                        }}
-                        className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
-                          isChecked 
-                            ? "bg-[var(--accent-light)] border-emerald-300 text-[var(--accent)] font-bold" 
-                            : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        <span className="truncate">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
-                          {isChecked && "✓"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[var(--border)]">
-                <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wider block mb-1.5">Edit Bank & E-Wallet Aktif</span>
-                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
-                  {allFundingSources.map((item) => {
-                    const isChecked = preferredFundingSources.includes(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={async () => {
-                          const nextSources = isChecked
-                            ? preferredFundingSources.filter((x) => x !== item.id)
-                            : [...preferredFundingSources, item.id];
-                          if (nextSources.length > 0) {
-                            await db.userProfile.update("current", { preferredFundingSources: nextSources });
-                          }
-                        }}
-                        className={`p-1.5 rounded-lg text-left border text-[10px] transition-all flex items-center justify-between cursor-pointer ${
-                          isChecked 
-                            ? "bg-[var(--accent-light)] border-emerald-300 text-[var(--accent)] font-bold" 
-                            : "bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        <span className="truncate mr-1">{item.label}</span>
-                        <span className={`w-3 h-3 rounded flex items-center justify-center border text-[8px] font-bold shrink-0 ${isChecked ? "bg-[var(--accent)] border-emerald-700 text-white" : "border-[var(--border)]"}`}>
-                          {isChecked && "✓"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsPersonalizing(false)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[var(--accent)] text-white font-bold text-[10px] hover:bg-emerald-750 transition-all cursor-pointer"
-                >
-                  Selesai Atur
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-2 gap-3 text-xs">
               {/* 1. paymentMethodDetail (Cara Bayar) */}
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Cara Bayar</label>
@@ -924,7 +835,6 @@ export default function TransactionForm({
               </>
               )}
             </div>
-          )}
         </div>
 
         {/* Allocation Selection (Only visible if category is Tabungan) */}
