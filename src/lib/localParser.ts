@@ -488,30 +488,50 @@ export async function fallbackLocalParser(text: string) {
 
   // 7e. Offline default: ada lokasi atau merchant dikenali
   if (!merchantChannel) {
-    if (location || detectedMerchant) {
+    if (location || detectedMerchant || hasQris) {
       merchantChannel = "Offline Store";
     }
   }
 
   // 8. Penentuan Kategori Merchant
   let merchantCategory = "Umum";
-  if (/\b(?:kopi|coffee|starbucks|kenangan|tuku|mixue|boba|chatime|fore|donat|jco|dunkin|roti|cake|kue|es krim|ice cream|cemilan|snack|ngopi|nongkrong|cafe|kafe)\b/.test(lowercase)) {
-    merchantCategory = "Kopi & Cemilan";
-  } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercase)) {
-    merchantCategory = "Makanan Pokok";
-  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos|sewa|kontrakan|spp|sekolah|kuliah)\b/.test(lowercase)) {
-    merchantCategory = "Tagihan Bulanan";
-  } else if (/\b(?:reksadana|saham|emas|invest|tabung|crypto|bitcoin|deposito)\b/.test(lowercase)) {
-    merchantCategory = "Investasi";
-  } else if (/\b(?:baju|sepatu|celana|kaos|jaket|jeans|tas|sneakers|fashion|pakaian|uniqlo|zara|h&m|distro)\b/.test(lowercase)) {
-    merchantCategory = "Pakaian & Fashion";
-  } else if (/\b(?:belanja|supermarket|mart|alfa|indo|carefour|hypermart|indomaret|alfamart|sabun|shampoo|odol|tisu|deterjen)\b/.test(lowercase)) {
-    merchantCategory = "Belanja Harian";
-  } else if (/\b(?:bensin|pertamax|pertalite|tol|ojek|taxi|gojek|grab|parkir|mrt|krl|kereta|bus)\b/.test(lowercase)) {
-    merchantCategory = "Transportasi";
-  } else if (/\b(?:bioskop|film|nonton|liburan|game|steam|konser|hobi|karaoke|tiket|ticket)\b/.test(lowercase)) {
-    merchantCategory = "Gaya Hidup";
-  }
+  // Gabungkan keyword per kategori dengan word boundary masing-masing
+  const kopiCemilanKw = [
+    "kopi", "coffee", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore",
+    "donat", "jco", "dunkin", "roti", "cake", "kue", "es krim", "ice cream",
+    "cemilan", "snack", "ngopi", "nongkrong", "cafe", "kafe",
+    "thai tea", "teh botol", "esteh", "es teh", "jus", "smoothie",
+    "yakult", "yogurt", "greentea", "matcha", "milk tea", "fruit tea",
+    "espresso", "latte", "cappuccino", "americano", "brown sugar", "gula aren"
+  ];
+  const makanPokokKw = [
+    "makan", "minum", "padang", "soto", "resto", "warung", "kuliner",
+    "bakso", "warteg", "nasi goreng", "nasi uduk", "nasi padang",
+    "mie ayam", "ayam geprek", "ayam bakar", "sate", "pecel", "gulai",
+    "sayur", "daging", "groceries", "sembako", "beras", "indomie",
+    "rm sederhana"
+  ];
+  const tagihanKw = [
+    "listrik", "air", "pdam", "token", "pulsa", "wifi", "tagihan",
+    "bpjs", "cicilan", "kontrak", "kos", "sewa", "kontrakan",
+    "spp", "sekolah", "kuliah"
+  ];
+  const investasiKw = ["reksadana", "saham", "emas", "invest", "tabung", "crypto", "bitcoin", "deposito"];
+  const fashionKw = ["baju", "sepatu", "celana", "kaos", "jaket", "jeans", "tas", "sneakers", "fashion", "pakaian", "uniqlo", "zara", "h&m", "distro"];
+  const belanjaHarianKw = ["belanja", "supermarket", "mart", "alfa", "indo", "carefour", "hypermart", "indomaret", "alfamart", "sabun", "shampoo", "odol", "tisu", "deterjen"];
+  const transportasiKw = ["bensin", "pertamax", "pertalite", "tol", "ojek", "taxi", "gojek", "grab", "parkir", "mrt", "krl", "kereta", "bus"];
+  const gayaHidupKw = ["bioskop", "film", "nonton", "liburan", "game", "steam", "konser", "hobi", "karaoke", "tiket", "ticket"];
+
+  const hasCategory = (kws: string[]) => kws.some(kw => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}\\b`, 'i').test(lowercase));
+
+  if (hasCategory(kopiCemilanKw)) merchantCategory = "Kopi & Cemilan";
+  else if (hasCategory(makanPokokKw)) merchantCategory = "Makanan Pokok";
+  else if (hasCategory(tagihanKw)) merchantCategory = "Tagihan Bulanan";
+  else if (hasCategory(investasiKw)) merchantCategory = "Investasi";
+  else if (hasCategory(fashionKw)) merchantCategory = "Pakaian & Fashion";
+  else if (hasCategory(belanjaHarianKw)) merchantCategory = "Belanja Harian";
+  else if (hasCategory(transportasiKw)) merchantCategory = "Transportasi";
+  else if (hasCategory(gayaHidupKw)) merchantCategory = "Gaya Hidup";
 
   const explanation = category === "kebutuhan"
     ? "Kebutuhan esensial (Pokok) untuk menyokong kehidupan dan produktivitas Anda."
