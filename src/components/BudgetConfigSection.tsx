@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { UserProfile, DailyBudgetMode } from "../types";
 import { formatIDR } from "../lib/formatters";
 import { db } from "../lib/db";
-import { validateCustomDailyBudget } from "../lib/dailyBudget";
+import { validateCustomDailyBudget, getEffectiveCycle } from "../lib/dailyBudget";
 import { Calendar, AlertCircle, Check, Info } from "lucide-react";
 
 interface BudgetConfigSectionProps {
@@ -37,15 +37,10 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
     return parseInt(clean, 10) || 0;
   };
 
-  // Hitung spendable ideal bulanan untuk guardrail
-  const income = profile.incomeMonthly || 0;
-  const fixedRent = profile.fixedRentAmount || 0;
-  const savings = profile.monthlySavingsContribution || Math.round(income * 0.2);
-  const bufferRatio = profile.bufferRatio ?? 0.10;
-
-  const bufferAmount = Math.round(income * bufferRatio);
-  const budgetBersih = Math.max(0, income - bufferAmount - fixedRent);
-  const monthlySpendable = Math.max(0, budgetBersih - savings);
+  // SSOT: Gunakan getEffectiveCycle supaya persis sama 100% dengan Dashboard & Pacing
+  const effectiveCycle = getEffectiveCycle(profile, new Date());
+  const baseDailyMax = effectiveCycle.dailyMax;
+  const monthlySpendable = effectiveCycle.cycleBudget;
 
   const { valid, warning } = validateCustomDailyBudget(
     {
@@ -84,7 +79,7 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
           <span>Mode Budget Harian</span>
         </div>
         <p className="text-[10px] text-[var(--text-secondary)] leading-normal">
-          Pilih pola alokasi harian sesuai gaya hidupmu. Batas ideal harian dasar Anda saat ini adalah <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(Math.round(monthlySpendable / 30))}</span>.
+          Pilih pola alokasi harian sesuai gaya hidupmu. Batas ideal harian dasar Anda saat ini adalah <span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(baseDailyMax)}</span>.
         </p>
       </div>
 
@@ -124,7 +119,7 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
             <span>Mode Flat (Default Standard 50/30/20)</span>
           </div>
           <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
-            Batas pengeluaran harian dihitung otomatis terbagi rata setiap hari sepanjang siklus billing (<span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(Math.round(monthlySpendable / 30))}/hari</span>). Porsi Tabungan Tangga Prioritas 100% terlindungi secara otomatis.
+            Batas pengeluaran harian dihitung otomatis terbagi rata setiap hari sepanjang siklus billing (<span className="font-mono font-bold text-[var(--text-primary)]">{formatIDR(baseDailyMax)}/hari</span>). Porsi Tabungan Tangga Prioritas 100% terlindungi secara otomatis.
           </p>
         </div>
       )}
@@ -144,7 +139,7 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
                   inputMode="numeric"
                   value={formatNumberWithDots(weekdayMax)}
                   onChange={(e) => setWeekdayMax(parseNumberFromDots(e.target.value))}
-                  placeholder={formatNumberWithDots(Math.round(monthlySpendable / 30))}
+                  placeholder={formatNumberWithDots(baseDailyMax)}
                   className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-7 pr-2 py-2 text-[var(--text-primary)] font-mono font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 />
               </div>
@@ -159,7 +154,7 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
                   inputMode="numeric"
                   value={formatNumberWithDots(weekendMax)}
                   onChange={(e) => setWeekendMax(parseNumberFromDots(e.target.value))}
-                  placeholder={formatNumberWithDots(Math.round(monthlySpendable / 30))}
+                  placeholder={formatNumberWithDots(baseDailyMax)}
                   className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-7 pr-2 py-2 text-[var(--text-primary)] font-mono font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 />
               </div>
@@ -187,7 +182,7 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
                       const val = parseNumberFromDots(e.target.value);
                       setCustomMax((prev) => ({ ...prev, [day.idx]: val }));
                     }}
-                    placeholder={formatNumberWithDots(Math.round(monthlySpendable / 30))}
+                    placeholder={formatNumberWithDots(baseDailyMax)}
                     className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] pl-6 pr-2 py-1.5 text-[var(--text-primary)] font-mono font-medium focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                   />
                 </div>
