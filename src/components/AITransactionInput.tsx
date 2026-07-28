@@ -77,6 +77,10 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         paymentMethod: finalPayment,
         stageLink: localData.stageLink || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
         isFixedExpense: localData.isFixedExpense,
+        isInstallment: localData.isInstallment,
+        tenor: localData.tenor,
+        isCcPayment: localData.isCcPayment,
+        paidCardId: localData.paidCardId,
         source: "ai_parsed",
         rawInput: trimmed,
         aiDetails: {

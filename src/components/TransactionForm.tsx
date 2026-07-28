@@ -8,9 +8,13 @@ import {
   getFundingSourcesByCategory,
   getValidFundingCategoriesForPaymentMethod,
   FUNDING_CATEGORY_NAMES,
+  FUNDING_CASCADE_RULES,
   type FundingSourceInstance,
 } from "../lib/paymentRegistry";
 import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES, getDynamicActivityFromCategory } from "../lib/categoryLabels";
+import { learnMerchant as learnMerchantSSOT } from "../lib/learnedMerchants";
+import { validateTransactionForm } from "../hooks/useTransactionFormValidation";
+import { InstallmentPreview } from "./InstallmentPreview";
 import { 
   PlusCircle, 
   Wallet, 
@@ -408,6 +412,13 @@ export default function TransactionForm({
 
     if (merchant && merchant.trim()) {
       learnMerchant(merchant.toLowerCase().trim(), merchant.trim()).catch(() => {});
+      learnMerchantSSOT(
+        merchant.toLowerCase().trim(),
+        merchant.trim(),
+        (merchantCategory as any) || "Umum",
+        (merchantChannel as any) || "Offline Store",
+        "user_correction"
+      );
     }
 
     // Reset Form
@@ -438,6 +449,19 @@ export default function TransactionForm({
   const isEmergencyFundCompleted = stages.find(s => s.id === "dana_darurat")?.status === "completed";
   const isGoalSelected = category === TransactionCategory.Tabungan && allocationLink.startsWith("goal:");
   const showGoalWarning = isGoalSelected && !isEmergencyFundCompleted;
+  const validation = validateTransactionForm({
+    amount,
+    description,
+    category,
+    paymentMethodDetail,
+    fundingSource,
+    stageLink: allocationLink,
+    isInstallment,
+    tenor,
+    isCcPayment,
+    paidCardId,
+    merchant,
+  }, { ownedCards: ownedCcPayLater });
 
   return (
     <div className="p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm">
@@ -448,16 +472,31 @@ export default function TransactionForm({
           </div>
           <div>
             <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight">
-              Catat Transaksi Manual
+              Catat Transaksi
             </h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Input data finansial secara akurat
+              Isi detail transaksimu
             </p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" aria-live="polite">
+        {/* Validation Error Summary Box */}
+        {!validation.isValid && (
+          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-500 space-y-1">
+            <p className="font-bold flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>Harap periksa isian form:</span>
+            </p>
+            <ul className="list-disc list-inside space-y-0.5 text-[11px] pl-1">
+              {Object.values(validation.errors).map((err, idx) => (
+                <li key={idx}>{err}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Toggle Pembayaran CC / PayLater */}
         <div className="flex items-center gap-2 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl">
           <input
@@ -483,10 +522,10 @@ export default function TransactionForm({
           />
           <div className="min-w-0">
             <label htmlFor="isCcPayment" className="text-xs font-bold text-[var(--text-primary)] cursor-pointer select-none block">
-              Pembayaran Tagihan
+              Bayar Tagihan
             </label>
             <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-0.5">
-              Bayar tagihan Kartu Kredit / PayLater
+              Lunasi tagihan Kartu Kredit / PayLater
             </p>
           </div>
         </div>
@@ -494,10 +533,11 @@ export default function TransactionForm({
         {/* Basic Information section */}
         <div className="grid grid-cols-2 gap-3.5">
           <div className="space-y-1 col-span-2">
-            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Tanggal Transaksi</label>
+            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Tanggal</label>
             <input
               type="date"
               required
+              aria-required="true"
               value={transactionDate}
               onChange={(e) => setTransactionDate(e.target.value)}
               className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 cursor-pointer"
@@ -506,7 +546,7 @@ export default function TransactionForm({
 
           {isCcPayment ? (
             <div className="col-span-2 space-y-1">
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih Kartu Kredit & PayLater</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih Kartu <span className="text-red-500">*</span></label>
               <CustomSelect
                 value={paidCardId}
                 onChange={(v) => {
@@ -527,6 +567,9 @@ export default function TransactionForm({
                   <option value="">Belum ada kartu aktif</option>
                 )}
               </CustomSelect>
+              {validation.errors.paidCardId && (
+                <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.paidCardId}</p>
+              )}
               {ownedCcPayLater.length === 0 && (
                 <p className="text-[9px] text-[var(--text-muted)] mt-1">
                   Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
@@ -554,60 +597,53 @@ export default function TransactionForm({
             </div>
           ) : (
             <div className="col-span-2 space-y-1">
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Deskripsi</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Deskripsi <span className="text-red-500">*</span></label>
               <input
                 type="text"
                 required
+                aria-required="true"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Misal: Makan sate di RM Sederhana"
+                placeholder="Makan sate di RM Sederhana"
                 className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
+              {validation.errors.description && (
+                <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.description}</p>
+              )}
             </div>
           )}
 
           <div className="space-y-1 col-span-2 md:col-span-1">
-            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nominal</label>
+            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Jumlah <span className="text-red-500">*</span></label>
             <div className="relative">
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-[var(--text-muted)] font-bold">Rp</span>
               <input
                 type="text"
                 inputMode="numeric"
                 required
+                aria-required="true"
                 value={amount === "" ? "" : formatNumberWithDots(amount)}
                 onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)))}
                 onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
-                placeholder="0"
+                placeholder="Rp 0"
                 className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
+            {validation.errors.amount && (
+              <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.amount}</p>
+            )}
             {isCcPayment && (
               <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-1">
-                Otomatis diisi sisa tagihan {paidCardId} ({formatIDR(ccOutstanding)}). Bisa diubah jika bayar sebagian.
+                Otomatis diisi sisa tagihan. Bisa diubah kalau bayar sebagian.
               </p>
             )}
-            {(() => {
-              const selectedDateObj = transactionDate ? new Date(transactionDate) : new Date();
-              const baseDailyMax = profile ? getEffectiveCycle(profile, selectedDateObj).dailyMax : 0;
-              const dailyMaxForDate = profile ? getDailyMaxForDate(selectedDateObj, baseDailyMax, profile) : 0;
-              const numAmount = typeof amount === "number" ? amount : parseNumberFromDots(String(amount || "0"));
-              if (!isCcPayment && numAmount > dailyMaxForDate && dailyMaxForDate > 0 && category !== TransactionCategory.Tabungan) {
-                return (
-                  <p className="text-[9px] text-[var(--warning-text)] leading-tight mt-1 flex items-center gap-1 font-medium">
-                    <AlertTriangle className="h-3 w-3 shrink-0 text-[var(--warning-text)]" />
-                    <span>⚠ Melebihi budget tanggal ini ({formatIDR(dailyMaxForDate)})</span>
-                  </p>
-                );
-              }
-              return null;
-            })()}
           </div>
 
           <div className="space-y-1 col-span-2 md:col-span-1">
-            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Kategori Utama</label>
+            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Kategori</label>
             {isCcPayment ? (
               <div className="w-full text-xs rounded-xl bg-[var(--tab-bar)] border border-[var(--border)] p-2.5 text-[var(--text-secondary)] font-semibold leading-normal">
-                Pokok (Pelunasan Tagihan)
+                Kebutuhan (Bayar Tagihan)
               </div>
             ) : (
               <CustomSelect
@@ -616,7 +652,7 @@ export default function TransactionForm({
                   const cat = v as TransactionCategory;
                   setCategory(cat);
                   if (cat === TransactionCategory.Tabungan) {
-    setAllocationLink("");
+                    setAllocationLink("");
                     setMerchantCategory("Investasi");
                   } else {
                     setMerchantCategory("Umum");
@@ -638,7 +674,7 @@ export default function TransactionForm({
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
             <span className="text-[10px] text-[var(--accent)] font-bold uppercase tracking-wider flex items-center gap-1">
               <Layers className="h-3.5 w-3.5" />
-              Detail Aliran Keuangan (Kriteria Pengisian)
+              Detail Transaksi
             </span>
             <button
               type="button"
@@ -646,7 +682,7 @@ export default function TransactionForm({
               className="text-[10px] flex items-center gap-1 text-[var(--accent)] hover:text-[var(--accent)] font-bold underline cursor-pointer"
             >
               <Settings className="h-3 w-3" />
-              {isPersonalizing ? "Selesai Edit" : "⚙️ Atur Pilihan"}
+              {isPersonalizing ? "Selesai Edit" : "Informasi Transaksi"}
             </button>
           </div>
 
@@ -761,13 +797,13 @@ export default function TransactionForm({
                         className="rounded text-[var(--accent)] focus:ring-emerald-850 cursor-pointer h-3.5 w-3.5"
                       />
                       <label htmlFor="isInstallment" className="text-[10px] font-bold text-[var(--text-primary)] cursor-pointer select-none">
-                        Ini pembayaran cicilan
+                        Pembayaran Cicilan
                       </label>
                     </div>
 
                     {isInstallment && (
-                      <div className="space-y-1 mt-1.5 animate-fadeIn">
-                        <span className="text-[9px] text-[var(--text-secondary)] font-bold block">Pilih Tenor (Bulan)</span>
+                      <div className="space-y-2 mt-1.5 animate-fadeIn">
+                        <span className="text-[9px] text-[var(--text-secondary)] font-bold block">Tenor (bulan)</span>
                         <CustomSelect
                           value={String(tenor)}
                           onChange={(v) => setTenor(parseInt(v, 10) || 12)}
@@ -778,6 +814,8 @@ export default function TransactionForm({
                           <option value="12">12 Bulan</option>
                           <option value="24">24 Bulan</option>
                         </CustomSelect>
+
+                        <InstallmentPreview amount={Number(amount)} tenor={tenor} />
                       </div>
                     )}
                     {/* P3c: Warning kalau komitmen cicilan mendekati/melebihi porsi */}
@@ -825,9 +863,9 @@ export default function TransactionForm({
                       );
                       if (sourcesInCat.length === 0) return null;
                       return (
-                        <optgroup key={catName} label={catName}>
+                        <optgroup key={catName} label={FUNDING_CATEGORY_NAMES[catName] || catName}>
                           {sourcesInCat.map(s => (
-                            <option key={s.id} value={s.id}>{s.label}</option>
+                            <option key={s.id} value={s.label}>{s.label}</option>
                           ))}
                         </optgroup>
                       );
@@ -845,7 +883,7 @@ export default function TransactionForm({
               <>
               {/* 3. merchantChannel */}
               <div className="space-y-1">
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Channel Merchant</label>
+                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Source</label>
                 <CustomSelect
                   value={merchantChannel}
                   onChange={(v) => setMerchantChannel(v)}
@@ -874,7 +912,7 @@ export default function TransactionForm({
 
               {/* 5. merchant (Nama Merchant) */}
               <div className="col-span-2 space-y-1">
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nama Merchant / Toko (Opsional)</label>
+                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nama Merchant (Opsional)</label>
                 <input
                   type="text"
                   value={merchant}

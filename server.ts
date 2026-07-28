@@ -3,6 +3,17 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { distance } from "fastest-levenshtein";
+import { PromptRegistry } from "./api/prompts/registry.js";
+import { FewShotSelector } from "./api/prompts/selector.js";
+import { TokenBudget, estimateTokens } from "./api/prompts/tokenBudget.js";
+import { FallbackChain } from "./api/prompts/fallbackChain.js";
+import {
+  buildPaymentMethodPromptList,
+  buildFundingSourcePromptList,
+  MERCHANT_CHANNELS,
+  MERCHANT_CATEGORIES,
+} from "./api/_prompts.js";
+import { fallbackLocalParser } from "./src/lib/localParser.js";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false;
@@ -73,335 +84,20 @@ function withTimeout<T>(promise: Promise<T>, ms: number, errorMessage = "Timeout
   });
 }
 
-// Keyword lists for rule-based categorization
-const POKOK_KEYWORDS = [
-  "beras", "minyak", "gas", "galon", "air", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
-  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
-  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung", "nasi", "mie",
-  "soto", "bakso", "pecel", "sate", "warung makan", "ayam", "ikan", "tahu", "tempe",
-  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "air bersih", "wifi",
-  "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota",
-  "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
-  "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway",
-  "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
-  "spp", "sekolah", "kuliah", "susu", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit",
-  "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
-  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater"
-];
 
-const JAJAN_KEYWORDS = [
-  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa",
-  "kopi susu", "es teh", "esteh", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin",
-  "cemilan", "snack", "chiki", "cokelat", "permen",
-  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
-  "nonton", "bioskop", "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "hbo", "prime",
-  "game", "steam", "topup", "mlbb", "pubg", "genshin", "top up", "voucher game", "karaoke",
-  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
-  "novel", "komik", "tiket", "tiket bioskop", "tiket nonton", "tiket konser",
-  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers",
-  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
-  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup",
-  "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
-];
-
-const TABUNGAN_KEYWORDS = [
-  "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
-  "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
-  "tabungan", "logam mulia"
-];
-
-// Fallback regex-based parser when Gemini API Key is missing or fails
-function fallbackLocalParser(text: string) {
-  const lowercase = text.toLowerCase();
-
-  // 1. Parse Amount
-  let amount = 0;
-  const rbMatch = lowercase.match(/(\d+(?:\.\d+)?)\s*(?:rb|k|ribu)/);
-  const jtMatch = lowercase.match(/(\d+(?:\.\d+)?)\s*(?:jt|juta)/);
-  const numMatch = lowercase.match(/(?:rp\.?\s*)?(\d{1,3}(?:\.\d{3})+)/);
-  const plainNumMatch = lowercase.match(/\b\d+\b/);
-
-  if (jtMatch) {
-    amount = parseFloat(jtMatch[1].replace(",", ".")) * 1000000;
-  } else if (rbMatch) {
-    amount = parseFloat(rbMatch[1].replace(",", ".")) * 1000;
-  } else if (numMatch) {
-    amount = parseInt(numMatch[1].replace(/\./g, ""), 10);
-  } else if (plainNumMatch) {
-    amount = parseInt(plainNumMatch[0], 10);
-  }
-
-  // 2. Parse Category — Fuzzy keyword matching + amount heuristic
-  let category = "keinginan";
-  let pokokScore = countKeywordMatches(lowercase, POKOK_KEYWORDS);
-  let jajanScore = countKeywordMatches(lowercase, JAJAN_KEYWORDS);
-  let tabunganScore = countKeywordMatches(lowercase, TABUNGAN_KEYWORDS);
-
-  if (amount > 150000 && pokokScore > 0 && pokokScore - jajanScore <= 1) {
-    jajanScore += 0.5;
-  }
-  if (amount > 0 && amount < 20000 && jajanScore > 0 && jajanScore >= pokokScore) {
-    pokokScore += 0.5;
-  }
-  if (amount > 500000 && pokokScore > 0 && jajanScore > 0) {
-    pokokScore += 1;
-  }
-
-  if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
-    category = "tabungan";
-  } else if (pokokScore > 0 && pokokScore >= jajanScore) {
-    category = "kebutuhan";
-  }
-
-  // 3. Parse Payment Method
-  let paymentMethod = "QRIS";
-  let paymentMethodDetail = "QRIS";
-  if (lowercase.includes("cc") || lowercase.includes("credit card") || lowercase.includes("kartu kredit")) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Credit Card";
-  } else if (lowercase.includes("debit") || lowercase.includes("kartu debit")) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Debit Card";
-  } else if (lowercase.includes("paylater") || lowercase.includes("spaylater") || lowercase.includes("kredivo") || lowercase.includes("akula")) {
-    paymentMethod = "BNPL";
-    paymentMethodDetail = "PayLater";
-  } else if (lowercase.includes("gopay") || lowercase.includes("ovo") || lowercase.includes("dana") || lowercase.includes("shopeepay") || lowercase.includes("linkaja") || lowercase.includes("e-wallet")) {
-    paymentMethod = "e-wallet";
-    paymentMethodDetail = "E-Wallet";
-  } else if (lowercase.includes("qris")) {
-    paymentMethod = "QRIS";
-    paymentMethodDetail = "QRIS";
-  } else if (lowercase.includes("tunai") || lowercase.includes("cash") || lowercase.includes("duit") || lowercase.includes("kembalian")) {
-    paymentMethod = "cash";
-    paymentMethodDetail = "Cash";
-  } else if (lowercase.includes("pinjol") || lowercase.includes("pinjam") || lowercase.includes("pinjaman") || lowercase.includes("ada pundi") || lowercase.includes("utang") || lowercase.includes("bon")) {
-    paymentMethod = "pinjol";
-    paymentMethodDetail = "Unpaid / Debt";
-  } else if (lowercase.includes("transfer") || lowercase.includes("tf") || lowercase.includes("atm") || lowercase.includes("rekening") || lowercase.includes("mbanking") || lowercase.includes("bca") || lowercase.includes("mandiri") || lowercase.includes("bni") || lowercase.includes("bri") || lowercase.includes("cimb") || lowercase.includes("jago") || lowercase.includes("seabank")) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Bank Transfer";
-  } else if (lowercase.includes("autodebit") || lowercase.includes("auto debit")) {
-    paymentMethod = "transfer";
-    paymentMethodDetail = "Auto Debit";
-  } else if (lowercase.includes("dibayarin") || lowercase.includes("traktir")) {
-    paymentMethod = "cash";
-    paymentMethodDetail = "Paid by Someone Else";
-  } else if (lowercase.includes("voucher") || lowercase.includes("gift card")) {
-    paymentMethod = "cash";
-    paymentMethodDetail = "Voucher / Gift Card";
-  } else if (lowercase.includes("saldo") || lowercase.includes("balance")) {
-    paymentMethod = "cash";
-    paymentMethodDetail = "Balance";
-  }
-
-  // 4. Parse Stage Link (if Tabungan)
-  let stageLink = null;
-  let subCategory = null;
-  let investmentType = null;
-
-  if (category === "tabungan") {
-    stageLink = "dana_darurat";
-    subCategory = "cash";
-
-    if (lowercase.includes("rumah") || lowercase.includes("tempat tinggal") || lowercase.includes("sewa") || lowercase.includes("dp")) {
-      stageLink = "tempat_tinggal";
-    } else if (lowercase.includes("anak") || lowercase.includes("sekolah") || lowercase.includes("kuliah") || lowercase.includes("bayi")) {
-      stageLink = "dana_anak";
-    } else if (lowercase.includes("pensiun") || lowercase.includes("tua") || lowercase.includes("purnabakti") || lowercase.includes("investasi")) {
-      stageLink = "dana_pensiun";
-    }
-
-    if (stageLink !== "dana_darurat") {
-      if (
-        lowercase.includes("saham") ||
-        lowercase.includes("reksadana") ||
-        lowercase.includes("reksa dana") ||
-        lowercase.includes("obligasi") ||
-        lowercase.includes("sbn") ||
-        lowercase.includes("emas") ||
-        lowercase.includes("invest") ||
-        lowercase.includes("porto")
-      ) {
-        subCategory = "investasi";
-        if (lowercase.includes("saham")) {
-          investmentType = "saham";
-        } else if (lowercase.includes("reksadana") || lowercase.includes("reksa dana")) {
-          investmentType = "reksadana";
-        } else if (lowercase.includes("obligasi") || lowercase.includes("sbn") || lowercase.includes("ori") || lowercase.includes("sukuk")) {
-          investmentType = "obligasi";
-        } else if (lowercase.includes("emas") || lowercase.includes("logam mulia")) {
-          investmentType = "emas";
-        } else {
-          investmentType = "reksadana";
-        }
-      }
-    }
-  }
-
-  // 4b. Cek Bayar Tagihan CC/PayLater
-  let isCcPayment = false;
-  let paidCardId: any = undefined;
-  let isInstallment = false;
-  let tenor: any = undefined;
-  if (/\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater)\b/.test(lowercase)) {
-    isCcPayment = true;
-    category = "kebutuhan";
-    if (lowercase.match(/\bspaylater\b/)) paidCardId = "SPayLater";
-    else if (lowercase.match(/(?:gopaylater|gopay later)/)) paidCardId = "GoPay Later";
-    else if (lowercase.match(/\bkredivo\b/)) paidCardId = "Kredivo";
-    else if (lowercase.match(/\bakulaku\b/)) paidCardId = "Akulaku";
-    else if (lowercase.match(/\bindodana\b/)) paidCardId = "Indodana";
-    else if (lowercase.match(/\btraveloka\b/)) paidCardId = "Traveloka PayLater";
-    else if (lowercase.match(/\bovo\b/)) paidCardId = "OVO PayLater";
-    else if (lowercase.match(/\bbca\b/)) paidCardId = "BCA Visa";
-    else if (lowercase.match(/\bmandiri\b/)) paidCardId = "Mandiri Mastercard";
-    else if (lowercase.match(/\bbri|tokopedia\b/)) paidCardId = "BRI Tokopedia Card";
-    else if (lowercase.match(/\bcimb\b/)) paidCardId = "CIMB JCB";
-    else paidCardId = "SPayLater";
-  }
-
-  // 5. Cek Cicilan Tenor
-  if (!isCcPayment && /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/.test(lowercase)) {
-    isInstallment = true;
-    const m1 = lowercase.match(/(?:cicil|cicilan|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)?/i);
-    const m2 = lowercase.match(/(\d+)\s*(?:bln|bulan|x|kali)\s*(?:cicil|cicilan|angsuran|tenor)/i);
-    if (m1) tenor = parseInt(m1[1], 10);
-    else if (m2) tenor = parseInt(m2[1], 10);
-    else tenor = 12;
-  }
-
-  // 6. Build clean details
-  let activity = "Beli";
-  let item = "";
-  let location = "";
-
-  const cleanTextNoNumbers = text
-    .replace(/(?:rp\.?\s*)?\d+(?:\.\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
-    .replace(/\b\d{3,}\b/g, "")
-    .replace(/(?:pakai|dengan|bayar|via|menggunakan)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai)/gi, "")
-    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan)/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const diIndex = cleanTextNoNumbers.toLowerCase().indexOf(" di ");
-  let itemPart = cleanTextNoNumbers;
-  if (diIndex !== -1) {
-    itemPart = cleanTextNoNumbers.substring(0, diIndex).trim();
-    let rawLocation = cleanTextNoNumbers.substring(diIndex + 4).trim();
-    // Potong lokasi jika ada keyword cicilan/total/pakai dll
-    const keywordCut = rawLocation.match(/(.+?)\s+(?:cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta)\b/i);
-    if (keywordCut) rawLocation = keywordCut[1].trim();
-    location = rawLocation.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  }
-
-  const startWordMatch = itemPart.match(/^(makan|beli|jajan|bayar|nabung|simpan|sewa|kontrak|nongkrong)\s+(.+)/i);
-  if (startWordMatch) {
-    activity = startWordMatch[1].charAt(0).toUpperCase() + startWordMatch[1].slice(1).toLowerCase();
-    item = startWordMatch[2].trim();
-  } else {
-    activity = category === "tabungan" ? "Nabung" : "Beli";
-    item = itemPart.trim();
-  }
-
-  if (item) {
-    item = item.charAt(0).toUpperCase() + item.slice(1);
-  } else {
-    item = category === "tabungan" ? "Tabungan" : "Kebutuhan";
-  }
-
-  let description = `${activity} ${item}`;
-  if (location) {
-    description += ` di ${location}`;
-  }
-
-  const lowercaseText = lowercase;
-  let fundingSource = "Cash Wallet";
-  if (lowercase.includes("bca")) fundingSource = "BCA";
-  else if (lowercaseText.includes("mandiri")) fundingSource = "Mandiri";
-  else if (lowercaseText.includes("bni")) fundingSource = "BNI";
-  else if (lowercaseText.includes("bri")) fundingSource = "BRI";
-  else if (lowercaseText.includes("cimb")) fundingSource = "CIMB Niaga";
-  else if (lowercaseText.includes("gopay")) fundingSource = "GoPay";
-  else if (lowercaseText.includes("ovo")) fundingSource = "OVO";
-  else if (lowercaseText.includes("dana")) fundingSource = "DANA";
-  else if (lowercaseText.includes("spaylater")) fundingSource = "SPayLater";
-  else if (lowercaseText.includes("shopeepay")) fundingSource = "ShopeePay";
-  else if (lowercaseText.includes("spay")) fundingSource = "ShopeePay";
-  else if (lowercaseText.includes("kredivo")) fundingSource = "Kredivo";
-  else if (lowercaseText.includes("petty cash") || lowercaseText.includes("kas kecil")) fundingSource = "Petty Cash";
-  else if (lowercaseText.includes("cash") || lowercaseText.includes("tunai")) fundingSource = "Cash Wallet";
-
-  let merchantChannel = null;
-  if (lowercaseText.includes("langganan") || lowercaseText.includes("subscribe") || lowercaseText.includes("netflix") || lowercaseText.includes("spotify")) {
-    merchantChannel = "Subscription";
-  } else if (lowercaseText.includes("shopee") || lowercaseText.includes("tokopedia") || lowercaseText.includes("tokped") || lowercaseText.includes("lazada") || lowercaseText.includes("blibli") || lowercaseText.includes("marketplace")) {
-    merchantChannel = "Marketplace";
-  } else if (lowercaseText.includes("online") || lowercaseText.includes("gojek") || lowercaseText.includes("grab") || lowercaseText.includes("gofood") || lowercaseText.includes("grabfood")) {
-    merchantChannel = "Online Store";
-  } else if (location) {
-    merchantChannel = "Offline Store";
-  }
-
-  let merchant = location || null;
-
-  let merchantCategory = "Umum";
-  if (/\b(?:kopi|coffee|starbucks|kenangan|tuku|mixue|boba|chatime|fore|donat|jco|dunkin|roti|cake|kue|es krim|ice cream|cemilan|snack|ngopi|nongkrong|cafe|kafe)\b/.test(lowercaseText)) {
-    merchantCategory = "Kopi & Cemilan";
-  } else if (/\b(?:makan|minum|padang|soto|resto|warung|kuliner|bakso|warteg|nasi|mie|ayam|sate|pecel|gulai|sayur|daging|groceries|sembako|beras|indomie|rm sederhana)\b/.test(lowercaseText)) {
-    merchantCategory = "Makanan Pokok";
-  } else if (/\b(?:listrik|air|pdam|token|pulsa|wifi|tagihan|bpjs|cicilan|kontrak|kos|sewa|kontrakan|spp|sekolah|kuliah)\b/.test(lowercaseText)) {
-    merchantCategory = "Tagihan Bulanan";
-  } else if (lowercaseText.includes("reksadana") || lowercaseText.includes("saham") || lowercaseText.includes("emas") || lowercaseText.includes("invest") || lowercaseText.includes("tabung")) {
-    merchantCategory = "Investasi";
-  } else if (/\b(?:baju|sepatu|celana|kaos|jaket|jeans|tas|sneakers|fashion|pakaian|uniqlo|zara|h&m|distro)\b/.test(lowercaseText)) {
-    merchantCategory = "Pakaian & Fashion";
-  } else if (/\b(?:belanja|supermarket|mart|alfa|indo|carefour|hypermart|indomaret|alfamart|sabun|shampoo|odol|tisu|deterjen)\b/.test(lowercaseText)) {
-    merchantCategory = "Belanja Harian";
-  } else if (lowercaseText.includes("bioskop") || lowercaseText.includes("film") || lowercaseText.includes("nonton") || lowercaseText.includes("liburan") || lowercaseText.includes("game")) {
-    merchantCategory = "Gaya Hidup";
-  } else if (lowercaseText.includes("bensin") || lowercaseText.includes("gojek") || lowercaseText.includes("grab") || lowercaseText.includes("ojek") || lowercaseText.includes("taxi") || lowercaseText.includes("parkir")) {
-    merchantCategory = "Transportasi";
-  }
-
-  const explanation = category === "kebutuhan"
-    ? "Kebutuhan esensial untuk mendukung produktivitas dan kelangsungan hidup Anda."
-    : category === "tabungan"
-    ? "Alokasi tabungan untuk memperkuat tangga prioritas keuangan Anda."
-    : "Keinginan non-esensial/gaya hidup. Batasi agar tidak melampaui sisa batas harian Anda.";
-
-  return {
-    amount: amount || 15000,
-    category: isCcPayment ? "kebutuhan" : category,
-    description: isCcPayment ? `Bayar Tagihan ${paidCardId}` : description,
-    paymentMethod,
-    stageLink,
-    subCategory,
-    investmentType,
-    isFixedExpense: isCcPayment ? true : undefined,
-    isInstallment: isInstallment ? true : undefined,
-    tenor,
-    isCcPayment: isCcPayment ? true : undefined,
-    paidCardId,
-    aiDetails: {
-      activity: isCcPayment ? "Bayar Tagihan" : activity,
-      item: isCcPayment ? `Bayar Tagihan ${paidCardId}` : (item || "Pengeluaran"),
-      location: isCcPayment ? paidCardId : (location || null),
-      explanation: isCcPayment
-        ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
-        : explanation,
-      paymentMethodDetail,
-      fundingSource,
-      merchantChannel: isCcPayment ? "Offline Store" : merchantChannel,
-      merchant: isCcPayment ? paidCardId : (location || null),
-      merchantCategory: isCcPayment ? "Tagihan Bulanan" : merchantCategory,
-    },
-    isFallback: true,
-  };
-}
 
 // API endpoint to parse transactions with Gemini or Custom Endpoint
 app.post("/api/parse-transaction", async (req, res) => {
-  const { text, customAiEndpoint, customAiKey, customAiModel, aiMode, isTestConnection } = req.body;
+  const {
+    text,
+    personalInstances = [],
+    customAiEndpoint,
+    customAiKey,
+    customAiModel,
+    aiMode,
+    promptVersion = "v2",
+    isTestConnection,
+  } = req.body || {};
 
   // Intercept test connection FIRST before text validation
   if (isTestConnection) {
@@ -470,116 +166,30 @@ app.post("/api/parse-transaction", async (req, res) => {
   // Text validation for actual parsing (not needed for test connection)
   if (!text || typeof text !== "string") {
     return res.status(400).json({ error: "Input teks tidak valid." });
-  }
-
-  // If local mode is specified, immediately use offline rule-based fallback
+  }  // If local mode is specified, immediately use offline rule-based fallback
   if (aiMode === "local") {
     console.log("Processing parse request via Local Mode (Offline Rules)");
-    const parsed = fallbackLocalParser(text);
-    return res.json(parsed);
+    const parsed = await fallbackLocalParser(text);
+    return res.json({ ...parsed, isFallback: false });
   }
 
-  // If custom mode but no endpoint configured, use local fallback
-  if (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === "")) {
-    console.log("Custom AI Mode active but no endpoint configured. Using local rule-based fallback.");
-    const parsed = fallbackLocalParser(text);
-    return res.json(parsed);
-  }
+  // Build modular prompt using PromptRegistry, FewShotSelector, & TokenBudget
+  const template = PromptRegistry.get(promptVersion as any);
+  const fewShots = FewShotSelector.select(undefined, [], 3);
+  const fewShotText = fewShots.length > 0
+    ? `\n\nCONTOH PARSING REAL (FEW-SHOT):\n${fewShots.map(fs => `Input: "${fs.input}" -> Output: ${JSON.stringify(fs.output)}`).join("\n")}`
+    : "";
 
-  const systemInstructions = `Kamu adalah parser transaksi keuangan Bahasa Indonesia. Parse teks user ke JSON. Rules:
+  const rawInstances = Array.isArray(personalInstances) ? personalInstances : [];
+  const modelName = customAiModel || "gemini-2.5-flash";
+  const basePromptWithoutInstances = `${template.system}${fewShotText}\n\naiDetails > paymentMethodDetail:\n${buildPaymentMethodPromptList()}\n\naiDetails > merchantChannel: ${MERCHANT_CHANNELS.map((c) => `"${c.id}"`).join(" | ")} | null\naiDetails > merchantCategory: ${MERCHANT_CATEGORIES.map((c) => `"${c.id}"`).join(" | ")}`;
 
-KATEGORI: "kebutuhan" (esensial: makan, beras, listrik, kos, bensin, dll) | "keinginan" (non-esensial: kopi cafe, bioskop, jajan) | "tabungan" (menabung/investasi)
+  const availableTokens = TokenBudget.calculateAvailable(modelName, estimateTokens(basePromptWithoutInstances));
+  const truncatedInstances = TokenBudget.truncateInstances(rawInstances, availableTokens);
+  const instancesPrompt = buildFundingSourcePromptList(truncatedInstances);
 
-paymentMethod (wajib): "QRIS" | "e-wallet" | "BNPL" | "pinjol" | "cash" | "transfer"
+  const systemInstructions = `${basePromptWithoutInstances}\n\naiDetails > fundingSource (daftar resmi):\n${instancesPrompt}`;
 
-Jika "tabungan":
-- stageLink: "dana_darurat" | "tempat_tinggal" | "dana_anak" | "dana_pensiun"
-- subCategory: "cash" | "investasi" (dana_darurat WAJIB "cash")
-- investmentType: "reksadana" | "saham" | "obligasi" | "emas" (hanya jika subCategory="investasi")
-
-Jika bayar tagihan CC/PayLater: isCcPayment=true, paidCardId=nama kartu, category="kebutuhan"
-Jika cicilan: isInstallment=true, tenor=jumlah bulan
-
-aiDetails > paymentMethodDetail (pilih salah satu):
-"Cash" | "QRIS" | "Bank Transfer" | "Debit Card" | "Credit Card" | "E-Wallet" | "PayLater" | "Voucher / Gift Card" | "Balance" | "Auto Debit" | "Paid by Someone Else" | "Unpaid / Debt"
-
-aiDetails > fundingSource (pilih salah satu dari daftar ini):
-Bank: "BCA" | "Mandiri" | "BNI" | "BRI" | "CIMB Niaga" | "Permata" | "Danamon" | "OCBC" | "Maybank" | "Jago" | "SeaBank" | "blu by BCA Digital" | "Bank Neo Commerce" | "Bank Syariah Indonesia"
-E-Wallet: "GoPay" | "OVO" | "DANA" | "ShopeePay" | "LinkAja" | "AstraPay" | "Sakuku"
-PayLater/Kartu Kredit: "SPayLater" | "GoPay Later" | "Kredivo" | "Akulaku" | "Indodana" | "Traveloka PayLater" | "OVO PayLater" | "BCA Visa" | "Mandiri Mastercard" | "BRI Tokopedia Card" | "CIMB JCB"
-Tunai: "Cash Wallet" | "Petty Cash"
-
-aiDetails > merchantChannel: "Offline Store" | "Online Store" | "Marketplace" | "Subscription" | null
-aiDetails > merchantCategory (pilih SATU, pakai aturan: "Makanan Pokok" = makanan berat/utama seperti ayam, nasi, daging, soto, bakso, warteg, padang, sayur, lauk pauk, sembako, restoran makanan Indonesia; "Kopi & Cemilan" = kopi, boba, donat, cake, cemilan, cafe; "Belanja Harian" = supermarket, alkalmart, sabun, detergent; "Tagihan Bulanan" = listrik, air, wifi, langganan; "Transportasi" = bensin, ojek, tol, parkir; "Pakaian & Fashion" = baju, sepatu, tas; "Investasi" = saham, emas, reksadana; "Gaya Hidup" = bioskop, netflix, game, konser; "Kesehatan" = apotek, dokter, obat; "Pendidikan" = sekolah, buku, kursus; "Layanan Digital" = langganan app/software; "Umum" = lainnya): "Makanan Pokok" | "Kopi & Cemilan" | "Belanja Harian" | "Tagihan Bulanan" | "Transportasi" | "Pakaian & Fashion" | "Investasi" | "Gaya Hidup" | "Kesehatan" | "Pendidikan" | "Layanan Digital" | "Umum"
-
-Format description: proper case (Huruf Kapital di Awal), **hanya nama barang/jasa** (tanpa kata kerja, tanpa nominal angka, tanpa metode bayar, tanpa nama bank). Contoh: input "beli kopi susu 15000 qris" → description: "Kopi Susu", item: "Kopi Susu", activity: "Beli", amount: 15000.
-Pisahkan nama tempat/merk (contoh: "bloom", "starbucks", "alfamart") dari item ke field merchant. Jika ada kata "di" sebelum nama tempat, ambil sebagai merchant.
-activity: kata kerja singkat seperti "Beli", "Makan", "Jajan", "Bayar", "Nabung" (bukan "Pembelian").
-Contoh: "kopi susu bloom 18rb qris bca" → description "Kopi Susu Bloom", item "Kopi Susu", merchant "Bloom", fundingSource "BCA".
-
-Output JSON murni, tanpa markdown:
-{"amount":number,"category":"kebutuhan"|"keinginan"|"tabungan","description":string,"paymentMethod":"QRIS"|"e-wallet"|"BNPL"|"pinjol"|"cash"|"transfer","stageLink":string|null,"subCategory":string|null,"investmentType":string|null,"isFixedExpense":boolean,"isInstallment":boolean|null,"tenor":number|null,"isCcPayment":boolean|null,"paidCardId":string|null,"aiDetails":{"activity":string,"item":string,"location":string|null,"explanation":string,"paymentMethodDetail":string,"fundingSource":string,"merchantChannel":string|null,"merchant":string|null,"merchantCategory":string}}`;
-
-  // Check if custom AI endpoint is requested
-  if (customAiEndpoint && customAiEndpoint.trim() !== "") {
-    try {
-      let url = customAiEndpoint.trim();
-      if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
-        url = url.endsWith("/") ? `${url}chat/completions` : `${url}/chat/completions`;
-      }
-
-      console.log(`Routing parse request to Custom AI Endpoint: ${url}`);
-
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (customAiKey && customAiKey.trim() !== "") {
-        headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
-      }
-
-      const response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: customAiModel || "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemInstructions },
-            { role: "user", content: `Teks Input Pengguna: "${text}"` },
-          ],
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Custom AI Endpoint returned status code ${response.status}`);
-      }
-
-      const resData = await response.json() as any;
-      let replyText = "";
-
-      if (resData.choices && resData.choices[0] && resData.choices[0].message) {
-        replyText = resData.choices[0].message.content || "";
-      } else if (resData.response) {
-        replyText = resData.response;
-      } else {
-        replyText = JSON.stringify(resData);
-      }
-
-      const cleanJsonStr = extractJson(replyText);
-      const parsed = JSON.parse(cleanJsonStr);
-
-      if (parsed.stageLink === "dana_darurat" && parsed.category === "tabungan") {
-        parsed.subCategory = "cash";
-        parsed.investmentType = null;
-      }
-
-      return res.json({ ...parsed, isFallback: false });
-
-    } catch (err: any) {
-      console.error("Custom AI Endpoint parsing failed, falling back to local rule-based parser:", err.message);
-      const parsed = fallbackLocalParser(text);
-      return res.json({ ...parsed, isFallback: true, aiError: err.message || "Unknown error" });
-    }
-  }
-
-  // Otherwise, use standard Gemini API
   let client: GoogleGenAI | null = null;
   if (customAiKey && customAiKey.trim() !== "") {
     client = new GoogleGenAI({ apiKey: customAiKey.trim() });
@@ -587,40 +197,25 @@ Output JSON murni, tanpa markdown:
     client = getGeminiClient();
   }
 
-  if (!client) {
-    console.log("Gemini API key is not configured. Using local rule-based parser.");
-    const parsed = fallbackLocalParser(text);
-    return res.json(parsed);
-  }
+  const fallbackChain = new FallbackChain();
 
   try {
-    const response = await withTimeout(
-      client.models.generateContent({
-        model: "gemini-3.5-flash",
-        contents: `Teks Input Pengguna: "${text}"`,
-        config: {
-          systemInstruction: systemInstructions,
-          responseMimeType: "application/json",
-        }
-      }),
-      10000,
-      "Permintaan Gemini API melebihi batas waktu (timeout 10 detik)."
-    );
+    const result = await fallbackChain.execute(text, systemInstructions, {
+      customEndpoint: customAiEndpoint,
+      customKey: customAiKey,
+      customModel: customAiModel,
+      aiClient: client,
+    });
 
-    const replyText = response.text || "";
-    const cleanJsonStr = extractJson(replyText);
-    const parsed = JSON.parse(cleanJsonStr);
-
-    if (parsed.stageLink === "dana_darurat" && parsed.category === "tabungan") {
-      parsed.subCategory = "cash";
-      parsed.investmentType = null;
-    }
-
-    return res.json({ ...parsed, isFallback: false });
-  } catch (error: any) {
-    console.error("Gemini Parsing Error, falling back to local rule-based parser:", error);
-    const parsed = fallbackLocalParser(text);
-    return res.json({ ...parsed, isFallback: true, aiError: error.message || "Unknown error" });
+    return res.status(200).json({
+      ...result.parsed,
+      isFallback: result.isFallback,
+      adapter: result.adapter,
+    });
+  } catch (err: any) {
+    console.error("Server FallbackChain execution failed:", err.message);
+    const localResult = await fallbackLocalParser(text);
+    return res.json({ ...localResult, isFallback: true, aiError: err.message });
   }
 });
 

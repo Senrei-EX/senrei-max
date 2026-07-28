@@ -1,0 +1,110 @@
+[
+  {
+    "id": "sample-001",
+    "text": "ayam goreng jawa qris bca 25000",
+    "parsed": {
+      "amount": 25000,
+      "category": "kebutuhan",
+      "description": "Ayam Goreng Jawa",
+      "paymentMethod": "QRIS",
+      "isFallback": false
+    },
+    "humanLabels": {
+      "amountCorrect": true,
+      "categoryCorrect": true,
+      "merchantCorrect": true,
+      "itemCorrect": true,
+      "fundingSourceCorrect": true,
+      "paymentMethodCorrect": true,
+      "overallQuality": "perfect"
+    },
+    "meta": {
+      "source": "manual_review",
+      "timestamp": 1772000000000,
+      "parserVersion": "v2",
+      "category": "kebutuhan"
+    }
+  },
+  {
+    "id": "sample-002",
+    "text": "langganan spotify premium 104900 credit card",
+    "parsed": {
+      "amount": 104900,
+      "category": "kebutuhan",
+      "description": "Spotify Premium",
+      "paymentMethod": "transfer",
+      "isCcPayment": false,
+      "isFallback": false
+    },
+    "humanLabels": {
+      "amountCorrect": true,
+      "categoryCorrect": true,
+      "merchantCorrect": true,
+      "itemCorrect": true,
+      "fundingSourceCorrect": true,
+      "paymentMethodCorrect": true,
+      "overallQuality": "perfect"
+    },
+    "meta": {
+      "source": "manual_review",
+      "timestamp": 1772000000000,
+      "parserVersion": "v2",
+      "category": "kebutuhan"
+    }
+  },
+  {
+    "id": "sample-003",
+    "text": "kopi susu tuku 18000 qris",
+    "parsed": {
+      "amount": 18000,
+      "category": "keinginan",
+      "description": "Kopi Susu Tuku",
+      "paymentMethod": "QRIS",
+      "isFallback": false
+    },
+    "humanLabels": {
+      "amountCorrect": true,
+      "categoryCorrect": true,
+      "merchantCorrect": true,
+      "itemCorrect": true,
+      "fundingSourceCorrect": true,
+      "paymentMethodCorrect": true,
+      "overallQuality": "perfect"
+    },
+    "meta": {
+      "source": "manual_review",
+      "timestamp": 1772000000000,
+      "parserVersion": "v2",
+      "category": "keinginan"
+    }
+  },
+  {
+    "id": "sample-004",
+    "text": "nabung 500000 reksadana bibit",
+    "parsed": {
+      "amount": 500000,
+      "category": "tabungan",
+      "description": "Reksa Dana",
+      "paymentMethod": "transfer",
+      "stageLink": "dana_darurat",
+      "subCategory": "investasi",
+      "investmentType": "reksadana",
+      "isFallback": false
+    },
+    "humanLabels": {
+      "amountCorrect": true,
+      "categoryCorrect": true,
+      "merchantCorrect": true,
+      "itemCorrect": true,
+      "fundingSourceCorrect": true,
+      "paymentMethodCorrect": true,
+      "overallQuality": "perfect"
+    },
+    "meta": {
+      "source": "manual_review",
+      "timestamp": 1772000000000,
+      "parserVersion": "v2",
+      "category": "tabungan"
+    }
+  }
+]

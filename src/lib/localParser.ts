@@ -8,6 +8,10 @@ import {
   FUNDING_CATEGORY_NAMES,
   CC_PAYLATER_IDS
 } from "./paymentRegistry";
+import { makeDecision } from "./confidence/decisionEngine";
+import { ConfidenceMetricsCollector } from "./confidence/metrics";
+import { findMerchant, canonicalizeMerchant } from "./merchantGazetteer";
+import { getLearnedMerchants } from "./learnedMerchants";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false; // too short, skip fuzzy
@@ -95,159 +99,21 @@ const TABUNGAN_KEYWORDS = [
   "tabungan", "logam mulia", "topup", "top up", "isi saldo", "isi gopay", "isi ovo", "isi dana", "isi shopeepay"
 ];
 
-// Merchant Gazetteer (F&B / retail Indonesia paling umum).
-// Dipakai untuk memisahkan item vs merchant ("kopi susu bloom" -> item="kopi susu", merchant="bloom").
-// Bisa match sebagai substring (mis. "kopi kenangan" -> "kenangan") maupun token persis.
-export const MERCHANT_GAZETTEER: string[] = [
-  // Kopi & Cemilan
-  "starbucks", "kopi kenangan", "kenangan", "janji jiwa", "fore", "tuku", "tukucafe", "mixue",
-  "chatime", "boba", "jco", "dunkin", "donatelo", "krispy kreme", "kfc", "mcd", "mcdonald", "burger king",
-  "cafe", "kafe", "bloom", "anthropic", "tomoro", "toffin", "ktp", "kopitiam", "phin",
-  "soeg", "es teh indonesia", "esteh", "tehsu", "hause", "shiu", "kaldi", "danube",
-  "toastbox", "toms", "kopi taki", "takky", "gulu gulu", "ancoffee", "coffee",
-  // Fast food & resto
-  "mcdonalds", "wendys", "pizza hut", "ph", "solaria", "hokben", "sate khas senayan",
-  "bakmi gm", "gm", "cafetaria", "rico rico", "pezzo", "dominos", "pizza", "resto",
-  "rm sederhana", "sederhana", "padang", "warteg", "warung", "pecel lele", "ayam goreng",
-  "cak kating", "es teler 77", "auntie annies", "breadtalk", "sour sally", "pizza express",
-  // Retail & minimarket (OFFLINE)
-  "indomaret", "alfamart", "alfa", "indomarco", "yomart", "circle k", "circlek", "familymart",
-  "lawson", "superindo", "giant", "hypermart", "carefour", "carrefour", "transmart",
-  "ranch market", "foodhall", "grand lucky", "supermarket", "gramedia", "kinokuniya",
-  "ace hardware", "informa", "depo bangunan", "mitra 10", "borma", "gramedia",
-  "matahari", "ramayana", "centro", "paris van java", "sogo", "galeries lafayette",
-  "uniqlo", "h&m", "zara", "pull&bear", "stradivarius", "mango", "forever 21", "gangstar",
-  "nike", "adidas", "puma", "converse", "vans", "new balance", "reebok", "skechers",
-  "electronic solution", "ace", "erafone", "ibox", "digimap", "bli", "resmi", "istyle",
-  // Marketplace & ecommerce (ONLINE)
-  "shopee", "tokopedia", "tokped", "lazada", "blibli", "bukalapak", "buka lapak", "akulaku",
-  "tiktok shop", "tiktokshop", "social deal", "erafone", "ibox", "digimap", "bli",
-  "bukalapak", "ponsel", "jd id", "jd.id", "bilna", "ruparupa", "fabelio", "ohayou",
-  // Pharmacy & lainnya (OFFLINE)
-  "apotek", "k24", "guardian", "watson", "watsons", "sasa", "century", "kimia farma",
-  "unilever", "indomie", "nestle", "ultrajaya", "yogya", "yogyakarta",
-  // Layanan pesan-antar / O2O (ONLINE channel)
-  "gofood", "go food", "grabfood", "grab food", "shopeefood", "shopee food", "maxim",
-  "posindonesia", "jne", "sicepat", "j&t", "jnt", "anteraja", "ninja", "wahana",
-  // Subscription / langganan
-  "netflix", "spotify", "youtube premium", "youtube", "disney", "disney+", "hbo", "hbo go",
-  "prime video", "amazon prime", "apple music", "apple tv", "vidio", "viu", "wetv", "we tv",
-  "canva", "chatgpt", "chat gpt", "notion", "figma", "adobe", "microsoft 365", "ms365",
-  "google one", "icloud", "kompas", "gramedia digital", "majalah",
-];
-
-/** Cari merchant di teks (substring, case-insensitive). Return nama merchant asli dari gazetteer. */
+/** Cari merchant di teks (Exact, Substring, Fuzzy, Learned). Return nama merchant asli. */
 function findMerchantInText(textLower: string): string | null {
-  // Urutkan by length desc supaya match paling spesifik duluan ("kopi kenangan" sebelum "kenangan")
-  const sorted = [...MERCHANT_GAZETTEER].sort((a, b) => b.length - a.length);
-  for (const m of sorted) {
-    if (textLower.includes(m)) return m;
+  const learned = getLearnedMerchants();
+  for (const lm of learned) {
+    if (textLower.includes(lm.raw.toLowerCase())) {
+      return lm.canonical;
+    }
   }
-  return null;
+  const match = findMerchant(textLower);
+  return match ? match.canonicalName : null;
 }
-
-/** Kanonisasi nama merchant: "grabfood" -> "Grab Food", "netflix" -> "Netflix", dsb. */
-const MERCHANT_CANONICAL: Record<string, string> = {
-  "starbucks": "Starbucks",
-  "kopi kenangan": "Kopi Kenangan",
-  "kenangan": "Kopi Kenangan",
-  "janji jiwa": "Janji Jiwa",
-  "mixue": "Mixue",
-  "chatime": "Chatime",
-  "jco": "J.CO",
-  "dunkin": "Dunkin",
-  "krispy kreme": "Krispy Kreme",
-  "kfc": "KFC",
-  "mcd": "McDonald's",
-  "mcdonald": "McDonald's",
-  "mcdonalds": "McDonald's",
-  "burger king": "Burger King",
-  "pizza hut": "Pizza Hut",
-  "solaria": "Solaria",
-  "hokben": "HokBen",
-  "dominos": "Domino's",
-  "padang": "RM Padang",
-  "warteg": "Warteg",
-  "indomaret": "Indomaret",
-  "alfamart": "Alfamart",
-  "alfa": "Alfamart",
-  "circle k": "Circle K",
-  "circlek": "Circle K",
-  "familymart": "FamilyMart",
-  "lawson": "Lawson",
-  "superindo": "Superindo",
-  "giant": "Giant",
-  "hypermart": "Hypermart",
-  "carefour": "Carrefour",
-  "carrefour": "Carrefour",
-  "transmart": "Transmart",
-  "gramedia": "Gramedia",
-  "kinokuniya": "Kinokuniya",
-  "shopee": "Shopee",
-  "tokopedia": "Tokopedia",
-  "tokped": "Tokopedia",
-  "lazada": "Lazada",
-  "blibli": "Blibli",
-  "bukalapak": "Bukalapak",
-  "tiktok shop": "TikTok Shop",
-  "tiktokshop": "TikTok Shop",
-  "akulaku": "Akulaku",
-  "guardian": "Guardian",
-  "watson": "Watsons",
-  "watsons": "Watsons",
-  "k24": "K-24",
-  "apotek": "Apotek",
-  "kimia farma": "Kimia Farma",
-  "gofood": "GoFood",
-  "go food": "GoFood",
-  "grabfood": "Grab Food",
-  "grab food": "Grab Food",
-  "shopeefood": "ShopeeFood",
-  "shopee food": "ShopeeFood",
-  "maxim": "Maxim",
-  "netflix": "Netflix",
-  "spotify": "Spotify",
-  "youtube": "YouTube",
-  "youtube premium": "YouTube Premium",
-  "disney": "Disney+",
-  "disney+": "Disney+",
-  "hbo": "HBO",
-  "hbo go": "HBO GO",
-  "prime video": "Prime Video",
-  "amazon prime": "Amazon Prime",
-  "apple music": "Apple Music",
-  "apple tv": "Apple TV",
-  "vidio": "Vidio",
-  "viu": "Viu",
-  "canva": "Canva",
-  "chatgpt": "ChatGPT",
-  "chat gpt": "ChatGPT",
-  "notion": "Notion",
-  "figma": "Figma",
-  "adobe": "Adobe",
-  "microsoft 365": "Microsoft 365",
-  "ms365": "Microsoft 365",
-  "google one": "Google One",
-  "icloud": "iCloud",
-  "bloom": "Bloom",
-  "fore": "Fore",
-  "tuku": "Tuku",
-  "boba": "Boba",
-  "esteh": "Es Teh Indonesia",
-  "uniqlo": "Uniqlo",
-  "zara": "Zara",
-  "nike": "Nike",
-  "adidas": "Adidas",
-  "ibox": "iBox",
-  "digimap": "Digimap",
-  "erafone": "Erafone",
-};
 
 /** Kanonisasi: kalau token ada di map pakai nama baku, else kapitalisasi tiap kata. */
 function canonicalMerchant(raw: string): string {
-  const key = raw.toLowerCase().trim();
-  if (MERCHANT_CANONICAL[key]) return MERCHANT_CANONICAL[key];
-  return key.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return canonicalizeMerchant(raw);
 }
 
 export async function fallbackLocalParser(text: string) {
@@ -355,8 +221,8 @@ export async function fallbackLocalParser(text: string) {
   }
 
   // Deteksi dini QRIS & Subscription
-  const hasQris = /\bqris\b/.test(lowercase);
-  const isSubscriptionText = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one)\b/.test(lowercase);
+  const hasQris = /\bqris\b/i.test(lowercase);
+  const isSubscriptionText = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one)\b/i.test(lowercase);
 
   if (isSubscriptionText) {
     category = "kebutuhan";
@@ -382,7 +248,7 @@ export async function fallbackLocalParser(text: string) {
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.EWALLET) {
         paymentMethodDetail = "E-Wallet";
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.BANK) {
-        if (/\b(?:debit|kartu debit|atm)\b/.test(lowercase)) {
+        if (/\b(?:debit|kartu debit|atm)\b/i.test(lowercase)) {
           paymentMethodDetail = "Debit Card";
         } else if (!hasQris) {
           paymentMethodDetail = "Bank Transfer";
@@ -391,22 +257,31 @@ export async function fallbackLocalParser(text: string) {
     }
   }
 
-  // Prioritaskan QRIS
-  let paymentMethod = "QRIS";
+  // Prioritas 1: QRIS FIRST
+  let paymentMethod = "transfer";
   if (hasQris) {
     paymentMethod = "QRIS";
-  } else if (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "Debit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/.test(lowercase)) {
-    paymentMethod = "transfer"; // High level mapped to transfer
-  } else if (paymentMethodDetail === "PayLater" || /\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
-    paymentMethod = "BNPL";
-  } else if (paymentMethodDetail === "E-Wallet" || /\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/.test(lowercase)) {
-    paymentMethod = "e-wallet";
-  } else if (paymentMethodDetail === "Cash" || /\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
-    paymentMethod = "cash";
-  } else if (paymentMethodDetail === "Unpaid / Debt" || /\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/.test(lowercase)) {
-    paymentMethod = "pinjol";
-  } else if (paymentMethodDetail === "Bank Transfer" || /\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) {
+    paymentMethodDetail = "QRIS";
+  } else if (isSubscriptionText) {
     paymentMethod = "transfer";
+    if (!paymentMethodDetail || paymentMethodDetail === "QRIS") {
+      paymentMethodDetail = "Credit Card";
+    }
+  } else if (paymentMethodDetail === "PayLater" || /\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/i.test(lowercase)) {
+    paymentMethod = "BNPL";
+    paymentMethodDetail = "PayLater";
+  } else if (paymentMethodDetail === "E-Wallet" || /\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/i.test(lowercase)) {
+    paymentMethod = "e-wallet";
+    paymentMethodDetail = "E-Wallet";
+  } else if (paymentMethodDetail === "Cash" || /\b(?:tunai|cash|duit|kembalian|dompet)\b/i.test(lowercase)) {
+    paymentMethod = "cash";
+    paymentMethodDetail = "Cash";
+  } else if (paymentMethodDetail === "Credit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(lowercase)) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Credit Card";
+  } else if (paymentMethodDetail === "Bank Transfer" || /\b(?:transfer|tf|rekening|mbanking|m-banking)\b/i.test(lowercase)) {
+    paymentMethod = "transfer";
+    paymentMethodDetail = "Bank Transfer";
   }
 
   // 3.5. Parsing CC Payment & Installment
@@ -417,7 +292,7 @@ export async function fallbackLocalParser(text: string) {
   let tenor = undefined;
 
   // Cek pelunasan tagihan CC/PayLater (TAPI skip jika Subscription)
-  if (!isSubscriptionText && /\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater)\b/.test(lowercase)) {
+  if (!isSubscriptionText && /\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater|lunas spaylater|lunas gopaylater|lunas kredivo|lunas akulaku|lunas)\b/i.test(lowercase)) {
     isCcPayment = true;
     category = "kebutuhan"; // Pokok
     
@@ -433,8 +308,9 @@ export async function fallbackLocalParser(text: string) {
   }
 
   // Cek cicilan tenor
-  if (!isCcPayment && /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/.test(lowercase)) {
+  if (!isSubscriptionText && !isCcPayment && /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/i.test(lowercase)) {
     isInstallment = true;
+    category = "kebutuhan";
     
     // Cari angka tenor secara robust
     const m1 = lowercase.match(/(?:cicil|cicilan|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)?/i);
@@ -456,6 +332,11 @@ export async function fallbackLocalParser(text: string) {
     } else {
       tenor = 12; // Default 12 bulan
     }
+  }
+
+  // Final Garansi Kebutuhan untuk CC Payment, Subscription, & Cicilan
+  if (isCcPayment || isSubscriptionText || isInstallment) {
+    category = "kebutuhan";
   }
 
   // 4. Parsing Stage Link & Instrumen Investasi (Jika kategori Tabungan)
@@ -749,9 +630,31 @@ export function calculateParseConfidence(
   // merchant gazetteer bonus
   const merchantBonus = opts.gazetteerHit || (parsed.aiDetails?.merchant ?? null) ? 0.2 : 0;
 
-  const overall = Math.max(0, Math.min(1,
-    amountConf * 0.45 + categoryConf * 0.3 + leftoverConf * 0.2 + merchantBonus * 0.05
-  ));
+  const componentScores = {
+    amount: amountConf,
+    category: categoryConf,
+    leftover: leftoverConf,
+    merchant: merchantBonus,
+  };
+
+  const decision = makeDecision(componentScores, parsed.category);
+
+  ConfidenceMetricsCollector.record({
+    category: parsed.category,
+    rawScore: decision.rawScore,
+    calibratedScore: decision.calibratedScore,
+    action: decision.action,
+  });
+
   const threshold = opts.threshold ?? 0.80;
-  return { overall, amount: amountConf, category: categoryConf, leftover: leftoverConf, merchantBonus, aboveThreshold: overall >= threshold };
+
+  return {
+    ...decision,
+    overall: decision.calibratedScore,
+    amount: amountConf,
+    category: categoryConf,
+    leftover: leftoverConf,
+    merchantBonus,
+    aboveThreshold: decision.action === "auto_accept" || decision.calibratedScore >= threshold,
+  };
 }
