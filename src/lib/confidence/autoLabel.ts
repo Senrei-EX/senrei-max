@@ -1,5 +1,5 @@
 import { LabeledSample } from "../../../data/confidence/labels.schema";
-import { ParsedTransaction } from "../../../api/prompts/schema";
+import { ParsedTransaction } from "../prompts/schema";
 
 export function determineQuality(original: ParsedTransaction, corrected: ParsedTransaction): "perfect" | "minor_issues" | "major_issues" | "unusable" {
   let issues = 0;

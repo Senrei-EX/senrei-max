@@ -1,4 +1,4 @@
-import { fallbackLocalParser } from "../../src/lib/localParser";
+import { fallbackLocalParser } from "../localParser";
 
 export interface ParserAdapter {
   name: "local" | "custom" | "gemini";

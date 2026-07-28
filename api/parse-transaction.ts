@@ -5,10 +5,10 @@ import {
   MERCHANT_CHANNELS,
   MERCHANT_CATEGORIES,
 } from "./_prompts.js";
-import { PromptRegistry } from "./prompts/registry.js";
-import { FewShotSelector } from "./prompts/selector.js";
-import { TokenBudget, estimateTokens } from "./prompts/tokenBudget.js";
-import { FallbackChain } from "./prompts/fallbackChain.js";
+import { PromptRegistry } from "../src/lib/prompts/registry.js";
+import { FewShotSelector } from "../src/lib/prompts/selector.js";
+import { TokenBudget, estimateTokens } from "../src/lib/prompts/tokenBudget.js";
+import { FallbackChain } from "../src/lib/prompts/fallbackChain.js";
 import { fallbackLocalParser } from "../src/lib/localParser.js";
 import { GoogleGenAI } from "@google/genai";
 

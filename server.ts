@@ -3,10 +3,10 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { distance } from "fastest-levenshtein";
-import { PromptRegistry } from "./api/prompts/registry.js";
-import { FewShotSelector } from "./api/prompts/selector.js";
-import { TokenBudget, estimateTokens } from "./api/prompts/tokenBudget.js";
-import { FallbackChain } from "./api/prompts/fallbackChain.js";
+import { PromptRegistry } from "./src/lib/prompts/registry.js";
+import { FewShotSelector } from "./src/lib/prompts/selector.js";
+import { TokenBudget, estimateTokens } from "./src/lib/prompts/tokenBudget.js";
+import { FallbackChain } from "./src/lib/prompts/fallbackChain.js";
 import {
   buildPaymentMethodPromptList,
   buildFundingSourcePromptList,
