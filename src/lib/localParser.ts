@@ -14,7 +14,12 @@ import { findMerchant, canonicalizeMerchant } from "./merchantGazetteer";
 import { getLearnedMerchants } from "./learnedMerchants";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
-  if (keyword.length <= 2) return false; // too short, skip fuzzy
+  if (keyword.length <= 3) return false; // keyword pendek hanya exact match
+  if (keyword.length <= 5) {
+    // 4-5 huruf: maxDist 1
+    return distance(word, keyword) <= 1;
+  }
+  // 6+ huruf: maxDist floor(len/4)
   const maxDist = Math.max(1, Math.floor(keyword.length / 4));
   return distance(word, keyword) <= maxDist;
 }
@@ -53,20 +58,20 @@ function countKeywordMatches(input: string, keywords: string[]): number {
 
 // Comprehensive Dictionary for Offline Parsing
 const POKOK_KEYWORDS = [
-  // Makanan Pokok & Sembako
-  "beras", "minyak", "gas", "galon", "air", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
+  // Makanan Pokok & Sembako (spesifik, tidak ambigu)
+  "beras", "minyak", "gas", "galon", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
   "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
-  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung", "nasi", "mie", 
-  "soto", "bakso", "pecel", "sate", "warung makan", "ayam", "ikan", "tahu", "tempe",
+  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
+  "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe",
   // Rumah & Utilitas
-  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "air bersih", "wifi", 
+  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "wifi", 
   "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
   "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
   // Transportasi Harian
   "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway", 
   "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
   // Kesehatan & Edukasi
-  "spp", "sekolah", "kuliah", "susu", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
+  "spp", "sekolah", "kuliah", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
   "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
   // Kewajiban & Tagihan
   "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan", "subscrib"
@@ -74,20 +79,21 @@ const POKOK_KEYWORDS = [
 
 const JAJAN_KEYWORDS = [
   // Kopi, Cemilan & Minuman Kekinian
-  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa", 
-  "kopi susu", "es teh", "esteh", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin", 
-  "cemilan", "snack", "chiki", "cokelat", "permen",
+  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa",
+  "kopi susu", "es teh", "esteh", "thai tea", "thai", "tea", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin",
+  "cemilan", "snack", "chiki", "cokelat", "permen", "topping", "brown sugar", "gula aren", "espresso", "latte", "cappuccino",
+  "americano", "matcha", "greentea", "jasmine tea", "milk tea", "fruit tea", "yakult", "yogurt", "smoothie", "juice", "jus",
   // Nongkrong & Restoran Mewah
   "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
   // Hiburan & Layanan Digital
   "nonton", "bioskop", "cinema", "xxi", "cgv",
   "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
   // Hobi, Konser & Liburan
-  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi", 
+  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
   "novel", "komik", "tiket", "tiket bioskop", "tiket nonton", "tiket konser",
   // Pakaian, Belanja Online & Gaya Hidup
-  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", 
-  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped", 
+  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers",
+  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
   "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup",
   // Lain-lain / Gaya Hidup Non-Esensial
   "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
@@ -199,6 +205,11 @@ export async function fallbackLocalParser(text: string) {
   let jajanScore = countKeywordMatches(lowercase, JAJAN_KEYWORDS);
   let tabunganScore = countKeywordMatches(lowercase, TABUNGAN_KEYWORDS);
 
+  // Amount-based heuristic: small QRIS transactions (< 25k) lean keinginan
+  const hasQris = /\bqris\b/i.test(lowercase);
+  if (hasQris && amount > 0 && amount < 25000) {
+    jajanScore += 1.5; // strong signal for drinks/snacks
+  }
   // Amount-based heuristic: large "kebutuhan" transactions are suspicious
   if (amount > 150000 && pokokScore > 0 && pokokScore - jajanScore <= 1) {
     jajanScore += 0.5; // tip the scale toward keinginan if borderline
@@ -212,20 +223,19 @@ export async function fallbackLocalParser(text: string) {
     pokokScore += 1;
   }
 
-  if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
-    category = "tabungan";
-  } else if (pokokScore > 0 && pokokScore >= jajanScore) {
-    category = "kebutuhan";
-  } else {
-    category = "keinginan";
-  }
-
-  // Deteksi dini QRIS & Subscription
-  const hasQris = /\bqris\b/i.test(lowercase);
+  // Subscription text overrides to kebutuhan
   const isSubscriptionText = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one)\b/i.test(lowercase);
-
   if (isSubscriptionText) {
     category = "kebutuhan";
+  } else if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
+    category = "tabungan";
+  } else if (pokokScore > 0 && pokokScore > jajanScore) { // strict > instead of >=
+    category = "kebutuhan";
+  } else if (jajanScore > 0 && jajanScore > pokokScore) {
+    category = "keinginan";
+  } else if (jajanScore > 0 || pokokScore > 0) {
+    // tie-breaker: nominal kecil QRIS -> keinginan
+    category = (hasQris && amount < 30000) ? "keinginan" : "kebutuhan";
   }
 
   // 3. Penentuan Sumber Dana & Metode Pembayaran (Dynamic Card Gazetteer SSOT)
