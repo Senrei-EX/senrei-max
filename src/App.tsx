@@ -30,7 +30,8 @@ import {
   getStatusStyle,
   getDailyStatus,
   isSameCycle,
-  getCycleStartDate
+  getCycleStartDate,
+  getDailyMaxForDate
 } from "./lib/dailyBudget";
 import { createPortal } from "react-dom";
 
@@ -887,7 +888,7 @@ export default function App() {
   const allocatedKebutuhan = Math.round(sisaUntukKebutuhan * (50 / 80));
   const allocatedKeinginan = Math.round(sisaUntukKebutuhan * (30 / 80));
 
-  const dailyBudget = eff.dailyMax;
+  const dailyBudget = getDailyMaxForDate(today, eff.dailyMax, profile);
 
   // cycleBasis = budget bersih (SUDAH dikurangi buffer & kos, yang terpisah).
   // Biar Pokok/Jajan/Tabungan = 100% persis sesuai slider (50/30/20 dinamis).
@@ -1081,7 +1082,8 @@ export default function App() {
                 profile.bufferRatio ?? 0.10,
                 onboardingRemainingCash,
                 onboardingCycleDay,
-                isFirstCyclePartial
+                isFirstCyclePartial,
+                profile
               );
 
               const spentToday = summary.spentToday;

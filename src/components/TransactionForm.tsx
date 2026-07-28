@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
+import { getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
 
 interface TransactionFormProps {
   stages: Stage[];
@@ -585,6 +586,21 @@ export default function TransactionForm({
                 Otomatis diisi sisa tagihan {paidCardId} ({formatIDR(ccOutstanding)}). Bisa diubah jika bayar sebagian.
               </p>
             )}
+            {(() => {
+              const selectedDateObj = transactionDate ? new Date(transactionDate) : new Date();
+              const baseDailyMax = profile ? getEffectiveCycle(profile, selectedDateObj).dailyMax : 0;
+              const dailyMaxForDate = profile ? getDailyMaxForDate(selectedDateObj, baseDailyMax, profile) : 0;
+              const numAmount = typeof amount === "number" ? amount : parseNumberFromDots(String(amount || "0"));
+              if (!isCcPayment && numAmount > dailyMaxForDate && dailyMaxForDate > 0 && category !== TransactionCategory.Tabungan) {
+                return (
+                  <p className="text-[9px] text-[var(--warning-text)] leading-tight mt-1 flex items-center gap-1 font-medium">
+                    <AlertTriangle className="h-3 w-3 shrink-0 text-[var(--warning-text)]" />
+                    <span>⚠ Melebihi budget tanggal ini ({formatIDR(dailyMaxForDate)})</span>
+                  </p>
+                );
+              }
+              return null;
+            })()}
           </div>
 
           <div className="space-y-1 col-span-2 md:col-span-1">

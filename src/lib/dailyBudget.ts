@@ -1,5 +1,5 @@
-import { CC_PAYLATER_IDS } from "./paymentRegistry";
-import { Transaction, TransactionCategory } from "../types";
+import { CC_PAYLATER_IDS, isCcOrPaylaterSource } from "./paymentRegistry";
+import { Transaction, TransactionCategory, PaymentMethod, UserProfile, DailyBudgetMode } from "../types";
 
 export interface CycleInfo {
   cycleDay: number;
@@ -149,7 +149,8 @@ export function computeDailySpendingSummary(
   bufferRatio: number = 0.10,
   onboardingRemainingCash?: number | null,
   onboardingCycleDay?: number,
-  isFirstCyclePartial?: boolean
+  isFirstCyclePartial?: boolean,
+  profile?: Partial<UserProfile>
 ): DailyBudgetResult & { breakdown: CategoryBreakdown } {
   const startOfToday = new Date(today);
   startOfToday.setHours(0, 0, 0, 0);
@@ -176,8 +177,9 @@ export function computeDailySpendingSummary(
     // Skip tabungan — savings are not spending
     if (tx.category === TransactionCategory.Tabungan) return;
 
-    const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
-    const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
+    const isCardFunding = isCcOrPaylaterSource(tx.aiDetails?.fundingSource);
+    const isCcOrPaylater = tx.paymentMethod === PaymentMethod.BNPL || 
+                           tx.paymentMethod === PaymentMethod.Pinjol ||
                            tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
                            tx.aiDetails?.paymentMethodDetail === "PayLater" ||
                            isCardFunding;
@@ -203,7 +205,7 @@ export function computeDailySpendingSummary(
 
   const spentToday = spentKebutuhanToday + spentKeinginanToday + spentTetapToday;
   const paceToday = spentToday;
-  const dailyMax = calculateDailyBudget(
+  const baseDailyMax = calculateDailyBudget(
     incomeMonthly,
     totalDays,
     fixedRentAmount,
@@ -213,6 +215,7 @@ export function computeDailySpendingSummary(
     onboardingCycleDay,
     isFirstCyclePartial
   );
+  const dailyMax = getDailyMaxForDate(today, baseDailyMax, profile);
 
   let status: "Aman" | "Nyaris" | "Over" = "Aman";
   if (spentToday > dailyMax) {
@@ -366,4 +369,87 @@ export function getEffectiveCycle(
     : Math.round(dailyMax * totalDays);
 
   return { isPartial, cycleBudget, dailyMax, baseAmount, bufferAmount, kosAmount };
+}
+
+/**
+ * Resolve dailyMax untuk tanggal tertentu berdasarkan mode user.
+ * Default: "flat" (kembalikan baseDailyMax).
+ */
+export function getDailyMaxForDate(
+  date: Date,
+  baseDailyMax: number,
+  profile?: {
+    dailyBudgetMode?: DailyBudgetMode;
+    weekdayDailyMax?: number;
+    weekendDailyMax?: number;
+    customDailyMax?: Record<number, number>;
+  }
+): number {
+  if (!profile || baseDailyMax <= 0) return baseDailyMax;
+  const mode = profile.dailyBudgetMode || "flat";
+  if (mode === "flat") return baseDailyMax;
+
+  const dayOfWeek = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+  if (mode === "weekday_weekend") {
+    if (isWeekend && profile.weekendDailyMax && profile.weekendDailyMax > 0) {
+      return profile.weekendDailyMax;
+    }
+    if (!isWeekend && profile.weekdayDailyMax && profile.weekdayDailyMax > 0) {
+      return profile.weekdayDailyMax;
+    }
+    return baseDailyMax;
+  }
+
+  if (mode === "custom" && profile.customDailyMax) {
+    const custom = profile.customDailyMax[dayOfWeek];
+    if (custom !== undefined && custom > 0) return custom;
+    return baseDailyMax;
+  }
+
+  return baseDailyMax;
+}
+
+/**
+ * Validasi konsistensi custom budget vs monthly spendable.
+ * Return { valid: boolean; warning?: string; projectedMonthly: number }
+ */
+export function validateCustomDailyBudget(
+  profile: Partial<UserProfile>,
+  monthlySpendable: number,
+  totalDaysInCycle: number = 30
+): { valid: boolean; warning?: string; projectedMonthly: number } {
+  const mode = profile.dailyBudgetMode || "flat";
+  if (mode === "flat" || monthlySpendable <= 0) {
+    return { valid: true, projectedMonthly: monthlySpendable };
+  }
+
+  let projectedMonthly = 0;
+
+  if (mode === "weekday_weekend") {
+    const wd = profile.weekdayDailyMax || 0;
+    const we = profile.weekendDailyMax || 0;
+    const numWeekend = Math.round(totalDaysInCycle * (2 / 7));
+    const numWeekday = totalDaysInCycle - numWeekend;
+    projectedMonthly = (wd * numWeekday) + (we * numWeekend);
+  } else if (mode === "custom" && profile.customDailyMax) {
+    const weekSum = Object.values(profile.customDailyMax).reduce((a, b) => a + (b || 0), 0);
+    projectedMonthly = Math.round(weekSum * (totalDaysInCycle / 7));
+  }
+
+  const tolerance = 0.15; // 15% tolerance guardrail
+  const limitWithTolerance = monthlySpendable * (1 + tolerance);
+
+  if (projectedMonthly > limitWithTolerance) {
+    const projectedJt = (Math.round(projectedMonthly / 100000) / 10).toFixed(1);
+    const spendableJt = (Math.round(monthlySpendable / 100000) / 10).toFixed(1);
+    return {
+      valid: false,
+      projectedMonthly,
+      warning: `⚠️ Budget custom (≈Rp ${projectedJt}jt/bln) melebihi batas ideal (Rp ${spendableJt}jt/bln). Porsi Tabungan bisa terganggu.`
+    };
+  }
+
+  return { valid: true, projectedMonthly };
 }

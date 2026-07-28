@@ -2,7 +2,7 @@ import { CC_PAYLATER_IDS } from "../lib/paymentRegistry";
 import React, { useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
-import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
+import { getCycleInfo, getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
 import { db } from "../lib/db";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategory, resolveMerchantDisplayCategory } from "../lib/categoryLabels";
@@ -164,10 +164,13 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
   // 1. HARIAN REPORT CALCULATION
   const harianStats = useMemo(() => {
     const reportDay = isCurrentMonth ? realToday.getDate() : totalDaysInMonth;
-    const startOfToday = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth(), reportDay).getTime();
+    const reportDayDate = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth(), reportDay);
+    const startOfToday = reportDayDate.getTime();
     const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
     const todayTxs = transactions.filter(tx => tx.timestamp >= startOfToday && tx.timestamp <= endOfToday);
     
+    const effectiveDailyLimit = getDailyMaxForDate(reportDayDate, dailyLimit, profile);
+
     let spentToday = 0;
     let kebutuhanToday = 0;
     let keinginanToday = 0;
@@ -184,8 +187,8 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
       }
     });
 
-    const pctUsed = dailyLimit > 0 ? (spentToday / dailyLimit) * 100 : 0;
-    const remainingToday = Math.max(0, dailyLimit - spentToday);
+    const pctUsed = effectiveDailyLimit > 0 ? (spentToday / effectiveDailyLimit) * 100 : 0;
+    const remainingToday = Math.max(0, effectiveDailyLimit - spentToday);
 
     let status: "Aman" | "Perlu Perhatian" | "Melebihi Batas" = "Aman";
     if (pctUsed > 100) status = "Melebihi Batas";
@@ -193,7 +196,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
 
     return {
       spentToday,
-      dailyLimit,
+      dailyLimit: effectiveDailyLimit,
       remainingToday,
       pctUsed: Math.round(pctUsed),
       txCount: todayTxs.length,
@@ -202,7 +205,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
       status,
       maxTx
     };
-  }, [transactions, dailyLimit, selectedMonth, isCurrentMonth, realToday, totalDaysInMonth, limitAman]);
+  }, [transactions, dailyLimit, selectedMonth, isCurrentMonth, realToday, totalDaysInMonth, limitAman, profile]);
 
   // 2. MINGGUAN REPORT CALCULATION (Last 7 Days)
   const mingguanStats = useMemo(() => {

@@ -21,6 +21,8 @@ export enum MoneyPersonality {
   Focus = "Focus" // Seimbang dan terarah
 }
 
+export type DailyBudgetMode = "flat" | "weekday_weekend" | "custom";
+
 export interface UserProfile {
   id?: string;
   name: string;
@@ -59,6 +61,10 @@ export interface UserProfile {
   pinSecurityQuestion?: string;       // Pertanyaan keamanan untuk recovery
   pinSecurityAnswer?: string;         // Jawaban (hashed)
   customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources
+  dailyBudgetMode?: DailyBudgetMode;   // Mode budget harian ("flat" | "weekday_weekend" | "custom")
+  weekdayDailyMax?: number;            // Custom limit Senin-Jumat
+  weekendDailyMax?: number;            // Custom limit Sabtu-Minggu
+  customDailyMax?: Record<number, number>; // Custom limit per hari (0=Minggu, 1=Senin, ..., 6=Sabtu)
   recalculatedEmergencyNotification?: { oldTarget: number; newTarget: number; cyclesCount: number };
   // Initial stage currents (savings they already have)
   customEmergencyCurrent?: number;

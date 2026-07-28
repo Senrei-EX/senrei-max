@@ -8,6 +8,7 @@ import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
 import { Overlay } from "./ui/Overlay";
+import BudgetConfigSection from "./BudgetConfigSection";
 import { motion } from "motion/react";
 import { PERSONA_MAP } from "./MoneyPersonalityQuiz";
 import { useTheme } from "../lib/ThemeContext";
@@ -48,7 +49,7 @@ import {
 interface ProfileTabProps {
   profile: UserProfile;
   onResetApp: () => void;
-  initialSection?: "profil" | "expenses" | "targets" | "custom_ai" | "about";
+  initialSection?: "profil" | "expenses" | "budget" | "targets" | "custom_ai" | "about";
 }
 
 // Payment method & funding source dikelola di paymentRegistry.ts (SSOT P1).
@@ -58,7 +59,7 @@ const ALL_FUNDING_SOURCES = getFundingSources([], false);
 export default function ProfileTab({ profile, onResetApp, initialSection = "profil" }: ProfileTabProps) {
   const { mode, setMode, accent, setAccent } = useTheme();
   const { showToast } = useToast();
-  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "targets" | "custom_ai" | "about">(initialSection as any);
+  const [activeSection, setActiveSection] = useState<"profil" | "expenses" | "budget" | "targets" | "custom_ai" | "about">(initialSection as any);
   const prevInitialSectionRef = useRef(initialSection);
 
   // Sync initialSection prop only when it actually changes from the parent
@@ -779,6 +780,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         {[
           { id: "profil", label: "Akun" },
           { id: "expenses", label: "Biaya Rutin" },
+          { id: "budget", label: "Budget Harian" },
           { id: "targets", label: "Target" },
           { id: "custom_ai", label: "Pengaturan AI" },
           { id: "about", label: "Tentang" }
@@ -1940,6 +1942,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
               </p>
             </div>
           </div>
+        )}
+
+        {activeSection === "budget" && (
+          <BudgetConfigSection profile={profile} onSave={handleSaveProfile} />
         )}
 
         {activeSection === "targets" && (
