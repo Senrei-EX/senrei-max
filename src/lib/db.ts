@@ -718,7 +718,8 @@ export async function migrateExistingTransactionActivities(): Promise<void> {
       const isCcPayment = tx.isCcPayment;
       const category = tx.category;
 
-      const dynamicActivity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment);
+      const isSubscription = tx.aiDetails?.merchantChannel === "Subscription" || tx.isFixedExpense;
+      const dynamicActivity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment, isSubscription);
 
       // Upgrade if activity was hardcoded "Makan" or "Bayar" when merchantCategory is specific (e.g. Kopi & Cemilan -> Jajan)
       if (currentActivity === "Makan" || currentActivity === "Bayar" || !currentActivity) {

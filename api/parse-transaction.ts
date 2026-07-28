@@ -154,7 +154,9 @@ function fallbackLocalParser(text: string) {
   let paymentMethod = "QRIS";
   let paymentMethodDetail = "QRIS";
 
-  if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
+  if (/\bqris\b/.test(lowercase)) {
+    paymentMethod = "QRIS"; paymentMethodDetail = "QRIS";
+  } else if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/.test(lowercase)) {
     paymentMethod = "cash"; paymentMethodDetail = "Cash";
   } else if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri)\b/.test(lowercase)) {
     paymentMethod = "transfer"; paymentMethodDetail = "Bank Transfer";
@@ -472,8 +474,10 @@ Jika "tabungan":
 - subCategory: "cash"|"investasi" (dana_darurat WAJIB "cash")
 - investmentType: "reksadana"|"saham"|"obligasi"|"emas" (hanya jika investasi)
 
-Jika bayar tagihan CC/PayLater: isCcPayment=true, paidCardId=nama kartu
-Jika cicilan: isInstallment=true, tenor=jumlah bulan
+Jika kata "qris" muncul di teks: WAJIB paymentMethod="QRIS".
+Jika kata "langganan"/"subscribe"/"berlangganan" muncul: WAJIB category="kebutuhan", merchantChannel="Subscription", dan WAJIB isCcPayment=false (karena membayar langganan dengan Kartu Kredit/PayLater BUKAN pelunasan tagihan CC).
+Jika pelunasan tagihan CC/PayLater (misal: "bayar tagihan bca", "lunas spaylater"): isCcPayment=true, paidCardId=nama kartu.
+Jika cicilan: isInstallment=true, tenor=jumlah bulan.
 
 aiDetails > paymentMethodDetail (pilih salah satu):
 ${buildPaymentMethodPromptList()}

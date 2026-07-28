@@ -65,7 +65,7 @@ const POKOK_KEYWORDS = [
   "spp", "sekolah", "kuliah", "susu", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
   "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
   // Kewajiban & Tagihan
-  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater"
+  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan", "subscrib"
 ];
 
 const JAJAN_KEYWORDS = [
@@ -76,8 +76,8 @@ const JAJAN_KEYWORDS = [
   // Nongkrong & Restoran Mewah
   "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
   // Hiburan & Layanan Digital
-  "nonton", "bioskop", "cinema", "xxi", "cgv", "netflix", "spotify", "youtube", "disney", "hbo", "prime",
-  "game", "steam", "topup", "mlbb", "pubg", "genshin", "top up", "voucher game", "karaoke",
+  "nonton", "bioskop", "cinema", "xxi", "cgv",
+  "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
   // Hobi, Konser & Liburan
   "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi", 
   "novel", "komik", "tiket", "tiket bioskop", "tiket nonton", "tiket konser",
@@ -92,7 +92,7 @@ const JAJAN_KEYWORDS = [
 const TABUNGAN_KEYWORDS = [
   "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
   "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
-  "tabungan", "logam mulia"
+  "tabungan", "logam mulia", "topup", "top up", "isi saldo", "isi gopay", "isi ovo", "isi dana", "isi shopeepay"
 ];
 
 // Merchant Gazetteer (F&B / retail Indonesia paling umum).
@@ -354,6 +354,14 @@ export async function fallbackLocalParser(text: string) {
     category = "keinginan";
   }
 
+  // Deteksi dini QRIS & Subscription
+  const hasQris = /\bqris\b/.test(lowercase);
+  const isSubscriptionText = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one)\b/.test(lowercase);
+
+  if (isSubscriptionText) {
+    category = "kebutuhan";
+  }
+
   // 3. Penentuan Sumber Dana & Metode Pembayaran (Dynamic Card Gazetteer SSOT)
   let personalInstances: any[] = [];
   try {
@@ -376,15 +384,18 @@ export async function fallbackLocalParser(text: string) {
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.BANK) {
         if (/\b(?:debit|kartu debit|atm)\b/.test(lowercase)) {
           paymentMethodDetail = "Debit Card";
-        } else {
+        } else if (!hasQris) {
           paymentMethodDetail = "Bank Transfer";
         }
       }
     }
   }
 
+  // Prioritaskan QRIS
   let paymentMethod = "QRIS";
-  if (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "Debit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/.test(lowercase)) {
+  if (hasQris) {
+    paymentMethod = "QRIS";
+  } else if (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "Debit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/.test(lowercase)) {
     paymentMethod = "transfer"; // High level mapped to transfer
   } else if (paymentMethodDetail === "PayLater" || /\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/.test(lowercase)) {
     paymentMethod = "BNPL";
@@ -396,8 +407,6 @@ export async function fallbackLocalParser(text: string) {
     paymentMethod = "pinjol";
   } else if (paymentMethodDetail === "Bank Transfer" || /\b(?:transfer|tf|rekening|mbanking|m-banking)\b/.test(lowercase)) {
     paymentMethod = "transfer";
-  } else if (/\bqris\b/.test(lowercase)) {
-    paymentMethod = "QRIS";
   }
 
   // 3.5. Parsing CC Payment & Installment
@@ -407,8 +416,8 @@ export async function fallbackLocalParser(text: string) {
   let isInstallment = false;
   let tenor = undefined;
 
-  // Cek pelunasan tagihan CC/PayLater
-  if (/\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater)\b/.test(lowercase)) {
+  // Cek pelunasan tagihan CC/PayLater (TAPI skip jika Subscription)
+  if (!isSubscriptionText && /\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater)\b/.test(lowercase)) {
     isCcPayment = true;
     category = "kebutuhan"; // Pokok
     

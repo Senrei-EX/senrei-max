@@ -233,12 +233,15 @@ export const DailyBudget = {
 export function getDynamicActivityFromCategory(
   merchantCategory?: string | null,
   category?: string | null,
-  isCcPayment?: boolean
+  isCcPayment?: boolean,
+  isSubscription?: boolean
 ): string {
+  if (isSubscription) return "Langganan";
   if (isCcPayment) return "Bayar Tagihan";
   if (category === "tabungan") return "Nabung";
 
   const mc = (merchantCategory || "").toLowerCase().trim();
+  if (mc.includes("subscription") || mc.includes("langganan")) return "Langganan";
   if (mc.includes("kopi") || mc.includes("cemilan") || mc.includes("snack")) return "Jajan";
   if (mc.includes("makanan") || mc.includes("pokok") || mc.includes("kuliner")) return "Makan";
   if (mc.includes("belanja")) return "Belanja";
@@ -248,6 +251,5 @@ export function getDynamicActivityFromCategory(
   if (mc.includes("hiburan") || mc.includes("hobi") || mc.includes("gaya hidup")) return "Hiburan";
   if (mc.includes("kesehatan") || mc.includes("skincare")) return "Kesehatan";
   if (mc.includes("investasi")) return "Investasi";
-
-  return "Beli";
+  return "Bayar";
 }
