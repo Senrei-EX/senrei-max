@@ -412,6 +412,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
       customAiKey: customAiKey.trim() || undefined,
       customAiModel: customAiModel.trim() || undefined,
       aiMode,
+      dailyBudgetMode: profile.dailyBudgetMode,
+      weekdayDailyMax: profile.weekdayDailyMax,
+      weekendDailyMax: profile.weekendDailyMax,
+      customDailyMax: profile.customDailyMax,
     };
 
     // Update in DB
@@ -1945,7 +1949,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         )}
 
         {activeSection === "budget" && (
-          <BudgetConfigSection profile={profile} onSave={handleSaveProfile} />
+          <BudgetConfigSection profile={profile} />
         )}
 
         {activeSection === "targets" && (

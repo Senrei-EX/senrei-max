@@ -3,14 +3,16 @@ import { UserProfile, DailyBudgetMode } from "../types";
 import { formatIDR } from "../lib/formatters";
 import { db } from "../lib/db";
 import { validateCustomDailyBudget, getEffectiveCycle } from "../lib/dailyBudget";
+import { useToast } from "./ui/Toast";
 import { Calendar, AlertCircle, Check, Info } from "lucide-react";
 
 interface BudgetConfigSectionProps {
   profile: UserProfile;
-  onSave: () => void;
+  onSave?: () => void;
 }
 
 export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSectionProps) {
+  const { showToast } = useToast();
   const [mode, setMode] = useState<DailyBudgetMode>(profile.dailyBudgetMode || "flat");
   const [weekdayMax, setWeekdayMax] = useState<number>(profile.weekdayDailyMax || 0);
   const [weekendMax, setWeekendMax] = useState<number>(profile.weekendDailyMax || 0);
@@ -64,7 +66,10 @@ export default function BudgetConfigSection({ profile, onSave }: BudgetConfigSec
       };
 
       await db.userProfile.update("current", updates);
-      onSave();
+      showToast("Pengaturan Budget Harian berhasil disimpan ✓", "success");
+      if (onSave) onSave();
+    } catch (_) {
+      showToast("Gagal menyimpan pengaturan budget", "error");
     } finally {
       setSaving(false);
     }
