@@ -63,7 +63,7 @@ export function extractAmount(textLower: string): AmountResult {
   }
 
   // Pattern 5: Any plain number > 100 (excluding model numbers like 365, 200gb, years)
-  const sanitizedText = textLower.replace(/\b(?:microsoft\s*365|office\s*365|iphone\s*\d+|galaxy\s*s\d+|s24|s25|s26|icloud\s*\d+gb|\d+gb|\d+tb)\b/gi, "");
+  const sanitizedText = textLower.replace(/\b(?:microsoft\s*365|office\s*365|iphone\s*\d{1,2}|galaxy\s*s\d{1,2}|s24|s25|s26|icloud\s*\d+gb|\d+gb|\d+tb)\b/gi, "");
   const plainMatches = sanitizedText.match(/\b\d+\b/g);
   if (plainMatches) {
     const validNum = plainMatches.find(numStr => {

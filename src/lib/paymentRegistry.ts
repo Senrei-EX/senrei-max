@@ -322,7 +322,7 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
   "Kredivo": /\b(?:kredivo|kredi\s*vo)\b/i,
   "Akulaku": /\b(?:akulaku|aku\s*laku)\b/i,
   "Indodana": /\b(?:indodana)\b/i,
-  "Traveloka PayLater": /\b(?:traveloka\s+paylater|traveloka)\b/i,
+  "Traveloka PayLater": /\b(?:traveloka\s+paylater|traveloka\s+card)\b/i,
   "OVO PayLater": /\b(?:ovo\s+paylater)\b/i,
   "BCA Visa": /\b(?:bca\s+visa|bca\s+card|bca\s+cc|bca\s+kredit|bayar\s+cc\s+bca)\b/i,
   "Mandiri Mastercard": /\b(?:mandiri\s+mastercard|mandiri\s+card|mandiri\s+cc|mandiri\s+kredit)\b/i,

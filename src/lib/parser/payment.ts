@@ -19,7 +19,7 @@ export function detectPaymentMethod(
   isSubscription: boolean,
   userCards: FundingSourceInstance[] = []
 ): PaymentResult {
-  const hasQris = /\bqris\b/i.test(textLower);
+  const hasQris = /\b(?:qris|qr|scan qr|scan-qr)\b/i.test(textLower);
   let detail = matchPaymentMethodDetailFromText(textLower);
 
   // Auto-cascade from fundingSource
@@ -31,11 +31,13 @@ export function detectPaymentMethod(
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.PAYLATER) {
         detail = "PayLater";
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.EWALLET) {
-        detail = "E-Wallet";
+        detail = hasQris ? "QRIS" : "E-Wallet";
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.BANK) {
         if (/\b(?:debit|kartu debit|atm)\b/i.test(textLower)) {
           detail = "Debit Card";
-        } else if (!hasQris) {
+        } else if (hasQris) {
+          detail = "QRIS";
+        } else {
           detail = "Bank Transfer";
         }
       }
@@ -51,7 +53,7 @@ export function detectPaymentMethod(
   }
 
   // Priority 2: QRIS (unless explicit debit / credit card mentioned)
-  if (hasQris) {
+  if (hasQris && !/\b(?:debit|kartu debit|cc|credit|kredit|kartu kredit)\b/i.test(textLower)) {
     return {
       paymentMethod: { value: PaymentMethod.QRIS, reason: "Kode QRIS terdeteksi", confidence: 1.0 },
       paymentMethodDetail: { value: "QRIS", reason: "Kode QRIS terdeteksi", confidence: 1.0 },
