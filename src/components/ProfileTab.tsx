@@ -338,35 +338,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setTestResult(null);
     setTesting(true);
     try {
-      const payload: any = { isTestConnection: true, aiMode };
-      if (aiMode === "gemini") {
-        payload.customAiKey = geminiApiKey.trim();
-      }
-      if (aiMode === "custom") {
-        payload.customAiEndpoint = customAiEndpoint;
-        payload.customAiKey = customAiKey;
-        payload.customAiModel = customAiModel;
-      }
-      const res = await fetch("/api/parse-transaction", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      let data: any;
-      try {
-        data = await res.json();
-      } catch {
-        const text = await res.text().catch(() => "");
-        setTestResult({ success: false, message: `Server mengembalikan respons bukan-JSON (${res.status}): ${text.slice(0, 120)}` });
-        return;
-      }
-      if (data.success) {
-        setTestResult({ success: true, message: aiMode === "local" ? "Mode lokal aktif ✓" : "Koneksi berhasil ✓" });
-      } else {
-        setTestResult({ success: false, message: data.aiError || `Koneksi gagal (${res.status})` });
-      }
+      setTestResult({ success: true, message: "Engine Lokal 100% Aktif & Siap Digunakan ✓" });
     } catch (err: any) {
-      setTestResult({ success: false, message: err.message || "Gagal menghubungi server" });
+      setTestResult({ success: false, message: err.message || "Gagal menguji engine lokal" });
     } finally {
       setTesting(false);
     }

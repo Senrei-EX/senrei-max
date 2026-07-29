@@ -1,0 +1,199 @@
+import { TransactionCategory } from "../../types";
+import { ReasonedField } from "./types";
+import { distance } from "fastest-levenshtein";
+
+export const POKOK_KEYWORDS = [
+  "beras", "minyak", "gas", "galon", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
+  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
+  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
+  "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe", "makan padang", "makan siang", "makan malam",
+  "ayam", "ayam penyet", "ayam goreng", "ayam bakar", "penyet", "penyetan", "nasi", "nasi goreng", "nasi kuning", "nasi campur",
+  "mie", "mie goreng", "mie ayam", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
+  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "wifi", 
+  "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
+  "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
+  "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway", 
+  "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
+  "spp", "sekolah", "kuliah", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
+  "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
+  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan"
+];
+
+export const JAJAN_KEYWORDS = [
+  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa",
+  "kopi susu", "es teh", "esteh", "thai tea", "thai", "tea", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin",
+  "cemilan", "snack", "chiki", "cokelat", "permen", "topping", "brown sugar", "gula aren", "espresso", "latte", "cappuccino",
+  "americano", "matcha", "greentea", "jasmine tea", "milk tea", "fruit tea", "yakult", "yogurt", "smoothie", "juice", "jus",
+  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
+  "nonton", "bioskop", "cinema", "xxi", "cgv",
+  "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
+  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
+  "novel", "komik", "tiket", "tiket bioskop", "tiket nonton",
+  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers",
+  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
+  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup",
+  "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
+];
+
+export const TABUNGAN_KEYWORDS = [
+  "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
+  "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
+  "tabungan", "logam mulia", "topup", "top up", "isi saldo", "isi gopay", "isi ovo", "isi dana", "isi shopeepay"
+];
+
+// Negative keywords that reduce score when present
+const POKOK_NEGATIVES = ["jajan", "nongkrong", "cafe", "kafe", "thai tea", "boba", "starbucks", "nonton", "bioskop", "game"];
+const JAJAN_NEGATIVES = ["bayar tagihan", "cicilan", "angsuran", "listrik", "pln", "pdam", "sewa", "kontrakan", "spp", "bpjs", "beras", "sembako"];
+const TABUNGAN_NEGATIVES = ["beli", "makan", "minum", "jajan", "nongkrong", "nonton", "baju"];
+
+function fuzzyMatchWord(word: string, keyword: string): boolean {
+  if (keyword.length <= 3) return false;
+  if (keyword.length <= 5) return distance(word, keyword) <= 1;
+  const maxDist = Math.max(1, Math.floor(keyword.length / 4));
+  return distance(word, keyword) <= maxDist;
+}
+
+export function scoreKeywords(textLower: string, keywords: string[], negatives: string[] = []): number {
+  const tokens = textLower.split(/\s+/);
+  let exactScore = 0;
+  let fuzzyScore = 0;
+  let penaltyScore = 0;
+
+  for (const kw of keywords) {
+    if (kw.includes(" ")) {
+      if (textLower.includes(kw)) exactScore += 1.2;
+    } else {
+      const rx = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      if (rx.test(textLower)) {
+        exactScore += 1.0;
+      } else {
+        for (const token of tokens) {
+          if (token.length > 2 && fuzzyMatchWord(token, kw)) {
+            fuzzyScore += 0.5;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  for (const neg of negatives) {
+    if (neg.includes(" ")) {
+      if (textLower.includes(neg)) penaltyScore += 1.0;
+    } else {
+      const rx = new RegExp(`\\b${neg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      if (rx.test(textLower)) penaltyScore += 1.0;
+    }
+  }
+
+  return Math.max(0, exactScore + fuzzyScore - penaltyScore);
+}
+
+export interface CategoryResult {
+  category: ReasonedField<TransactionCategory>;
+  scores: { pokok: number; jajan: number; tabungan: number };
+}
+
+export function classifyCategory(
+  textLower: string,
+  amount: number,
+  isSubscription: boolean,
+  isCcPayment: boolean,
+  isInstallment: boolean
+): CategoryResult {
+  // Hard Override 1: Subscription, CC Payment, or Installment -> KEBUTUHAN
+  if (isCcPayment) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: "Pembayaran tagihan kartu/PayLater selalu dikategorikan sebagai Kebutuhan",
+        confidence: 1.0,
+      },
+      scores: { pokok: 5, jajan: 0, tabungan: 0 },
+    };
+  }
+
+  if (isSubscription) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: "Layanan berlangganan dikategorikan sebagai Kebutuhan (pos rutin)",
+        confidence: 1.0,
+      },
+      scores: { pokok: 5, jajan: 0, tabungan: 0 },
+    };
+  }
+
+  if (isInstallment) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: "Komitmen cicilan bulanan dikategorikan sebagai Kebutuhan (kewajiban)",
+        confidence: 1.0,
+      },
+      scores: { pokok: 5, jajan: 0, tabungan: 0 },
+    };
+  }
+
+  const pokokScore = scoreKeywords(textLower, POKOK_KEYWORDS, POKOK_NEGATIVES);
+  const jajanScore = scoreKeywords(textLower, JAJAN_KEYWORDS, JAJAN_NEGATIVES);
+  const tabunganScore = scoreKeywords(textLower, TABUNGAN_KEYWORDS, TABUNGAN_NEGATIVES);
+
+  const scores = { pokok: pokokScore, jajan: jajanScore, tabungan: tabunganScore };
+
+  // Hard Override 2: Strong Tabungan Intent
+  if (tabunganScore > 0 && tabunganScore >= pokokScore && tabunganScore >= jajanScore) {
+    return {
+      category: {
+        value: TransactionCategory.Tabungan,
+        reason: `Kata kunci alokasi tabungan/investasi terdeteksi (skor: ${tabunganScore.toFixed(1)})`,
+        confidence: 0.95,
+      },
+      scores,
+    };
+  }
+
+  // Pure score comparison
+  if (pokokScore > jajanScore) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: `Kata kunci kebutuhan esensial terdeteksi (skor Pokok: ${pokokScore.toFixed(1)} vs Jajan: ${jajanScore.toFixed(1)})`,
+        confidence: Math.min(1.0, 0.7 + (pokokScore - jajanScore) * 0.15),
+      },
+      scores,
+    };
+  }
+
+  if (jajanScore > pokokScore) {
+    return {
+      category: {
+        value: TransactionCategory.Keinginan,
+        reason: `Kata kunci keinginan/jajan terdeteksi (skor Jajan: ${jajanScore.toFixed(1)} vs Pokok: ${pokokScore.toFixed(1)})`,
+        confidence: Math.min(1.0, 0.7 + (jajanScore - pokokScore) * 0.15),
+      },
+      scores,
+    };
+  }
+
+  // Tie-breaker based on clear rules (without conflicting small amount heuristics)
+  if (amount > 100000) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: `Nominal transaksi > Rp100.000 dengan keyword berimbang, dikategorikan sebagai Kebutuhan`,
+        confidence: 0.65,
+      },
+      scores,
+    };
+  }
+
+  return {
+    category: {
+      value: TransactionCategory.Keinginan,
+      reason: `Default pengeluaran non-esensial (Jajan)`,
+      confidence: 0.6,
+    },
+    scores,
+  };
+}

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { ParsedTransactionSchema } from "../../src/lib/prompts/schema";
 
 export const HumanLabelsSchema = z.object({
   amountCorrect: z.boolean(),

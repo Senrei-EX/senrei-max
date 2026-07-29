@@ -3,17 +3,14 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { distance } from "fastest-levenshtein";
-import { PromptRegistry } from "./src/lib/prompts/registry.js";
-import { FewShotSelector } from "./src/lib/prompts/selector.js";
-import { TokenBudget, estimateTokens } from "./src/lib/prompts/tokenBudget.js";
-import { FallbackChain } from "./src/lib/prompts/fallbackChain.js";
+
 import {
   buildPaymentMethodPromptList,
   buildFundingSourcePromptList,
   MERCHANT_CHANNELS,
   MERCHANT_CATEGORIES,
 } from "./api/_prompts.js";
-import { fallbackLocalParser } from "./src/lib/localParser.js";
+import { fallbackLocalParser } from "./src/lib/parser/index.js";
 
 function fuzzyMatch(word: string, keyword: string): boolean {
   if (keyword.length <= 2) return false;

@@ -1,0 +1,96 @@
+import { TransactionCategory } from "../../types";
+import { ReasonedField } from "./types";
+
+export interface DescriptionResult {
+  description: ReasonedField<string>;
+  item: ReasonedField<string>;
+  location: ReasonedField<string | null>;
+  activity: ReasonedField<string>;
+}
+
+export function sanitizeDescription(
+  text: string,
+  category: TransactionCategory,
+  amountRawMatch: string | null,
+  merchantName: string | null,
+  detectedLocation: string | null,
+  isCcPayment: boolean,
+  paidCardId?: string
+): DescriptionResult {
+  if (isCcPayment) {
+    const desc = `Bayar Tagihan ${paidCardId || "Kartu"}`;
+    return {
+      description: { value: desc, reason: "Deskripsi otomatis pelunasan tagihan", confidence: 1.0 },
+      item: { value: desc, reason: "Nama transaksi pelunasan", confidence: 1.0 },
+      location: { value: paidCardId || null, reason: "Target kartu pelunasan", confidence: 1.0 },
+      activity: { value: "Bayar Tagihan", reason: "Aktivitas pelunasan tagihan", confidence: 1.0 },
+    };
+  }
+
+  let cleaned = text;
+
+  // 1. Remove raw amount match
+  if (amountRawMatch) {
+    const escAmount = amountRawMatch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    cleaned = cleaned.replace(new RegExp(escAmount, "gi"), "");
+  }
+
+  // 2. Remove numeric amount patterns safely
+  cleaned = cleaned
+    .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
+    .replace(/\b\d{4,}\b/g, "");
+
+  // 3. Remove payment method & funding source keywords safely
+  cleaned = cleaned
+    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
+    .replace(/\b(?:qris|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, "")
+    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 4. Remove location clause from item text
+  if (detectedLocation) {
+    const escLoc = detectedLocation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    cleaned = cleaned.replace(new RegExp(`\\b(?:di|@|at)\\s+${escLoc}\\b`, "gi"), "").trim();
+  }
+
+  // 5. Remove merchant name from item text
+  if (merchantName) {
+    const escMerch = merchantName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    cleaned = cleaned.replace(new RegExp(`\\b${escMerch}\\b`, "gi"), "").replace(/\s+/g, " ").trim();
+  }
+
+  // 6. Detect verb prefix
+  let defaultActivity = category === TransactionCategory.Tabungan ? "Nabung" : "Beli";
+  let itemText = cleaned.trim();
+
+  const startVerbMatch = itemText.match(/^(makan|minum|beli|jajan|bayar|nabung|simpan|sewa|kontrak|nongkrong|belanja|topup|top\s+up)\s+(.+)/i);
+  if (startVerbMatch) {
+    defaultActivity = startVerbMatch[1].charAt(0).toUpperCase() + startVerbMatch[1].slice(1).toLowerCase();
+    itemText = startVerbMatch[2].trim();
+  }
+
+  // Formatting item
+  if (itemText) {
+    itemText = itemText.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  } else {
+    itemText = category === TransactionCategory.Tabungan 
+      ? "Tabungan" 
+      : category === TransactionCategory.Kebutuhan 
+      ? "Kebutuhan" 
+      : "Jajan";
+  }
+
+  // Final description composition
+  let fullDesc = itemText;
+  if (detectedLocation) {
+    fullDesc += ` di ${detectedLocation}`;
+  }
+
+  return {
+    description: { value: fullDesc, reason: "Deskripsi dibersihkan dari keyword sistem & berformat rapi", confidence: 0.9 },
+    item: { value: itemText, reason: "Nama item/transaksi hasil pembersihan", confidence: 0.9 },
+    location: { value: detectedLocation, reason: detectedLocation ? `Lokasi "${detectedLocation}"` : "Tanpa lokasi", confidence: detectedLocation ? 0.85 : 0 },
+    activity: { value: defaultActivity, reason: `Aktivitas "${defaultActivity}"`, confidence: 0.85 },
+  };
+}
