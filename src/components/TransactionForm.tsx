@@ -218,21 +218,14 @@ export default function TransactionForm({
   // Sync default primary paymentMethod and fundingSource depending on category
   const [showAdvanced, setShowAdvanced] = useState(true);
 
-  // Ensure current selections are valid preferred options
-  useEffect(() => {
-    if (preferredPaymentMethods.length > 0 && !preferredPaymentMethods.includes(paymentMethodDetail)) {
-      setPaymentMethodDetail(preferredPaymentMethods[0]);
-    }
-  }, [preferredPaymentMethods]);
-
   useEffect(() => {
     const combined = allFundingSources;
-    const isPrefOrValid = preferredFundingSources.includes(fundingSource) || combined.some(s => s.id === fundingSource);
+    const isPrefOrValid = combined.some(s => s.id === fundingSource);
     
-    if (!isPrefOrValid) {
-      setFundingSource(preferredFundingSources[0] || "Cash Wallet");
+    if (!isPrefOrValid && combined.length > 0) {
+      setFundingSource(preferredFundingSources[0] || combined[0].id);
     }
-  }, [preferredFundingSources, fundingSource, profile, allFundingSources]);
+  }, [fundingSource, profile, allFundingSources]);
 
   // P2: Reset Sumber Dana saat Cara Bayar (paymentMethodDetail) diganti,
   // supaya tidak nyangkut di kombinasi kontradiktif (BUG-07).
@@ -686,11 +679,10 @@ export default function TransactionForm({
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
                 >
                   {PAYMENT_METHOD_CATEGORIES.filter(m => {
-                    const isPreferred = preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
                     if (isCcPayment) {
-                      return isPreferred && m.id !== "Credit Card" && m.id !== "PayLater";
+                      return m.id !== "Credit Card" && m.id !== "PayLater";
                     }
-                    return isPreferred;
+                    return true;
                   }).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
@@ -768,10 +760,13 @@ export default function TransactionForm({
                     <option value="">— Tidak ada sumber dana untuk Cara Bayar ini —</option>
                   ) : (
                     validFundingCats.map(catName => {
-                      const sourcesInCat = allFundingSources.filter(s =>
-                        s.category === catName &&
-                        (preferredFundingSources.includes(s.id) || s.id === fundingSource)
-                      );
+                      const sourcesInCat = allFundingSources
+                        .filter(s => s.category === catName)
+                        .sort((a, b) => {
+                          const aPref = preferredFundingSources.includes(a.id) ? 0 : 1;
+                          const bPref = preferredFundingSources.includes(b.id) ? 0 : 1;
+                          return aPref - bPref;
+                        });
                       if (sourcesInCat.length === 0) return null;
                       return (
                         <optgroup key={catName} label={FUNDING_CATEGORY_NAMES[catName] || catName}>
@@ -783,7 +778,7 @@ export default function TransactionForm({
                     })
                   )}
                 </CustomSelect>
-                {validFundingCats.length > 0 && allFundingSources.filter(s => validFundingCats.includes(s.category) && (preferredFundingSources.includes(s.id) || s.id === fundingSource)).length === 0 && (
+                {validFundingCats.length > 0 && allFundingSources.filter(s => validFundingCats.includes(s.category)).length === 0 && (
                   <p className="text-[9px] text-[var(--warning-text)] mt-0.5">
                     Belum ada rekening/kartu di kategori ini. Aktifkan di Profil → Akun.
                   </p>
