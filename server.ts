@@ -160,60 +160,13 @@ app.post("/api/parse-transaction", async (req, res) => {
     }
   }
 
-  // Text validation for actual parsing (not needed for test connection)
+  // Text validation for actual parsing
   if (!text || typeof text !== "string") {
     return res.status(400).json({ error: "Input teks tidak valid." });
-  }  // If local mode is specified, immediately use offline rule-based fallback
-  if (aiMode === "local") {
-    console.log("Processing parse request via Local Mode (Offline Rules)");
-    const parsed = await fallbackLocalParser(text);
-    return res.json({ ...parsed, isFallback: false });
   }
 
-  // Build modular prompt using PromptRegistry, FewShotSelector, & TokenBudget
-  const template = PromptRegistry.get(promptVersion as any);
-  const fewShots = FewShotSelector.select(undefined, [], 3);
-  const fewShotText = fewShots.length > 0
-    ? `\n\nCONTOH PARSING REAL (FEW-SHOT):\n${fewShots.map(fs => `Input: "${fs.input}" -> Output: ${JSON.stringify(fs.output)}`).join("\n")}`
-    : "";
-
-  const rawInstances = Array.isArray(personalInstances) ? personalInstances : [];
-  const modelName = customAiModel || "gemini-2.5-flash";
-  const basePromptWithoutInstances = `${template.system}${fewShotText}\n\naiDetails > paymentMethodDetail:\n${buildPaymentMethodPromptList()}\n\naiDetails > merchantChannel: ${MERCHANT_CHANNELS.map((c) => `"${c.id}"`).join(" | ")} | null\naiDetails > merchantCategory: ${MERCHANT_CATEGORIES.map((c) => `"${c.id}"`).join(" | ")}`;
-
-  const availableTokens = TokenBudget.calculateAvailable(modelName, estimateTokens(basePromptWithoutInstances));
-  const truncatedInstances = TokenBudget.truncateInstances(rawInstances, availableTokens);
-  const instancesPrompt = buildFundingSourcePromptList(truncatedInstances);
-
-  const systemInstructions = `${basePromptWithoutInstances}\n\naiDetails > fundingSource (daftar resmi):\n${instancesPrompt}`;
-
-  let client: GoogleGenAI | null = null;
-  if (customAiKey && customAiKey.trim() !== "") {
-    client = new GoogleGenAI({ apiKey: customAiKey.trim() });
-  } else {
-    client = getGeminiClient();
-  }
-
-  const fallbackChain = new FallbackChain();
-
-  try {
-    const result = await fallbackChain.execute(text, systemInstructions, {
-      customEndpoint: customAiEndpoint,
-      customKey: customAiKey,
-      customModel: customAiModel,
-      aiClient: client,
-    });
-
-    return res.status(200).json({
-      ...result.parsed,
-      isFallback: result.isFallback,
-      adapter: result.adapter,
-    });
-  } catch (err: any) {
-    console.error("Server FallbackChain execution failed:", err.message);
-    const localResult = await fallbackLocalParser(text);
-    return res.json({ ...localResult, isFallback: true, aiError: err.message });
-  }
+  const parsed = await fallbackLocalParser(text);
+  return res.json({ ...parsed, isFallback: false });
 });
 
 app.post("/api/generate-living-cost-estimate", async (req, res) => {
