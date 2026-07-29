@@ -581,7 +581,9 @@ export default function TransactionForm({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Makan sate di RM Sederhana"
-                className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
+                className={`w-full text-xs rounded-xl bg-[var(--card)] border p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[16px] transition-all ${
+                  !description.trim() ? "border-dashed border-[var(--border)]" : "border-solid border-[var(--border)]"
+                }`}
               />
 
             </div>
@@ -600,7 +602,9 @@ export default function TransactionForm({
                 onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)))}
                 onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                 placeholder="Rp 0"
-                className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
+                className={`w-full text-xs font-mono rounded-xl bg-[var(--card)] border p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[16px] transition-all ${
+                  !amount || amount <= 0 ? "border-dashed border-[var(--border)]" : "border-solid border-[var(--border)]"
+                }`}
               />
             </div>
 
@@ -915,6 +919,11 @@ export default function TransactionForm({
         )}
 
         <div className="sticky bottom-0 z-10 -mx-1 px-1 pt-2 bg-[var(--card)]">
+          {!validation.isValid && (
+            <p className="text-[10px] text-[var(--text-muted)] text-center mb-1.5 font-medium">
+              Isi deskripsi & nominal untuk menyimpan
+            </p>
+          )}
           <button
             type="submit"
             disabled={!validation.isValid}
