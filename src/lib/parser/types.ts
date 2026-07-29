@@ -3,6 +3,8 @@ import { FundingSourceInstance } from "../paymentRegistry";
 
 export type InvestmentType = "reksadana" | "saham" | "obligasi" | "emas";
 
+export type BillType = "pbb" | "pdam" | "pam" | "air" | "listrik" | "pln" | "token" | "pulsa" | "wifi" | "internet" | "indihome" | "biznet" | "firstmedia" | "myrepublic" | "iuran" | "sampah" | "spp" | "sekolah" | "kuliah" | "bpjs" | "asuransi";
+
 export interface ReasonedField<T> {
   value: T;
   reason: string;
@@ -39,6 +41,8 @@ export interface ParsedTransaction {
   tenor: ReasonedField<number | undefined>;
   isCcPayment: ReasonedField<boolean>;
   paidCardId: ReasonedField<string | undefined>;
+  isBillPayment: ReasonedField<boolean>;
+  billType: ReasonedField<BillType | null>;
   rawInput: string;
   parseTimeMs: number;
 }

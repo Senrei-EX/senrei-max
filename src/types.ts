@@ -96,6 +96,8 @@ export interface Transaction {
   installmentIndex?: number; // Indeks angsuran (misal: 1 untuk Bulan 1/12)
   isCcPayment?: boolean; // Apakah ini pembayaran tagihan CC/PayLater
   paidCardId?: string; // ID Kartu CC/PayLater yang dilunasi
+  isBillPayment?: boolean; // Apakah ini pembayaran tagihan utilitas/rutin non-CC (PLN, PDAM, PBB, dll)
+  billType?: string; // Jenis tagihan ("pbb", "pdam", "pln", "indihome", "bpjs", dll)
   rawInput?: string; // Input teks mentah jika dari AI
   aiDetails?: {
     activity?: string;    // e.g., "makan", "beli", "nabung"
@@ -107,6 +109,8 @@ export interface Transaction {
     merchantChannel?: string;     // e.g., "Offline Store", "Online Store", etc.
     merchant?: string;            // e.g., "RM Sederhana", "Starbucks", etc.
     merchantCategory?: string;    // e.g., "Makanan Pokok", "Kopi & Cemilan", "Gaya Hidup", etc.
+    isBillPayment?: boolean;      // Status tagihan utilitas
+    billType?: string;            // Jenis tagihan utilitas
     _oldFundingSource?: string;   // Migration backup
   };
 }

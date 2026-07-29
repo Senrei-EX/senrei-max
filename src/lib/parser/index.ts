@@ -9,6 +9,7 @@ import { detectSavingsIntent } from "./savings";
 import { detectCCPayment } from "./ccPayment";
 import { detectInstallment } from "./installment";
 import { detectSubscription } from "./subscription";
+import { detectBillPayment } from "./billPayment";
 
 export * from "./types";
 
@@ -42,6 +43,8 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
       tenor: { value: undefined, reason: "Memori pengguna", confidence: 1.0 },
       isCcPayment: { value: false, reason: "Memori pengguna", confidence: 1.0 },
       paidCardId: { value: undefined, reason: "Memori pengguna", confidence: 1.0 },
+      isBillPayment: { value: false, reason: "Memori pengguna", confidence: 1.0 },
+      billType: { value: null, reason: "Memori pengguna", confidence: 1.0 },
       rawInput,
       parseTimeMs: Math.round(performance.now() - startTime),
     };
@@ -50,9 +53,10 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
   // 2. Amount Extraction
   const amountRes = extractAmount(textLower);
 
-  // 3. Subscription & CC Payment & Installment Checks
+  // 3. Subscription & CC Payment & Bill Payment & Installment Checks
   const subRes = detectSubscription(textLower, ctx.userSubs);
   const ccRes = detectCCPayment(textLower, subRes.isSubscription.value, ctx.userCards);
+  const billRes = detectBillPayment(textLower, ccRes.isCcPayment.value);
   const instRes = detectInstallment(textLower, subRes.isSubscription.value, ccRes.isCcPayment.value);
 
   // 4. Category Classification
@@ -91,6 +95,7 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
   const isFixed = catRes.category.value !== "tabungan" && (
     subRes.isSubscription.value ||
     ccRes.isCcPayment.value ||
+    billRes.isBillPayment.value ||
     /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp)\b/i.test(textLower)
   );
 
@@ -120,6 +125,8 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
     tenor: instRes.tenor,
     isCcPayment: ccRes.isCcPayment,
     paidCardId: ccRes.paidCardId,
+    isBillPayment: billRes.isBillPayment,
+    billType: billRes.billType,
     rawInput,
     parseTimeMs: Math.round((endTime - startTime) * 100) / 100,
   };
@@ -143,6 +150,8 @@ export async function fallbackLocalParser(text: string) {
     tenor: parsed.tenor.value,
     isCcPayment: parsed.isCcPayment.value ? true : undefined,
     paidCardId: parsed.paidCardId.value,
+    isBillPayment: parsed.isBillPayment.value ? true : undefined,
+    billType: parsed.billType.value || undefined,
     aiDetails: {
       activity: parsed.activity.value,
       item: parsed.description.value,
@@ -153,6 +162,8 @@ export async function fallbackLocalParser(text: string) {
       merchantChannel: parsed.merchantChannel.value,
       merchant: parsed.merchant.value,
       merchantCategory: parsed.merchantCategory.value,
+      isBillPayment: parsed.isBillPayment.value,
+      billType: parsed.billType.value || undefined,
       resolvedBy: "local-confident" as const,
     },
     isFallback: true,
