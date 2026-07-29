@@ -3,10 +3,10 @@ import { ParsedTransaction } from "../parser/types";
 
 export function determineQuality(original: ParsedTransaction, corrected: ParsedTransaction): "perfect" | "minor_issues" | "major_issues" | "unusable" {
   let issues = 0;
-  if (original.amount !== corrected.amount) issues += 2;
-  if (original.category !== corrected.category) issues += 2;
-  if (original.paymentMethod !== corrected.paymentMethod) issues += 1;
-  if (original.aiDetails?.fundingSource !== corrected.aiDetails?.fundingSource) issues += 1;
+  if (original.amount.value !== corrected.amount.value) issues += 2;
+  if (original.category.value !== corrected.category.value) issues += 2;
+  if (original.paymentMethod.value !== corrected.paymentMethod.value) issues += 1;
+  if (original.fundingSource.value !== corrected.fundingSource.value) issues += 1;
 
   if (issues === 0) return "perfect";
   if (issues === 1) return "minor_issues";
@@ -27,19 +27,19 @@ export function createLabelFromCorrection(
     text: originalText,
     parsed: originalParsed,
     humanLabels: {
-      amountCorrect: originalParsed.amount === corrected.amount,
-      categoryCorrect: originalParsed.category === corrected.category,
-      merchantCorrect: originalParsed.aiDetails?.merchant === corrected.aiDetails?.merchant,
-      itemCorrect: originalParsed.aiDetails?.item === corrected.aiDetails?.item,
-      fundingSourceCorrect: originalParsed.aiDetails?.fundingSource === corrected.aiDetails?.fundingSource,
-      paymentMethodCorrect: originalParsed.paymentMethod === corrected.paymentMethod,
+      amountCorrect: originalParsed.amount.value === corrected.amount.value,
+      categoryCorrect: originalParsed.category.value === corrected.category.value,
+      merchantCorrect: originalParsed.merchant.value === corrected.merchant.value,
+      itemCorrect: originalParsed.description.value === corrected.description.value,
+      fundingSourceCorrect: originalParsed.fundingSource.value === corrected.fundingSource.value,
+      paymentMethodCorrect: originalParsed.paymentMethod.value === corrected.paymentMethod.value,
       overallQuality: quality,
     },
     meta: {
       source,
       timestamp: Date.now(),
       parserVersion: "v2",
-      category: originalParsed.category,
+      category: originalParsed.category.value,
     },
   };
 }

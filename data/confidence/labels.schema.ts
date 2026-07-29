@@ -13,7 +13,7 @@ export const HumanLabelsSchema = z.object({
 export const LabeledSampleSchema = z.object({
   id: z.string(),
   text: z.string(),
-  parsed: ParsedTransactionSchema,
+  parsed: z.any(),
   humanLabels: HumanLabelsSchema,
   meta: z.object({
     source: z.enum(["user_correction", "manual_review", "synthetic"]),
