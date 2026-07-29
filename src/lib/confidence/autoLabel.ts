@@ -39,7 +39,7 @@ export function createLabelFromCorrection(
       source,
       timestamp: Date.now(),
       parserVersion: "v2",
-      category: originalParsed.category.value,
+      category: originalParsed.category.value as any,
     },
   };
 }
