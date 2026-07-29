@@ -145,11 +145,7 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
                 Kebutuhan ({kebutuhanPct}%)
               </h4>
               <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Makan, belanja harian, tagihan</p>
-              {fixedExpenses > 0 && (
-                <p className="text-[9px] text-[var(--accent)] font-semibold mt-0.5 leading-none">
-                  * Terpotong biaya tetap: {formatIDR(fixedExpenses)}
-                </p>
-              )}
+
             </div>
             <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${kPace.textClass}`}>
               {kPace.icon}

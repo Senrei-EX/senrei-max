@@ -473,20 +473,7 @@ export default function TransactionForm({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4" aria-live="polite">
-        {/* Validation Error Summary Box */}
-        {!validation.isValid && (
-          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-xs text-red-500 space-y-1">
-            <p className="font-bold flex items-center gap-1">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              <span>Harap periksa isian form:</span>
-            </p>
-            <ul className="list-disc list-inside space-y-0.5 text-[11px] pl-1">
-              {Object.values(validation.errors).map((err, idx) => (
-                <li key={idx}>{err}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+
 
         {/* Toggle Pembayaran CC / PayLater */}
         <div className="flex items-center gap-2 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl">
@@ -558,9 +545,7 @@ export default function TransactionForm({
                   <option value="">Belum ada kartu aktif</option>
                 )}
               </CustomSelect>
-              {validation.errors.paidCardId && (
-                <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.paidCardId}</p>
-              )}
+
               {ownedCcPayLater.length === 0 && (
                 <p className="text-[9px] text-[var(--text-muted)] mt-1">
                   Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
@@ -598,9 +583,7 @@ export default function TransactionForm({
                 placeholder="Makan sate di RM Sederhana"
                 className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
-              {validation.errors.description && (
-                <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.description}</p>
-              )}
+
             </div>
           )}
 
@@ -620,9 +603,7 @@ export default function TransactionForm({
                 className="w-full text-xs font-mono rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-850 text-[16px]"
               />
             </div>
-            {validation.errors.amount && (
-              <p className="text-[10px] text-red-500 mt-0.5">{validation.errors.amount}</p>
-            )}
+
             {isCcPayment && (
               <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-1">
                 Otomatis diisi sisa tagihan. Bisa diubah kalau bayar sebagian.
@@ -936,7 +917,7 @@ export default function TransactionForm({
         <div className="sticky bottom-0 z-10 -mx-1 px-1 pt-2 bg-[var(--card)]">
           <button
             type="submit"
-            disabled={!description.trim() || !amount}
+            disabled={!validation.isValid}
             className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-[var(--accent)]/10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
           >
             {category === TransactionCategory.Kebutuhan ? (
