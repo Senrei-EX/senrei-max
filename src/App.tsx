@@ -7,7 +7,7 @@ import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, dele
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
 import StaircaseVisual from "./components/StaircaseVisual";
-import CycleProgressRing from "./components/CycleProgressRing";
+
 import PaceBar from "./components/PaceBar";
 import ActivityHeatmap from "./components/ActivityHeatmap";
 import AITransactionInput from "./components/AITransactionInput";

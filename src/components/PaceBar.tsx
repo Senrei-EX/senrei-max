@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "motion/react";
 import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown, Wallet, ShoppingBag } from "lucide-react";
-import CycleProgressRing from "./CycleProgressRing";
+
 import { MoneyPersonality } from "../types";
 import { getJajanMicrocopy } from "../lib/categoryLabels";
 import { formatIDR } from "../lib/formatters";
@@ -103,16 +103,22 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
 
   return (
     <div className="flex flex-col gap-5 p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm">
-      {/* 1. Cycle Progress Ring at the Top */}
-      <CycleProgressRing
-        totalSpent={categories.kebutuhan.spent + categories.keinginan.spent}
-        monthlyBudget={categories.kebutuhan.allocated + categories.keinginan.allocated}
-        cycleDay={cycleDay}
-        cycleLength={cycleLength}
-      />
-
-      {/* Divider */}
-      <hr className="border-t border-[var(--border-light)]" />
+      {/* 1. Compact Cycle Info Header */}
+      {(() => {
+        const totalSpent = categories.kebutuhan.spent + categories.keinginan.spent;
+        const totalBudget = categories.kebutuhan.allocated + categories.keinginan.allocated;
+        const usedPct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+        return (
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] font-medium px-1">
+            <span className="flex items-center gap-1">
+              📅 Hari ke-{cycleDay} dari {cycleLength}
+            </span>
+            <span className={`font-bold font-mono ${usedPct > 100 ? "text-[var(--danger-text)]" : usedPct > (cycleDay / cycleLength) * 100 ? "text-[var(--warning-text)]" : "text-[var(--accent)]"}`}>
+              Budget terpakai {usedPct}%
+            </span>
+          </div>
+        );
+      })()}
 
       {/* 2. Progress Bars */}
       <div className="flex flex-col gap-4">
