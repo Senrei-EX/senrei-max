@@ -62,8 +62,9 @@ export function extractAmount(textLower: string): AmountResult {
     };
   }
 
-  // Pattern 5: Any plain number > 100 (excluding years 2024-2030)
-  const plainMatches = textLower.match(/\b\d+\b/g);
+  // Pattern 5: Any plain number > 100 (excluding model numbers like 365, 200gb, years)
+  const sanitizedText = textLower.replace(/\b(?:microsoft\s*365|office\s*365|iphone\s*\d+|galaxy\s*s\d+|s24|s25|s26|icloud\s*\d+gb|\d+gb|\d+tb)\b/gi, "");
+  const plainMatches = sanitizedText.match(/\b\d+\b/g);
   if (plainMatches) {
     const validNum = plainMatches.find(numStr => {
       const val = parseInt(numStr, 10);
@@ -85,8 +86,8 @@ export function extractAmount(textLower: string): AmountResult {
   // Fallback default nominal
   return {
     amount: {
-      value: 15000,
-      reason: "Nominal tidak ditemukan dalam teks, menggunakan perkiraan default Rp15.000",
+      value: 0,
+      reason: "Nominal tidak ditentukan dalam teks",
       confidence: 0.3,
     },
     rawMatch: null,

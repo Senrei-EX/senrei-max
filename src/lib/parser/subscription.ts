@@ -22,7 +22,7 @@ export function detectSubscription(
   }
 
   // Fallback regex detection
-  const isSubKw = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one)\b/i.test(textLower);
+  const isSubKw = /\b(?:langganan|subscribe|subscrib|berlangganan|netflix|spotify|youtube|disney|hbo|chatgpt|notion|canva|adobe|icloud|google one|microsoft|office 365|github|copilot)\b/i.test(textLower);
 
   return {
     isSubscription: {

@@ -4,11 +4,11 @@ import { distance } from "fastest-levenshtein";
 
 export const POKOK_KEYWORDS = [
   "beras", "minyak", "gas", "galon", "aqua", "air", "air minum", "air galon", "sembako", "groceries", "sayur", "lauk", "daging", "daging sapi", "beef", "indomie", "mie instan",
-  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
+  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo", "pepsodent", "buah", "apel", "kapal api", "kopi kapal api", "susu", "susu ultra", "susu uht",
   "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
   "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe", "makan padang", "makan siang", "makan malam",
   "ayam", "ayam penyet", "ayam goreng", "ayam bakar", "penyet", "penyetan", "nasi", "nasi goreng", "nasi kuning", "nasi campur",
-  "mie", "mie goreng", "mie ayam", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
+  "mie", "mie goreng", "mie ayam", "bakmi", "bakmi gm", "ramen", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
   "kfc", "mcd", "mcdonalds", "yoshinoya", "hokben", "solaria", "dcost", "d'cost",
   "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "wifi", 
   "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
@@ -17,7 +17,8 @@ export const POKOK_KEYWORDS = [
   "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
   "spp", "sekolah", "kuliah", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
   "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
-  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan"
+  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan",
+  "meja kerja", "lampu", "helm", "powerbank", "vacuum", "dispenser", "printer", "webcam", "charger"
 ];
 
 export const JAJAN_KEYWORDS = [
@@ -25,14 +26,14 @@ export const JAJAN_KEYWORDS = [
   "kopi susu", "es teh", "esteh", "thai tea", "thai", "tea", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin",
   "cemilan", "snack", "chiki", "cokelat", "permen", "topping", "brown sugar", "gula aren", "espresso", "latte", "cappuccino",
   "americano", "matcha", "greentea", "jasmine tea", "milk tea", "fruit tea", "yakult", "yogurt", "smoothie", "juice", "jus",
-  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining",
+  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining", "sushi tei", "salmon roll",
   "nonton", "bioskop", "cinema", "xxi", "cgv",
   "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
   "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
   "novel", "komik", "tiket", "tiket bioskop", "tiket nonton",
-  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers",
+  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", "hoodie", "kemeja",
   "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
-  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup",
+  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup", "monitor", "mouse", "earbud",
   "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
 ];
 
@@ -131,6 +132,18 @@ export function classifyCategory(
         value: TransactionCategory.Kebutuhan,
         reason: "Komitmen cicilan bulanan dikategorikan sebagai Kebutuhan (kewajiban)",
         confidence: 1.0,
+      },
+      scores: { pokok: 5, jajan: 0, tabungan: 0 },
+    };
+  }
+
+  // Hard Override: Essential Public Transport & Parking -> KEBUTUHAN
+  if (/\b(?:parkir|mrt|krl|lrt|busway|transjakarta|tije|commuter|angkot|bensin|pertamax|pertalite|shell|tol|etoll)\b/i.test(textLower)) {
+    return {
+      category: {
+        value: TransactionCategory.Kebutuhan,
+        reason: "Transportasi & operasional kendaraan dikategorikan sebagai Kebutuhan",
+        confidence: 0.95,
       },
       scores: { pokok: 5, jajan: 0, tabungan: 0 },
     };
