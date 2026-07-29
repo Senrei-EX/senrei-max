@@ -18,7 +18,7 @@ export function detectCCPayment(
     };
   }
 
-  const isCcMatch = /\b(?:bayar tagihan|lunasin|bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater|lunas kredivo|lunas akulaku)\b/i.test(textLower);
+  const isCcMatch = /\b(?:bayar|lunasin|tagihan)\s*(?:cc|kartu kredit|tagihan cc|tagihan paylater|paylater|shopee\s+paylater|spaylater|gopaylater|gopay\s+later|kredivo|akulaku|indodana|visa|mastercard)\b|\b(?:bayar cc|tagihan cc|tagihan paylater|bayar paylater|lunas spaylater|lunas gopaylater|bayar kredivo|bayar akulaku|bayar shopeepaylater|lunas kredivo|lunas akulaku)\b/i.test(textLower);
 
   if (!isCcMatch) {
     return {

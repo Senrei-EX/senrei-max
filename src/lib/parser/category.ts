@@ -3,12 +3,13 @@ import { ReasonedField } from "./types";
 import { distance } from "fastest-levenshtein";
 
 export const POKOK_KEYWORDS = [
-  "beras", "minyak", "gas", "galon", "sembako", "groceries", "sayur", "lauk", "daging", "indomie", "mie instan",
+  "beras", "minyak", "gas", "galon", "aqua", "air", "air minum", "air galon", "sembako", "groceries", "sayur", "lauk", "daging", "daging sapi", "beef", "indomie", "mie instan",
   "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo",
   "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
   "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe", "makan padang", "makan siang", "makan malam",
   "ayam", "ayam penyet", "ayam goreng", "ayam bakar", "penyet", "penyetan", "nasi", "nasi goreng", "nasi kuning", "nasi campur",
   "mie", "mie goreng", "mie ayam", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
+  "kfc", "mcd", "mcdonalds", "yoshinoya", "hokben", "solaria", "dcost", "d'cost",
   "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "wifi", 
   "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
   "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",

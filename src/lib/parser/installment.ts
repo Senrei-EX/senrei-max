@@ -22,7 +22,7 @@ export function detectInstallment(textLower: string, isSubscription: boolean, is
     };
   }
 
-  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b/i.test(textLower);
+  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b|\b\d+x\b/i.test(textLower);
   if (!isInstallmentKw) {
     return {
       isInstallment: { value: false, reason: "Bukan cicilan belanja", confidence: 1.0 },
@@ -35,7 +35,7 @@ export function detectInstallment(textLower: string, isSubscription: boolean, is
   const m1 = textLower.match(/(?:cicil|cicilan|tenor|angsuran|selama)\s*(\d+)\s*(?:bln|bulan|x|kali)?/i);
   const m2 = textLower.match(/(\d+)\s*(?:bln|bulan|x|kali)\s*(?:cicil|cicilan|angsuran|tenor)/i);
   const m3 = textLower.match(/(?:cicil|cicilan)\s*(\d+)\s*(?:x|kali)?/i);
-  const m4 = textLower.match(/\b(\d+)\s*x\b/i);
+  const m4 = textLower.match(/(\d+)x\b/i);
   const m5 = textLower.match(/\b(\d+)\s*(?:bulan|bln)\b/i);
 
   if (m1) tenor = parseInt(m1[1], 10);

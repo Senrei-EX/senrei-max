@@ -42,7 +42,15 @@ export function detectPaymentMethod(
     }
   }
 
-  // Priority 1: QRIS
+  // Priority 1: PayLater / BNPL (must check BEFORE e-wallet to catch "gopay later", "shopee paylater")
+  if (detail === "PayLater" || /\b(?:paylater|spaylater|gopaylater|gopay\s+later|shopee\s+paylater|shopeepaylater|kredivo|akulaku|indodana|traveloka\s+paylater|bnpl)\b/i.test(textLower)) {
+    return {
+      paymentMethod: { value: PaymentMethod.BNPL, reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
+      paymentMethodDetail: { value: "PayLater", reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
+    };
+  }
+
+  // Priority 2: QRIS (unless explicit debit / credit card mentioned)
   if (hasQris) {
     return {
       paymentMethod: { value: PaymentMethod.QRIS, reason: "Kode QRIS terdeteksi", confidence: 1.0 },
@@ -50,23 +58,23 @@ export function detectPaymentMethod(
     };
   }
 
-  // Priority 2: Subscription
-  if (isSubscription) {
+  // Priority 3: Debit Card
+  if (detail === "Debit Card" || /\b(?:debit|kartu debit|atm)\b/i.test(textLower)) {
     return {
-      paymentMethod: { value: PaymentMethod.Transfer, reason: "Layanan berlangganan (auto-debit/kartu)", confidence: 0.9 },
-      paymentMethodDetail: { value: detail && detail !== "QRIS" ? detail : "Credit Card", reason: "Potongan rutin berlangganan", confidence: 0.9 },
+      paymentMethod: { value: PaymentMethod.Transfer, reason: "Kartu Debit terdeteksi", confidence: 0.95 },
+      paymentMethodDetail: { value: "Debit Card", reason: "Kartu Debit terdeteksi", confidence: 0.95 },
     };
   }
 
-  // Priority 3: PayLater / BNPL
-  if (detail === "PayLater" || /\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/i.test(textLower)) {
+  // Priority 4: Credit Card
+  if (detail === "Credit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(textLower)) {
     return {
-      paymentMethod: { value: PaymentMethod.BNPL, reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
-      paymentMethodDetail: { value: "PayLater", reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
+      paymentMethod: { value: PaymentMethod.Transfer, reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
+      paymentMethodDetail: { value: "Credit Card", reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
     };
   }
 
-  // Priority 4: E-Wallet
+  // Priority 5: E-Wallet
   if (detail === "E-Wallet" || /\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja)\b/i.test(textLower)) {
     return {
       paymentMethod: { value: PaymentMethod.EWallet, reason: "Dompet digital terdeteksi", confidence: 0.95 },
@@ -74,7 +82,7 @@ export function detectPaymentMethod(
     };
   }
 
-  // Priority 5: Cash
+  // Priority 6: Cash
   if (detail === "Cash" || /\b(?:tunai|cash|duit|kembalian|dompet)\b/i.test(textLower)) {
     return {
       paymentMethod: { value: PaymentMethod.Cash, reason: "Pembayaran tunai/cash terdeteksi", confidence: 0.95 },
@@ -82,11 +90,11 @@ export function detectPaymentMethod(
     };
   }
 
-  // Priority 6: Credit Card
-  if (detail === "Credit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(textLower)) {
+  // Priority 7: Subscription
+  if (isSubscription) {
     return {
-      paymentMethod: { value: PaymentMethod.Transfer, reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
-      paymentMethodDetail: { value: "Credit Card", reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
+      paymentMethod: { value: PaymentMethod.Transfer, reason: "Layanan berlangganan (auto-debit/kartu)", confidence: 0.9 },
+      paymentMethodDetail: { value: detail && detail !== "QRIS" ? detail : "Credit Card", reason: "Potongan rutin berlangganan", confidence: 0.9 },
     };
   }
 
