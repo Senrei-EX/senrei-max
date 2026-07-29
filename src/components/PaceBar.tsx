@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown, Wallet, ShoppingBag } from "lucide-react";
+import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingDown, Wallet, ShoppingBag, CalendarDays } from "lucide-react";
 
 import { MoneyPersonality } from "../types";
 import { getJajanMicrocopy } from "../lib/categoryLabels";
@@ -108,13 +108,27 @@ export default function PaceBar({ categories, cycleDay, cycleLength, moneyPerson
         const totalSpent = categories.kebutuhan.spent + categories.keinginan.spent;
         const totalBudget = categories.kebutuhan.allocated + categories.keinginan.allocated;
         const usedPct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+        const dayProgress = cycleLength > 0 ? Math.round((cycleDay / cycleLength) * 100) : 0;
+        const statusColor = usedPct > 100 ? "var(--danger-text)" : usedPct > dayProgress ? "var(--warning-text)" : "var(--accent)";
         return (
-          <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] font-medium px-1">
-            <span className="flex items-center gap-1">
-              📅 Hari ke-{cycleDay} dari {cycleLength}
-            </span>
-            <span className={`font-bold font-mono ${usedPct > 100 ? "text-[var(--danger-text)]" : usedPct > (cycleDay / cycleLength) * 100 ? "text-[var(--warning-text)]" : "text-[var(--accent)]"}`}>
-              Budget terpakai {usedPct}%
+          <div className="flex items-center gap-3 px-0.5">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <span className="text-[11px] text-[var(--text-secondary)] font-semibold tabular-nums">
+                {cycleDay}<span className="text-[var(--text-muted)] font-normal">/{cycleLength}</span>
+              </span>
+            </div>
+            <div className="flex-1 h-1.5 rounded-full bg-[var(--tab-bar)] overflow-hidden border border-[var(--border)]">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ backgroundColor: statusColor }}
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(usedPct, 100)}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+              />
+            </div>
+            <span className="text-[11px] font-bold font-mono tabular-nums shrink-0" style={{ color: statusColor }}>
+              {usedPct}%
             </span>
           </div>
         );
