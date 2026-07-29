@@ -6,10 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
-d o c s / * . m d  
- 
 server.err
 
-# Dataset and benchmark scratch files
+# Dataset, benchmark scratch files, and raw design assets
 senrei_parser_dataset_v1*
 scratch/
+assets/
