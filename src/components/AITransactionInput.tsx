@@ -1,6 +1,19 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Sparkles, Loader2, CheckCircle2, ShoppingBag, MapPin, Lightbulb, Info, CreditCard, Wallet, Store, ChevronDown, ChevronUp } from "lucide-react";
+import { 
+  Sparkles, 
+  Loader2, 
+  CheckCircle2, 
+  Info, 
+  ChevronDown, 
+  ChevronUp, 
+  Zap, 
+  Tag, 
+  CreditCard,
+  ShoppingBag,
+  PiggyBank,
+  Wallet
+} from "lucide-react";
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db, getPersonalFundingInstances } from "../lib/db";
 import { parseTransaction } from "../lib/parser";
@@ -37,6 +50,12 @@ interface AITransactionInputProps {
   activeStageId: string;
 }
 
+const SAMPLE_CHIPS = [
+  { label: "🍚 nasi padang 38k cash", text: "nasi padang 38k cash" },
+  { label: "☕ kopi kenangan 35k qris bca", text: "kopi kenangan 35k qris bca" },
+  { label: "⚡ pln 420rb", text: "pln 420rb" },
+];
+
 export default function AITransactionInput({ onParsedResult, activeStageId }: AITransactionInputProps) {
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -47,14 +66,28 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
 
-  const handleParse = async () => {
+  // Real-time live parse preview badges as user types
+  const liveParsed = useMemo(() => {
     const trimmed = inputText.trim();
+    if (!trimmed) return null;
+    try {
+      return parseTransaction(trimmed, {
+        userCards: personalInstances,
+        preferredFunding: profile?.preferredFundingSources,
+      });
+    } catch {
+      return null;
+    }
+  }, [inputText, personalInstances, profile?.preferredFundingSources]);
+
+  const handleParseText = async (textToParse: string) => {
+    const trimmed = textToParse.trim();
     if (!trimmed) return;
 
     setIsLoading(true);
     setDebugInfo(null);
 
-    // 1. Check for stored AI override learning memory
+    // 1. Check stored AI override memory
     try {
       const override = await db.aiOverrides.get(trimmed);
       if (override && override.overrides) {
@@ -83,7 +116,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             activity: finalCategory === TransactionCategory.Tabungan ? "Nabung" : "Beli",
             item: o.description || "",
             location: null,
-            explanation: "Berdasarkan koreksi sebelumnya",
+            explanation: "Berdasarkan koreksi memori pengguna",
             paymentMethodDetail: "Override",
             fundingSource: "BCA",
             merchantChannel: null,
@@ -99,7 +132,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         setInputText("");
         return;
       }
-    } catch (_) { /* ignore lookup errors */ }
+    } catch (_) { /* ignore */ }
 
     // 2. 100% Deterministic Local Parser Engine
     try {
@@ -109,9 +142,10 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       });
 
       let finalCategory = TransactionCategory.Keinginan;
-      if (parsed.category.value === TransactionCategory.Kebutuhan || (parsed.category.value as any) === "kebutuhan") {
+      const catStr = String(parsed.category.value).toLowerCase();
+      if (catStr === "kebutuhan") {
         finalCategory = TransactionCategory.Kebutuhan;
-      } else if (parsed.category.value === TransactionCategory.Tabungan || (parsed.category.value as any) === "tabungan") {
+      } else if (catStr === "tabungan") {
         finalCategory = TransactionCategory.Tabungan;
       }
 
@@ -159,28 +193,33 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleParse();
+      handleParseText(inputText);
     }
   };
 
+  const handleChipClick = (chipText: string) => {
+    setInputText(chipText);
+    handleParseText(chipText);
+  };
+
   return (
-    <div className="space-y-3">
-      {/* Input Area */}
-      <div className="relative">
+    <div className="space-y-3.5">
+      {/* 1. Interactive Glassmorphic Input Area */}
+      <div className="relative rounded-2xl bg-gradient-to-br from-emerald-500/10 via-slate-500/5 to-teal-500/10 p-0.5 border border-emerald-500/20 shadow-sm focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/30 transition-all">
         <textarea
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Contoh: jajan kopi susu 25rb di Kenangan via GoPay"
+          placeholder="Ketik santai: misal 'jajan kopi susu 25rb di Kenangan via GoPay'"
           rows={2}
-          className="w-full rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 pr-12 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] resize-none transition-all shadow-sm"
+          className="w-full rounded-[14px] bg-[var(--card)]/90 backdrop-blur-md p-3.5 pr-14 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none resize-none transition-all"
           disabled={isLoading}
         />
         <button
-          onClick={handleParse}
+          onClick={() => handleParseText(inputText)}
           disabled={isLoading || !inputText.trim()}
-          className="absolute right-3 bottom-3.5 p-2 rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
-          title="Pengurai Lokal Otomatis"
+          className="absolute right-3 bottom-3 p-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md cursor-pointer flex items-center justify-center"
+          title="Catat Transaksi"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -192,7 +231,52 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         </button>
       </div>
 
-      {/* Explanation / Debug Info Accordion */}
+      {/* 2. Interactive Sample Quick Chips (1-Tap Fill) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider shrink-0 flex items-center gap-1">
+          <Zap className="h-3 w-3 text-amber-500" /> Contoh:
+        </span>
+        {SAMPLE_CHIPS.map((chip, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => handleChipClick(chip.text)}
+            className="px-2.5 py-1 rounded-xl bg-[var(--tab-bar)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)] text-[var(--text-secondary)] border border-[var(--border)] text-[11px] font-medium shrink-0 transition-all cursor-pointer shadow-2xs"
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+
+      {/* 3. Live Preview Tag Badges (Visual Instant Feedback as User Types) */}
+      {liveParsed && (
+        <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-slate-500/5 border border-[var(--border-light)] text-xs animate-fadeIn">
+          {liveParsed.amount.value > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-extrabold border border-emerald-500/20 flex items-center gap-1 text-[11px]">
+              <Tag className="h-3 w-3" /> Rp {liveParsed.amount.value.toLocaleString("id-ID")}
+            </span>
+          )}
+
+          <span className={`px-2 py-0.5 rounded-lg font-bold border text-[11px] flex items-center gap-1 ${
+            liveParsed.category.value === "kebutuhan"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+              : liveParsed.category.value === "tabungan"
+              ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+              : "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+          }`}>
+            {liveParsed.category.value === "kebutuhan" ? <ShoppingBag className="h-3 w-3" /> : liveParsed.category.value === "tabungan" ? <PiggyBank className="h-3 w-3" /> : <Wallet className="h-3 w-3" />}
+            {String(liveParsed.category.value).toUpperCase()}
+          </span>
+
+          {liveParsed.paymentMethodDetail.value && (
+            <span className="px-2 py-0.5 rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold border border-cyan-500/20 text-[11px] flex items-center gap-1">
+              <CreditCard className="h-3 w-3" /> {liveParsed.paymentMethodDetail.value} • {liveParsed.fundingSource.value}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* 4. Explanation / Rincian Info Accordion */}
       {debugInfo && (
         <div className="rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-[var(--border)] p-3 text-xs space-y-2 animate-fadeIn">
           <div className="flex items-center justify-between">
