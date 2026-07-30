@@ -58,6 +58,7 @@ export interface UserProfile {
   aiMode?: "gemini" | "custom" | "local"; // Mode pemrosesan AI/Input
   pinLockEnabled?: boolean;           // Apakah kunci PIN aktif
   pinLockCode?: string;               // Kode PIN (string 4-6 digit)
+  pinLength?: number;                 // Panjang PIN (4, 5, atau 6 digit)
   pinSecurityQuestion?: string;       // Pertanyaan keamanan untuk recovery
   pinSecurityAnswer?: string;         // Jawaban (hashed)
   customFundingSources?: { id: string; label: string; category: string }[]; // List of user-created custom funding sources

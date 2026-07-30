@@ -673,23 +673,41 @@ export default function App() {
                 className="w-full text-center text-2xl tracking-[0.75em] rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-emerald-850 font-mono shadow-sm"
                 onChange={async (e) => {
                   const val = e.target.value.replace(/[^0-9]/g, "");
-                  if (val.length === 4 || val.length === 6) {
-                    const isValid = await verifyPin(val, profile.pinLockCode);
-                    if (isValid) {
-                      setPinVerified(true);
-                      setPinAttempts(0);
-                    } else {
-                      const newAttempts = pinAttempts + 1;
-                      setPinAttempts(newAttempts);
-                      if (newAttempts >= MAX_PIN_ATTEMPTS) {
-                        setPinLockedOut(true);
-                      } else {
-                        alert(`PIN Salah! Sisa percobaan: ${MAX_PIN_ATTEMPTS - newAttempts}`);
+                  const inputElem = e.target;
+                  
+                  // If pinLength is known, only trigger at exact length
+                  if (profile.pinLength) {
+                    if (val.length !== profile.pinLength) return;
+                  } else {
+                    if (val.length < 4) return;
+                    if (val.length === 4) {
+                      const isValid4 = await verifyPin(val, profile.pinLockCode);
+                      if (isValid4) {
+                        setPinVerified(true);
+                        setPinAttempts(0);
+                        return;
                       }
-                      e.target.value = "";
-                      e.target.blur();
-                      setTimeout(() => e.target.focus(), 50);
+                      // Allow user to continue typing up to 6 digits if 4 digits is not a match
+                      return;
                     }
+                    if (val.length < 6) return;
+                  }
+
+                  const isValid = await verifyPin(val, profile.pinLockCode);
+                  if (isValid) {
+                    setPinVerified(true);
+                    setPinAttempts(0);
+                  } else {
+                    const newAttempts = pinAttempts + 1;
+                    setPinAttempts(newAttempts);
+                    if (newAttempts >= MAX_PIN_ATTEMPTS) {
+                      setPinLockedOut(true);
+                    } else {
+                      alert(`PIN Salah! Sisa percobaan: ${MAX_PIN_ATTEMPTS - newAttempts}`);
+                    }
+                    inputElem.value = "";
+                    inputElem.blur();
+                    setTimeout(() => inputElem.focus(), 50);
                   }
                 }}
               />

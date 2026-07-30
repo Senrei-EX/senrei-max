@@ -29,15 +29,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((message: string, type: ToastType = "info") => {
-    const id = nextToastId++;
-    setToasts((prev) => [...prev, { id, message, type }]);
-    // Trigger exit animation, then remove after it finishes
-    setTimeout(() => {
-      setToasts((prev) => prev.map((t) => t.id === id ? { ...t, leaving: true } : t));
+    setToasts((prev) => {
+      // Prevent duplicate active toasts with the same message
+      if (prev.some((t) => t.message === message && !t.leaving)) {
+        return prev;
+      }
+      const id = nextToastId++;
+      // Trigger exit animation, then remove after it finishes
       setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 250);
-    }, 3000);
+        setToasts((p) => p.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+        setTimeout(() => {
+          setToasts((p) => p.filter((t) => t.id !== id));
+        }, 250);
+      }, 3000);
+      return [...prev, { id, message, type }];
+    });
   }, []);
 
   // Override window.alert globally to use toast

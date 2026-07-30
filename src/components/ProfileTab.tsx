@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   RotateCcw,
   Check,
+  Loader2,
   ShieldCheck,
   ChevronRight,
   ChevronLeft,
@@ -279,6 +280,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [pinSecurityQuestion, setPinSecurityQuestion] = useState(profile.pinSecurityQuestion || "");
   const [pinSecurityAnswer, setPinSecurityAnswer] = useState(profile.pinSecurityAnswer || "");
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -347,90 +349,94 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   };
 
   const handleSaveProfile = async () => {
-    if (pinLockEnabled && pinLockCode.length !== 4 && pinLockCode.length !== 6) {
-      alert("PIN harus berupa 4 atau 6 digit angka!");
+    if (isSavingProfile) return;
+    if (pinLockEnabled && (pinLockCode.length < 4 || pinLockCode.length > 6)) {
+      alert("PIN harus berupa 4, 5, atau 6 digit angka!");
       return;
     }
+    setIsSavingProfile(true);
     try {
-
-    const finalProfile: UserProfile = {
-      ...profile,
-      id: "current",
-      name: name.trim() || "Kawan Senrei",
-      incomeMonthly,
-      city,
-      maritalStatus,
-      numChildren: maritalStatus === "married_with_kids" ? numChildren : 0,
-      moneyPersonality,
-      currencyPreference: "IDR",
-      customEmergencyTarget: isEmergencyManual ? customEmergency : undefined,
-      customHousingTarget: isHousingManual ? customHousing : undefined,
-      customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
-      customRetirementTarget: isRetirementManual ? customRetirement : undefined,
-      isOnboarded: true,
-      cycleStartDay,
-      billingCycles,
-      fixedRentAmount: fixedRentAmount || 0,
-      bufferRatio: bufferRatio ?? 0.10,
-      monthlySavingsContribution: savingsContribution,
-      preferredPaymentMethods,
-      preferredFundingSources,
-      customFundingSources,
-      avatarUrl,
-      pinLockEnabled,
-      pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
-      pinSecurityQuestion: pinLockEnabled ? pinSecurityQuestion : undefined,
-      pinSecurityAnswer: pinLockEnabled && pinSecurityAnswer ? await hashPin(pinSecurityAnswer.toLowerCase().trim()) : undefined,
-      geminiApiKey: geminiApiKey.trim() || undefined,
-      customAiEndpoint: customAiEndpoint.trim() || undefined,
-      customAiKey: customAiKey.trim() || undefined,
-      customAiModel: customAiModel.trim() || undefined,
-      aiMode,
-      dailyBudgetMode: profile.dailyBudgetMode,
-      weekdayDailyMax: profile.weekdayDailyMax,
-      weekendDailyMax: profile.weekendDailyMax,
-      customDailyMax: profile.customDailyMax,
-    };
-
-    // Update in DB
-    await db.userProfile.put(finalProfile);
-
-    // Dynamic targets update
-    try {
-      const targets = calculateStageTargets(finalProfile);
-      const existingStages = await db.stages.orderBy("order").toArray();
-      
-      // Update stage targets directly
-      const updatedStages = existingStages.map((stg) => {
-        const target = targets[stg.id] || 0;
-        let status = stg.status;
-        // If we skipped the child fund stage due to marital status change
-      if (stg.id === "dana_anak") {
-        if (maritalStatus !== "married_with_kids") {
-          status = "skipped";
-        } else if (status === "skipped") {
-          status = "locked";
-        }
-      }
-      return {
-        ...stg,
-        targetAmount: target,
-        status,
+      const finalProfile: UserProfile = {
+        ...profile,
+        id: "current",
+        name: name.trim() || "Kawan Senrei",
+        incomeMonthly,
+        city,
+        maritalStatus,
+        numChildren: maritalStatus === "married_with_kids" ? numChildren : 0,
+        moneyPersonality,
+        currencyPreference: "IDR",
+        customEmergencyTarget: isEmergencyManual ? customEmergency : undefined,
+        customHousingTarget: isHousingManual ? customHousing : undefined,
+        customChildTarget: isChildManual && maritalStatus === "married_with_kids" ? customChild : undefined,
+        customRetirementTarget: isRetirementManual ? customRetirement : undefined,
+        isOnboarded: true,
+        cycleStartDay,
+        billingCycles,
+        fixedRentAmount: fixedRentAmount || 0,
+        bufferRatio: bufferRatio ?? 0.10,
+        monthlySavingsContribution: savingsContribution,
+        preferredPaymentMethods,
+        preferredFundingSources,
+        customFundingSources,
+        avatarUrl,
+        pinLockEnabled,
+        pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
+        pinLength: pinLockEnabled ? pinLockCode.length : undefined,
+        pinSecurityQuestion: pinLockEnabled ? pinSecurityQuestion : undefined,
+        pinSecurityAnswer: pinLockEnabled && pinSecurityAnswer ? await hashPin(pinSecurityAnswer.toLowerCase().trim()) : undefined,
+        geminiApiKey: geminiApiKey.trim() || undefined,
+        customAiEndpoint: customAiEndpoint.trim() || undefined,
+        customAiKey: customAiKey.trim() || undefined,
+        customAiModel: customAiModel.trim() || undefined,
+        aiMode,
+        dailyBudgetMode: profile.dailyBudgetMode,
+        weekdayDailyMax: profile.weekdayDailyMax,
+        weekendDailyMax: profile.weekendDailyMax,
+        customDailyMax: profile.customDailyMax,
       };
-    });
 
-      await db.stages.bulkPut(updatedStages);
-      try { await syncStagesProgress(); } catch (_) {}
-    } catch (err) {
-      console.error("Gagal menyimpan target tahapan:", err);
-    }
+      // Update in DB
+      await db.userProfile.put(finalProfile);
 
-    setSaveSuccess(true);
-    showToast("Perubahan berhasil disimpan", "success");
-    setTimeout(() => setSaveSuccess(false), 3000);
+      // Dynamic targets update
+      try {
+        const targets = calculateStageTargets(finalProfile);
+        const existingStages = await db.stages.orderBy("order").toArray();
+        
+        // Update stage targets directly
+        const updatedStages = existingStages.map((stg) => {
+          const target = targets[stg.id] || 0;
+          let status = stg.status;
+          // If we skipped the child fund stage due to marital status change
+          if (stg.id === "dana_anak") {
+            if (maritalStatus !== "married_with_kids") {
+              status = "skipped";
+            } else if (status === "skipped") {
+              status = "locked";
+            }
+          }
+          return {
+            ...stg,
+            targetAmount: target,
+            status,
+          };
+        });
+
+        await db.stages.bulkPut(updatedStages);
+        try { await syncStagesProgress(); } catch (_) {}
+      } catch (err) {
+        console.error("Gagal menyimpan target tahapan:", err);
+      }
+
+      setSaveSuccess(true);
+      showToast("Perubahan berhasil disimpan", "success");
+      setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
       console.error("Gagal menyimpan profil:", err);
       showToast("Gagal menyimpan perubahan. Coba lagi.", "error");
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -2224,10 +2230,18 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         <div className="pt-2">
           <button
             onClick={handleSaveProfile}
-            disabled={preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
-            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            disabled={isSavingProfile || preferredPaymentMethods.length === 0 || preferredFundingSources.length === 0}
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
           >
-            <Check className="h-4 w-4" /> Simpan Perubahan
+            {isSavingProfile ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Menyimpan...
+              </>
+            ) : (
+              <>
+                <Check className="h-4 w-4" /> Simpan Perubahan
+              </>
+            )}
           </button>
         </div>
         )}
