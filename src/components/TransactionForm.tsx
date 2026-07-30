@@ -30,8 +30,12 @@ import {
   Sliders,
   Check
 } from "lucide-react";
+import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
+import { Overlay } from "./ui/Overlay";
+import BudgetConfigSection from "./BudgetConfigSection";
+import { resolveCardBill, generateBillPaymentDescription, PaymentAmountIntent, BillResolutionResult } from "../lib/billResolver";
 import { getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
 
 interface TransactionFormProps {
@@ -134,16 +138,35 @@ export default function TransactionForm({
   const [paidCardId, setPaidCardId] = useState<string>("SPayLater");
   const [transactionDate, setTransactionDate] = useState("");
 
-  // Outstanding (sisa tagihan) kartu yang sedang dilunasi — untuk auto-fill nominal.
-  const [ccOutstanding, setCcOutstanding] = useState<number>(0);
-  const [ccStatementInfo, setCcStatementInfo] = useState<{ start: number; end: number; due: number; status: "belum_terbit" | "aktif" | "overdue" } | null>(null);
-  const loadOutstanding = async (cardId: string) => {
-    const val = await getCardOutstanding(cardId);
-    setCcOutstanding(val);
-    const profile = await db.userProfile.get("current");
-    const info = getStatementInfo(cardId, profile?.billingCycles || {}, new Date(transactionDate ? new Date(transactionDate) : new Date()));
-    setCcStatementInfo(info);
-    return val;
+  const [paymentAmountIntent, setPaymentAmountIntent] = useState<PaymentAmountIntent>("FULL_OUTSTANDING");
+  const [billResolution, setBillResolution] = useState<BillResolutionResult | null>(null);
+  const [isLoadingBill, setIsLoadingBill] = useState(false);
+
+  const loadResolvedBill = async (cardId: string, intent: PaymentAmountIntent = paymentAmountIntent) => {
+    setIsLoadingBill(true);
+    try {
+      const res = await resolveCardBill({ paidCardId: cardId });
+      setBillResolution(res);
+      if (res.resolutionStatus === "RESOLVED" && res.selectedBill) {
+        if (intent === "FULL_OUTSTANDING") {
+          setAmount(res.selectedBill.remainingAmountDue);
+        } else if (intent === "MINIMUM_DUE") {
+          setAmount(res.selectedBill.minimumAmountDue);
+        }
+        const desc = generateBillPaymentDescription(
+          res.selectedBill.cardLabel,
+          res.selectedBill.periodLabel,
+          intent
+        );
+        setDescription(desc);
+      } else {
+        if (intent !== "USER_SPECIFIED") setAmount(0);
+      }
+    } catch (e) {
+      console.error("Gagal memuat resolusi tagihan:", e);
+    } finally {
+      setIsLoadingBill(false);
+    }
   };
 
   const formatDateForInput = (timestamp: number) => {
@@ -356,7 +379,9 @@ export default function TransactionForm({
     // Deduce activity
     const activity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment);
 
-    const finalDescription = isCcPayment ? `Bayar Tagihan ${paidCardId}` : description.trim();
+    const finalDescription = isCcPayment 
+      ? (description.trim() || `Pelunasan ${paidCardId}`) 
+      : description.trim();
     const finalCategory = isCcPayment ? TransactionCategory.Kebutuhan : category;
 
     const selectedDate = new Date(transactionDate);
@@ -393,8 +418,8 @@ export default function TransactionForm({
           : `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
         paymentMethodDetail: finalCategory === TransactionCategory.Tabungan ? null : paymentMethodDetail,
         fundingSource,
-        merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? "Offline Store" : (merchantChannel === "Tidak Ada" ? null : merchantChannel)),
-        merchant: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? paidCardId : (merchant.trim() || null)),
+        merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? null : (merchantChannel === "Tidak Ada" ? null : merchantChannel)),
+        merchant: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? null : (merchant.trim() || null)),
         merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory)
       },
       rawInput: initialData?.rawInput,
@@ -486,14 +511,21 @@ export default function TransactionForm({
               setIsCcPayment(checked);
               if (checked) {
                 setCategory(TransactionCategory.Kebutuhan);
-                setDescription(`Bayar Tagihan ${paidCardId}`);
                 setPaymentMethodDetail("Bank Transfer");
-                // Auto-fill nominal dari sisa tagihan kartu terpilih
-                loadOutstanding(paidCardId).then((val) => {
-                  if (val > 0) setAmount(val);
-                });
+                setMerchant("");
+                setMerchantChannel("Tidak Ada");
+                setIsInstallment(false);
+                const targetCard = ownedCcPayLater[0]?.id || "SPayLater";
+                setPaidCardId(targetCard);
+                loadResolvedBill(targetCard, "FULL_OUTSTANDING");
               } else {
+                // 100% Reset state pelunasan tagihan
+                setIsCcPayment(false);
+                setBillResolution(null);
+                setPaymentAmountIntent("FULL_OUTSTANDING");
                 setDescription("");
+                setAmount("");
+                setMerchant("");
               }
             }}
             className="rounded text-[var(--accent)] focus:ring-emerald-850 cursor-pointer h-4 w-4"
@@ -523,52 +555,101 @@ export default function TransactionForm({
           </div>
 
           {isCcPayment ? (
-            <div className="col-span-2 space-y-1">
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih Kartu <span className="text-red-500">*</span></label>
-              <CustomSelect
-                value={paidCardId}
-                onChange={(v) => {
-                  setPaidCardId(v);
-                  setDescription(`Bayar Tagihan ${v}`);
-                  // Auto-fill nominal dari sisa tagihan kartu baru
-                  loadOutstanding(v).then((val) => {
-                    if (val > 0) setAmount(val);
-                  });
-                }}
-                buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
-              >
-                {ownedCcPayLater.length > 0 ? (
-                  ownedCcPayLater.map((item) => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))
-                ) : (
-                  <option value="">Belum ada kartu aktif</option>
-                )}
-              </CustomSelect>
+            <div className="col-span-2 space-y-3">
+              <div className="space-y-1">
+                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Pilih Kartu Pelunasan <span className="text-red-500">*</span></label>
+                <CustomSelect
+                  value={paidCardId}
+                  onChange={(v) => {
+                    setPaidCardId(v);
+                    loadResolvedBill(v, paymentAmountIntent);
+                  }}
+                  buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+                >
+                  {ownedCcPayLater.length > 0 ? (
+                    ownedCcPayLater.map((item) => (
+                      <option key={item.id} value={item.id}>{item.label}</option>
+                    ))
+                  ) : (
+                    <option value="">Belum ada kartu / PayLater aktif</option>
+                  )}
+                </CustomSelect>
 
-              {ownedCcPayLater.length === 0 && (
-                <p className="text-[9px] text-[var(--text-muted)] mt-1">
-                  Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
-                </p>
-              )}
-              {isCcPayment && ccStatementInfo && (
-                <div className="mt-1.5 text-[9px] leading-tight space-y-0.5">
-                  {ccStatementInfo.status === "belum_terbit" && (
-                    <p className="text-amber-600 font-semibold">
-                      ⚠ Tagihan belum terbit (siklus {new Date(ccStatementInfo.start).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – {new Date(ccStatementInfo.end).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}). Tidak ada outstanding untuk dilunasi.
-                    </p>
-                  )}
-                  {ccStatementInfo.status === "aktif" && (
-                    <p className="text-[var(--text-secondary)]">
-                      Siklus {new Date(ccStatementInfo.start).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – {new Date(ccStatementInfo.end).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}. Jatuh tempo {new Date(ccStatementInfo.due).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}.
-                    </p>
-                  )}
-                  {ccStatementInfo.status === "overdue" && (
-                    <p className="text-red-600 font-semibold">
-                      ⚠ Telat! Due date {new Date(ccStatementInfo.due).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} sudah lewat. Bayar sekarang untuk hindari denda.
-                    </p>
-                  )}
+                {ownedCcPayLater.length === 0 && (
+                  <p className="text-[9px] text-[var(--text-muted)] mt-1">
+                    Aktifkan kartu kredit / PayLater Anda di menu Profile → Akun.
+                  </p>
+                )}
+              </div>
+
+              {/* Pilihan Opsi Nominal Pelunasan */}
+              {billResolution?.selectedBill && (
+                <div className="p-3 bg-[var(--accent-light)]/40 border border-[var(--accent)]/20 rounded-xl space-y-2">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-[var(--text-primary)]">
+                    <span>{billResolution.selectedBill.periodLabel}</span>
+                    <span className="text-[var(--accent)] font-mono">Jatuh Tempo: {new Date(billResolution.selectedBill.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentAmountIntent("FULL_OUTSTANDING");
+                        loadResolvedBill(paidCardId, "FULL_OUTSTANDING");
+                      }}
+                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                        paymentAmountIntent === "FULL_OUTSTANDING"
+                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                      }`}
+                    >
+                      <span className="text-[9px] font-bold block">Bayar Lunas</span>
+                      <span className="text-[10px] font-mono font-bold block mt-0.5">
+                        {formatIDR(billResolution.selectedBill.remainingAmountDue)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentAmountIntent("MINIMUM_DUE");
+                        loadResolvedBill(paidCardId, "MINIMUM_DUE");
+                      }}
+                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                        paymentAmountIntent === "MINIMUM_DUE"
+                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                      }`}
+                    >
+                      <span className="text-[9px] font-bold block">Bayar Minimum</span>
+                      <span className="text-[10px] font-mono font-bold block mt-0.5">
+                        {formatIDR(billResolution.selectedBill.minimumAmountDue)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentAmountIntent("USER_SPECIFIED");
+                        loadResolvedBill(paidCardId, "USER_SPECIFIED");
+                      }}
+                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                        paymentAmountIntent === "USER_SPECIFIED"
+                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                      }`}
+                    >
+                      <span className="text-[9px] font-bold block">Nominal Lain</span>
+                      <span className="text-[10px] font-mono block mt-0.5">Custom</span>
+                    </button>
+                  </div>
                 </div>
+              )}
+
+              {billResolution?.resolutionStatus === "NOT_FOUND" && (
+                <p className="text-[10px] text-amber-600 font-semibold p-2 bg-amber-500/10 border border-amber-500/20 rounded-lg">
+                  ⚠ Tidak ada tagihan aktif atau tunggakan pada kartu ini.
+                </p>
               )}
             </div>
           ) : (
@@ -598,19 +679,25 @@ export default function TransactionForm({
                 inputMode="numeric"
                 required
                 aria-required="true"
+                readOnly={isCcPayment && paymentAmountIntent !== "USER_SPECIFIED"}
                 value={amount === "" ? "" : formatNumberWithDots(amount)}
-                onChange={(e) => setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)))}
+                onChange={(e) => {
+                  if (isCcPayment && paymentAmountIntent !== "USER_SPECIFIED") return;
+                  setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)));
+                }}
                 onFocus={(e) => { if (e.target.value === "0") e.target.select(); }}
                 placeholder="Rp 0"
-                className={`w-full text-xs font-mono rounded-xl bg-[var(--card)] border p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[16px] transition-all ${
-                  !amount || amount <= 0 ? "border-dashed border-[var(--border)]" : "border-solid border-[var(--border)]"
+                className={`w-full text-xs font-mono rounded-xl border p-2.5 pl-8 text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[16px] transition-all ${
+                  isCcPayment && paymentAmountIntent !== "USER_SPECIFIED" ? "bg-[var(--tab-bar)] cursor-not-allowed border-[var(--border)]" : "bg-[var(--card)] border-[var(--border)]"
                 }`}
               />
             </div>
 
             {isCcPayment && (
-              <p className="text-[9px] text-[var(--text-secondary)] leading-tight mt-1">
-                Otomatis diisi sisa tagihan. Bisa diubah kalau bayar sebagian.
+              <p className="text-[9px] text-[var(--accent)] font-semibold leading-tight mt-1">
+                {paymentAmountIntent === "FULL_OUTSTANDING" && "✓ Sisa tagihan lunas dari dashboard"}
+                {paymentAmountIntent === "MINIMUM_DUE" && "✓ Minimum tagihan dari dashboard"}
+                {paymentAmountIntent === "USER_SPECIFIED" && "ℹ Nominal diisi manual (pembayaran sebagian)"}
               </p>
             )}
           </div>

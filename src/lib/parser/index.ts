@@ -99,6 +99,14 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
     /\b(?:kos|sewa|kontrakan|listrik|pln|pdam|wifi|indihome|internet|laundry|spp)\b/i.test(textLower)
   );
 
+  // When isCcPayment is true, merchant must be null, and installment options disabled
+  if (ccRes.isCcPayment.value) {
+    merchantRes.merchant.value = null;
+    merchantRes.merchant.reason = "Merchant kosong untuk pelunasan tagihan";
+    instRes.isInstallment.value = false;
+    instRes.tenor.value = undefined;
+  }
+
   const endTime = performance.now();
 
   return {

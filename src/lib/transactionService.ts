@@ -43,7 +43,7 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
   }
 
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals], async () => {
+  await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals, db.installmentPlans], async () => {
     const newTx: Transaction = {
       ...txData,
       timestamp: finalTimestamp,
@@ -51,9 +51,27 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
     } as Transaction;
     await db.transactions.add(newTx);
 
+    // If this is a Credit Card / PayLater Bill Payment (isCcPayment = true):
+    // Increment paidCycles for active installment plans on this card
+    if (txData.isCcPayment && txData.paidCardId) {
+      const activePlans = await db.installmentPlans
+        .where("status")
+        .equals("active")
+        .filter((p) => p.cardId === txData.paidCardId)
+        .toArray();
+
+      for (const plan of activePlans) {
+        if (plan.id) {
+          const paidCycles = Math.min(plan.tenor, (plan.paidCycles || 0) + 1);
+          const status = paidCycles >= plan.tenor ? "completed" : "active";
+          await db.installmentPlans.update(plan.id, { paidCycles, status });
+        }
+      }
+    }
+
     // Auto-Register Subscription
     const isSubscriptionType = txData.isFixedExpense || txData.aiDetails?.merchantChannel === "Subscription";
-    if (isSubscriptionType) {
+    if (isSubscriptionType && !txData.isCcPayment) {
       const subName = (txData.aiDetails?.item || txData.description).trim();
       const existing = await db.subscriptions.where("name").equalsIgnoreCase(subName).first();
       if (!existing) {
