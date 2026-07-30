@@ -9,6 +9,6 @@ coverage/
 server.err
 
 # Dataset, benchmark scratch files, and raw design assets
-senrei_parser_dataset_v1*
+senrei_parser_dataset_*
 scratch/
 assets/
