@@ -57,8 +57,11 @@ export function sanitizeDescription(
   // 5. Remove merchant name from item text
   if (merchantName) {
     const escMerch = merchantName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    cleaned = cleaned.replace(new RegExp(`\\b${escMerch}\\b`, "gi"), "").replace(/\s+/g, " ").trim();
+    cleaned = cleaned.replace(new RegExp(`(?:\\b(?:di|dari|pada|ke|at|@)\\s+)?\\b${escMerch}\\b`, "gi"), "").replace(/\s+/g, " ").trim();
   }
+
+  // Clean trailing or leading dangling prepositions
+  cleaned = cleaned.replace(/^\b(?:di|dari|pada|ke|at|@)\b\s*/gi, "").replace(/\s*\b(?:di|dari|pada|ke|at|@)\b$/gi, "").trim();
 
   // 6. Detect verb prefix
   let defaultActivity = category === TransactionCategory.Tabungan ? "Nabung" : "Beli";

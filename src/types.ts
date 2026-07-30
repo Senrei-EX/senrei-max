@@ -111,6 +111,7 @@ export interface Transaction {
     merchantCategory?: string;    // e.g., "Makanan Pokok", "Kopi & Cemilan", "Gaya Hidup", etc.
     isBillPayment?: boolean;      // Status tagihan utilitas
     billType?: string;            // Jenis tagihan utilitas
+    merchantResolution?: any;     // Metadata resolusi merchant
     _oldFundingSource?: string;   // Migration backup
   };
 }

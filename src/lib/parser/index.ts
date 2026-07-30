@@ -165,6 +165,7 @@ export async function fallbackLocalParser(text: string) {
       isBillPayment: parsed.isBillPayment.value,
       billType: parsed.billType.value || undefined,
       resolvedBy: "local-confident" as const,
+      merchantResolution: (parsed as any).merchantResolution,
     },
     isFallback: true,
   };

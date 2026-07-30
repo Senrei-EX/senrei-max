@@ -13,6 +13,25 @@ export interface ReasonedField<T> {
 
 export type MerchantChannel = "Subscription" | "Marketplace" | "Online Store" | "Offline Store";
 
+export type ResolutionType =
+  | "exact_gazetteer"
+  | "alias_gazetteer"
+  | "user_learned"
+  | "fuzzy_gazetteer"
+  | "pattern_inferred"
+  | "unresolved";
+
+export interface MerchantResolution {
+  surface: string;
+  canonical: string | null;
+  resolutionType: ResolutionType;
+  matchedPattern: string | null;
+  merchantCategory: string;
+  branch: string | null;
+  confidence: number;
+  needsReview: boolean;
+}
+
 export interface ParserContext {
   userCards?: FundingSourceInstance[];
   userSubs?: Array<{ name: string; isActive?: boolean }>;

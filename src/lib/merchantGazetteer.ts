@@ -72,10 +72,6 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "spotify", canonicalName: "Spotify", aliases: ["spotify", "spotify premium", "spotipai"], category: "Layanan Digital", channel: "Subscription", priority: 100, source: "builtin" },
   { id: "netflix", canonicalName: "Netflix", aliases: ["netflix", "nf", "netfliix"], category: "Layanan Digital", channel: "Subscription", priority: 100, source: "builtin" },
   { id: "biznet", canonicalName: "Biznet Home", aliases: ["biznet", "biznet home", "bnet", "biznethome"], category: "Layanan Digital", channel: "Subscription", priority: 95, source: "builtin" },
-  { id: "nasi_goreng", canonicalName: "Nasi Goreng", aliases: ["nasi goreng", "nasgor"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "pecel_lele", canonicalName: "Pecel Lele", aliases: ["pecel", "pecel lele", "pecel ayam"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "sate", canonicalName: "Sate Ayam", aliases: ["sate", "sate ayam", "sate kambing", "sate padang"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "warung_makan", canonicalName: "Warung Makan", aliases: ["warung makan", "warung"], category: "Makanan Pokok", channel: "Offline Store", priority: 80, source: "builtin" },
 
   // --- TRANSPORTASI (30+) ---
   { id: "gojek", canonicalName: "Gojek", aliases: ["gojek", "go jek", "go-jek", "ojek gojek"], category: "Transportasi", channel: "Online Store", priority: 100, source: "builtin" },
