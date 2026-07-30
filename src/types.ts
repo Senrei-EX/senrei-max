@@ -21,6 +21,26 @@ export enum MoneyPersonality {
   Focus = "Focus" // Seimbang dan terarah
 }
 
+export type PaymentRuleType = "minimum_payment" | "fixed_installment" | "pay_full";
+
+export interface MinimumPaymentConfig {
+  minimumPercentage: number;   // Default 0.05 (5%, relaksasi BI SE BI 14/17/DASP)
+  minimumNominal: number;      // Default 50000 (Rp 50.000)
+  biRelaxationExpiry?: number; // Default 30 Juni 2026 (epoch ms: 1782777600000)
+}
+
+export interface FixedInstallmentConfig {
+  installmentNumber?: number;  // Angsuran ke-N (misal: 1)
+  totalInstallments?: number;  // Total tenor (misal: 6)
+  nextDueSchedule?: number;    // Epoch ms jadwal jatuh tempo berikutnya
+}
+
+export interface AccountPaymentRuleConfig {
+  paymentRule: PaymentRuleType;
+  minimumConfig?: MinimumPaymentConfig;
+  installmentConfig?: FixedInstallmentConfig;
+}
+
 export type DailyBudgetMode = "flat" | "weekday_weekend" | "custom";
 
 export interface UserProfile {

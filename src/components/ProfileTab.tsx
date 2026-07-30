@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserProfile, MoneyPersonality, Subscription, PaymentMethod, TransactionCategory, Transaction } from "../types";
 import { db, syncStagesProgress, MACRO_CONTEXTS, calculateStageTargets, processAutoSubscriptions, hashPin } from "../lib/db";
-import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource, resolvePaymentAndFunding, getValidFundingCategoriesForPaymentMethod } from "../lib/paymentRegistry";
+import { PAYMENT_METHOD_CATEGORIES, getFundingSources, isCcOrPaylaterSource, resolvePaymentAndFunding, getValidFundingCategoriesForPaymentMethod, getDefaultPaymentRuleForInstance } from "../lib/paymentRegistry";
+import { PaymentRuleType } from "../types";
 import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
@@ -1217,12 +1218,25 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       <option value="Tunai / Kas Kecil">💵 Tunai / Kas</option>
                     </select>
                   </div>
+                  <div className="space-y-1 col-span-2">
+                    <span className="text-[9px] text-[var(--text-secondary)] font-bold block font-sans">Payment Rule (Aturan Pelunasan)</span>
+                    <select
+                      id="custom-source-rule"
+                      className="w-full text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] p-1.5 focus:outline-none"
+                    >
+                      <option value="default">✨ Default Suggestion Provider (Otomatis)</option>
+                      <option value="minimum_payment">💳 minimum_payment (Kartu Kredit / Minimum 5%)</option>
+                      <option value="pay_full">💸 pay_full (PayLater / Bayar Lunas 1 Bulan)</option>
+                      <option value="fixed_installment">🗓 fixed_installment (PayLater / Cicilan Fixed)</option>
+                    </select>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     const nameInput = document.getElementById("custom-source-name") as HTMLInputElement;
                     const catSelect = document.getElementById("custom-source-category") as HTMLSelectElement;
+                    const ruleSelect = document.getElementById("custom-source-rule") as HTMLSelectElement;
                     if (!nameInput || !catSelect) return;
                     const name = nameInput.value.trim();
                     const category = catSelect.value;
@@ -1246,10 +1260,16 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     else if (category === "E-Wallet") emoji = "📲";
                     else if (category === "Tunai / Kas Kecil") emoji = "💵";
 
+                    const selectedRuleVal = ruleSelect?.value;
+                    const rule: PaymentRuleType = (selectedRuleVal && selectedRuleVal !== "default") 
+                      ? (selectedRuleVal as PaymentRuleType) 
+                      : getDefaultPaymentRuleForInstance(name, category);
+
                     const newSource = {
                       id: name,
                       label: `${emoji} ${name}`,
-                      category
+                      category,
+                      paymentRule: rule
                     };
 
                     setCustomFundingSources([...customFundingSources, newSource]);

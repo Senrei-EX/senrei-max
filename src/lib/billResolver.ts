@@ -1,6 +1,6 @@
 import { db, getStatementInfo, getActiveInstallmentPlans } from "./db";
-import { getFundingSourcesByCategory, CC_PAYLATER_IDS } from "./paymentRegistry";
-import { UserProfile } from "../types";
+import { getFundingSourcesByCategory, CC_PAYLATER_IDS, getDefaultPaymentRuleForInstance } from "./paymentRegistry";
+import { UserProfile, PaymentRuleType, MinimumPaymentConfig, FixedInstallmentConfig } from "../types";
 
 export type BillingPeriodIntent = 
   | "CURRENT_DUE" 
@@ -41,6 +41,9 @@ export interface ResolvedBillCandidate {
   totalPaid: number;
   remainingAmountDue: number;
   minimumAmountDue: number;
+  paymentRule: PaymentRuleType;
+  hasMinimumPaymentOption: boolean;
+  installmentConfig?: FixedInstallmentConfig;
   status: "OPEN" | "DUE" | "PARTIALLY_PAID" | "OVERDUE";
 }
 
@@ -53,13 +56,67 @@ export interface BillResolutionResult {
   errorMessage?: string;
 }
 
+// ─────────────────────────────────────────────────────────────
+// PAYMENT RULES ENGINE (SHARED CORE LOGIC & REVOLVING LOGIC)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Shared Core Implementation: full_due_this_cycle (BASE untuk fixed_installment & pay_full)
+ * Sesuai POJK 32/2025 (PayLater/BNPL TIDAK MEMILIKI minimum payment).
+ * - Partial payment boleh dicatat, sisa due periode ini tetap ditagih.
+ * - Minimum payment = remainingAmountDue (TIDAK ADA OPSI MINIMUM REVOLVING 5%).
+ * - Status BELUM_LUNAS / PARTIALLY_PAID sampai sisa due periode ini = 0.
+ */
+export function calculateFullDueCycleState(
+  totalAmountDue: number,
+  totalPaid: number
+) {
+  const remainingAmountDue = Math.max(0, totalAmountDue - totalPaid);
+  // PayLater / BNPL TIDAK MEMILIKI Minimum Payment (POJK 32/2025)
+  const minimumAmountDue = remainingAmountDue;
+  const isFullyPaid = remainingAmountDue === 0;
+
+  return {
+    remainingAmountDue,
+    minimumAmountDue,
+    hasMinimumPaymentOption: false, // UI menyembunyikan tombol 'Bayar Minimum'
+    status: isFullyPaid ? ("OPEN" as const) : (totalPaid > 0 ? ("PARTIALLY_PAID" as const) : ("DUE" as const)),
+  };
+}
+
+/**
+ * Rule Logic: minimum_payment (Kartu Kredit / Revolving Credit)
+ * Sesuai SE BI 14/17/DASP (Relaksasi BI: 5% atau Rp 50.000 mana lebih besar, s.d. 30 Juni 2026).
+ * - Memiliki OPSI MINIMUM PAYMENT.
+ * - Partial payment boleh dicatat, sisa tagihan menjadi revolving debt.
+ */
+export function calculateMinimumPaymentState(
+  totalAmountDue: number,
+  totalPaid: number,
+  config: MinimumPaymentConfig = { minimumPercentage: 0.05, minimumNominal: 50000 }
+) {
+  const remainingAmountDue = Math.max(0, totalAmountDue - totalPaid);
+  
+  let minimumAmountDue = 0;
+  if (remainingAmountDue > 0) {
+    const rawMin = Math.max(config.minimumNominal, Math.round(totalAmountDue * config.minimumPercentage));
+    minimumAmountDue = Math.min(remainingAmountDue, rawMin);
+  }
+
+  const isFullyPaid = remainingAmountDue === 0;
+
+  return {
+    remainingAmountDue,
+    minimumAmountDue,
+    hasMinimumPaymentOption: true, // UI menampilkan tombol 'Bayar Minimum'
+    status: isFullyPaid ? ("OPEN" as const) : (totalPaid > 0 ? ("PARTIALLY_PAID" as const) : ("DUE" as const)),
+  };
+}
+
 /**
  * Shared Bill Resolver SSOT:
- * Menghitung tagihan Kartu Kredit & PayLater secara presisi dari dashboard data:
- * - Belanja reguler non-cicilan di window statement -> regularDebt
- * - Porsi angsuran bulanan dari installmentPlans aktif -> installmentDue
- * - Pembayaran tagihan yang sudah dilakukan -> totalPaid
- * - Sisa tagihan jatuh tempo -> remainingAmountDue
+ * Menghitung tagihan Kartu Kredit & PayLater secara presisi dari dashboard data
+ * berdasarkan Payment Rule masing-masing akun.
  */
 export async function resolveCardBill(input: BillResolverInput): Promise<BillResolutionResult> {
   const { paidCardId, billingPeriodIntent = "CURRENT_DUE", referenceDate = new Date() } = input;
@@ -77,7 +134,14 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
 
   const profile = (await db.userProfile.get("current")) || ({} as UserProfile);
   const billingCycles = profile.billingCycles || {};
-  const cycleConfig = billingCycles[paidCardId] || { statementDay: 15, dueDay: 25 };
+
+  // Find account instance and retrieve paymentRule (with fallback to provider default suggestion)
+  const allInstances = await db.paymentMethods.toArray();
+  const matchedInst = allInstances.find((i) => i.id === paidCardId);
+  const cardCategory = matchedInst?.category || (paidCardId.toLowerCase().includes("paylater") || paidCardId.toLowerCase().includes("kredivo") || paidCardId.toLowerCase().includes("akulaku") ? "PayLater / Limit Kredit" : "Kartu Kredit");
+  const cardLabel = matchedInst ? matchedInst.label : paidCardId;
+  const paymentRule: PaymentRuleType = matchedInst?.paymentRule || getDefaultPaymentRuleForInstance(paidCardId, cardCategory);
+  const ruleConfig = matchedInst?.paymentRuleConfig;
 
   // Calculate statement window & due date for referenceDate
   const statementInfo = getStatementInfo(paidCardId, billingCycles, referenceDate);
@@ -107,24 +171,38 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
   // 2. Active installment plan commitments for this cycle
   const activePlans = await getActiveInstallmentPlans();
   let installmentDue = 0;
+  let activeInstallmentConfig: FixedInstallmentConfig | undefined = undefined;
 
   activePlans.forEach((plan) => {
     if (plan.cardId !== paidCardId) return;
-    // Porsi angsuran bulanan yang masuk ke tagihan periode ini
     if ((plan.paidCycles || 0) < plan.tenor) {
       installmentDue += plan.monthlyAmount || 0;
+      if (!activeInstallmentConfig) {
+        activeInstallmentConfig = {
+          installmentNumber: (plan.paidCycles || 0) + 1,
+          totalInstallments: plan.tenor,
+          nextDueSchedule: due,
+        };
+      }
     }
   });
 
   const totalAmountDue = Math.max(0, regularDebt + installmentDue);
-  const remainingAmountDue = Math.max(0, totalAmountDue - totalPaid);
 
-  // Minimum amount due: 10% dari total, min 50.000, atau sisa tagihan jika lebih kecil
-  let minimumAmountDue = Math.min(
-    remainingAmountDue,
-    Math.max(50000, Math.round(totalAmountDue * 0.10))
-  );
-  if (remainingAmountDue === 0) minimumAmountDue = 0;
+  // 3. Execute Rule Engine Based on Account's paymentRule
+  let ruleResult: { remainingAmountDue: number; minimumAmountDue: number; hasMinimumPaymentOption: boolean; status: "OPEN" | "DUE" | "PARTIALLY_PAID" };
+
+  if (paymentRule === "minimum_payment") {
+    ruleResult = calculateMinimumPaymentState(totalAmountDue, totalPaid, ruleConfig?.minimumConfig);
+  } else {
+    // Both fixed_installment and pay_full use shared calculateFullDueCycleState (full_due_this_cycle base)
+    ruleResult = calculateFullDueCycleState(totalAmountDue, totalPaid);
+  }
+
+  let billStatus: "OPEN" | "DUE" | "PARTIALLY_PAID" | "OVERDUE" = ruleResult.status;
+  if (ruleResult.remainingAmountDue > 0 && statementStatus === "overdue") {
+    billStatus = "OVERDUE";
+  }
 
   // Formatting period label (e.g. "Periode Jun–Jul 2026")
   const startD = new Date(start);
@@ -132,21 +210,6 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
   const startStr = startD.toLocaleDateString("id-ID", { month: "short" });
   const endStr = endD.toLocaleDateString("id-ID", { month: "short", year: "numeric" });
   const periodLabel = `Periode ${startStr}–${endStr}`;
-
-  // Find card label
-  const allInstances = await db.paymentMethods.toArray();
-  const matchedInst = allInstances.find((i) => i.id === paidCardId);
-  const cardLabel = matchedInst ? matchedInst.label : paidCardId;
-
-  let billStatus: "OPEN" | "DUE" | "PARTIALLY_PAID" | "OVERDUE" = "DUE";
-  if (remainingAmountDue === 0) {
-    // Fully paid
-    billStatus = "OPEN";
-  } else if (statementStatus === "overdue") {
-    billStatus = "OVERDUE";
-  } else if (totalPaid > 0) {
-    billStatus = "PARTIALLY_PAID";
-  }
 
   const candidate: ResolvedBillCandidate = {
     billId: `bill_${paidCardId.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${startD.getFullYear()}_${startD.getMonth() + 1}`,
@@ -158,12 +221,15 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
     dueDate: due,
     totalAmountDue,
     totalPaid,
-    remainingAmountDue,
-    minimumAmountDue,
+    remainingAmountDue: ruleResult.remainingAmountDue,
+    minimumAmountDue: ruleResult.minimumAmountDue,
+    paymentRule,
+    hasMinimumPaymentOption: ruleResult.hasMinimumPaymentOption,
+    installmentConfig: activeInstallmentConfig || ruleConfig?.installmentConfig,
     status: billStatus,
   };
 
-  if (remainingAmountDue === 0 && totalAmountDue === 0) {
+  if (ruleResult.remainingAmountDue === 0 && totalAmountDue === 0) {
     return {
       resolutionStatus: "NOT_FOUND",
       selectedBill: candidate,
@@ -178,7 +244,7 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
     resolutionStatus: "RESOLVED",
     selectedBill: candidate,
     candidateBills: [candidate],
-    amount: remainingAmountDue,
+    amount: ruleResult.remainingAmountDue,
     amountSource: "DASHBOARD_REMAINING_AMOUNT_DUE",
   };
 }

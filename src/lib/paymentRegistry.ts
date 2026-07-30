@@ -22,12 +22,35 @@ export interface PaymentMethodCategory {
   icon: string;
 }
 
+import { PaymentRuleType, AccountPaymentRuleConfig } from "../types";
+
 export interface FundingSourceInstance {
   id: string;
   label: string;
   category: string; // nama kategori instance (bukan id kategori payment method)
   isActive: boolean;
   isPersonal?: boolean; // true jika dibuat user (row DB), bukan default built-in
+  paymentRule?: PaymentRuleType;
+  paymentRuleConfig?: AccountPaymentRuleConfig;
+}
+
+/**
+ * Default suggestion mapping per-provider (SAAT SETUP / TAMBAH AKUN BARU).
+ * CATATAN PENTING: Provider TIDAK di-hardcode. Nama provider hanya menjadi suggestion awal,
+ * user bebas me-override paymentRule per akun kapan saja di Settings.
+ */
+export function getDefaultPaymentRuleForInstance(id: string, category: string): PaymentRuleType {
+  if (category === "Kartu Kredit") {
+    return "minimum_payment"; // Kartu Kredit: default revolving (SE BI)
+  }
+  if (category === "PayLater / Limit Kredit") {
+    const idLower = id.toLowerCase();
+    if (/\b(?:akulaku|indodana|home\s*credit)\b/i.test(idLower)) {
+      return "fixed_installment"; // Default cicilan murni
+    }
+    return "pay_full"; // Default Shopee PayLater, GoPayLater, Kredivo (pay_full)
+  }
+  return "pay_full";
 }
 
 export const FUNDING_CASCADE_RULES: Record<string, string[]> = {
@@ -103,17 +126,17 @@ export const DEFAULT_FUNDING_SOURCES: FundingSourceInstance[] = [
   { id: "Bank Neo Commerce", label: "🏦 Bank Neo Commerce", category: FUNDING_CATEGORY_NAMES.BANK, isActive: true },
   { id: "Bank Syariah Indonesia", label: "🕌 Bank Syariah Indonesia", category: FUNDING_CATEGORY_NAMES.BANK, isActive: true },
 
-  // Kartu Kredit
-  { id: "BCA Visa", label: "💳 BCA Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BCA Mastercard", label: "💳 BCA Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BNI Visa", label: "💳 BNI Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BNI Mastercard", label: "💳 BNI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BRI Mastercard", label: "💳 BRI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "Mandiri Visa", label: "💳 Mandiri Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "CIMB Visa", label: "💳 CIMB Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "CIMB JCB", label: "💳 CIMB JCB", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  // Kartu Kredit (Default: minimum_payment - BI SE 14/17/DASP)
+  { id: "BCA Visa", label: "💳 BCA Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "BCA Mastercard", label: "💳 BCA Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "BNI Visa", label: "💳 BNI Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "BNI Mastercard", label: "💳 BNI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "BRI Mastercard", label: "💳 BRI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "Mandiri Visa", label: "💳 Mandiri Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "CIMB Visa", label: "💳 CIMB Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "CIMB JCB", label: "💳 CIMB JCB", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
+  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true, paymentRule: "minimum_payment" },
 
   // E-Wallet
   { id: "GoPay", label: "📲 GoPay", category: FUNDING_CATEGORY_NAMES.EWALLET, isActive: true },
@@ -124,14 +147,14 @@ export const DEFAULT_FUNDING_SOURCES: FundingSourceInstance[] = [
   { id: "AstraPay", label: "📲 AstraPay", category: FUNDING_CATEGORY_NAMES.EWALLET, isActive: true },
   { id: "Sakuku", label: "📲 Sakuku", category: FUNDING_CATEGORY_NAMES.EWALLET, isActive: true },
 
-  // PayLater / Limit Kredit
-  { id: "SPayLater", label: "💸 SPayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "GoPay Later", label: "💸 GoPay Later", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "Kredivo", label: "💸 Kredivo", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "Akulaku", label: "💸 Akulaku", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "Indodana", label: "💸 Indodana", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
-  { id: "OVO PayLater", label: "💸 OVO PayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true },
+  // PayLater / Limit Kredit (Default: pay_full atau fixed_installment, NO MINIMUM PAYMENT - POJK 32/2025)
+  { id: "SPayLater", label: "💸 SPayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "pay_full" },
+  { id: "GoPay Later", label: "💸 GoPay Later", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "pay_full" },
+  { id: "Kredivo", label: "💸 Kredivo", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "pay_full" },
+  { id: "Akulaku", label: "💸 Akulaku", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "fixed_installment" },
+  { id: "Indodana", label: "💸 Indodana", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "fixed_installment" },
+  { id: "Traveloka PayLater", label: "💸 Traveloka PayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "pay_full" },
+  { id: "OVO PayLater", label: "💸 OVO PayLater", category: FUNDING_CATEGORY_NAMES.PAYLATER, isActive: true, paymentRule: "pay_full" },
 ];
 
 export const DEFAULT_PREFERRED_PAYMENT_METHODS = ["Cash", "QRIS", "Bank Transfer", "E-Wallet"];

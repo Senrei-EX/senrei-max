@@ -590,59 +590,105 @@ export default function TransactionForm({
                     <span className="text-[var(--accent)] font-mono">Jatuh Tempo: {new Date(billResolution.selectedBill.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentAmountIntent("FULL_OUTSTANDING");
-                        loadResolvedBill(paidCardId, "FULL_OUTSTANDING");
-                      }}
-                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
-                        paymentAmountIntent === "FULL_OUTSTANDING"
-                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
-                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
-                      }`}
-                    >
-                      <span className="text-[9px] font-bold block">Bayar Lunas</span>
-                      <span className="text-[10px] font-mono font-bold block mt-0.5">
-                        {formatIDR(billResolution.selectedBill.remainingAmountDue)}
-                      </span>
-                    </button>
+                  {billResolution.selectedBill.installmentConfig?.installmentNumber && (
+                    <div className="text-[9px] font-bold text-[var(--accent)] bg-[var(--accent-light)] p-1.5 rounded-lg border border-[var(--accent)]/30">
+                      🗓 Angsuran Ke-{billResolution.selectedBill.installmentConfig.installmentNumber} dari {billResolution.selectedBill.installmentConfig.totalInstallments || 1} Bulan
+                    </div>
+                  )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentAmountIntent("MINIMUM_DUE");
-                        loadResolvedBill(paidCardId, "MINIMUM_DUE");
-                      }}
-                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
-                        paymentAmountIntent === "MINIMUM_DUE"
-                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
-                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
-                      }`}
-                    >
-                      <span className="text-[9px] font-bold block">Bayar Minimum</span>
-                      <span className="text-[10px] font-mono font-bold block mt-0.5">
-                        {formatIDR(billResolution.selectedBill.minimumAmountDue)}
-                      </span>
-                    </button>
+                  {billResolution.selectedBill.hasMinimumPaymentOption ? (
+                    /* Rule 1: minimum_payment (Kartu Kredit / Revolving) -> 3 Opsi */
+                    <div className="grid grid-cols-3 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentAmountIntent("FULL_OUTSTANDING");
+                          loadResolvedBill(paidCardId, "FULL_OUTSTANDING");
+                        }}
+                        className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                          paymentAmountIntent === "FULL_OUTSTANDING"
+                            ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                            : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold block">Bayar Lunas</span>
+                        <span className="text-[10px] font-mono font-bold block mt-0.5">
+                          {formatIDR(billResolution.selectedBill.remainingAmountDue)}
+                        </span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentAmountIntent("USER_SPECIFIED");
-                        loadResolvedBill(paidCardId, "USER_SPECIFIED");
-                      }}
-                      className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
-                        paymentAmountIntent === "USER_SPECIFIED"
-                          ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
-                          : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
-                      }`}
-                    >
-                      <span className="text-[9px] font-bold block">Nominal Lain</span>
-                      <span className="text-[10px] font-mono block mt-0.5">Custom</span>
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentAmountIntent("MINIMUM_DUE");
+                          loadResolvedBill(paidCardId, "MINIMUM_DUE");
+                        }}
+                        className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                          paymentAmountIntent === "MINIMUM_DUE"
+                            ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                            : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold block">Bayar Minimum</span>
+                        <span className="text-[10px] font-mono font-bold block mt-0.5">
+                          {formatIDR(billResolution.selectedBill.minimumAmountDue)}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentAmountIntent("USER_SPECIFIED");
+                          loadResolvedBill(paidCardId, "USER_SPECIFIED");
+                        }}
+                        className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                          paymentAmountIntent === "USER_SPECIFIED"
+                            ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                            : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold block">Nominal Lain</span>
+                        <span className="text-[10px] font-mono block mt-0.5">Custom</span>
+                      </button>
+                    </div>
+                  ) : (
+                    /* Rule 2 & 3: full_due_this_cycle (PayLater / BNPL) -> 2 Opsi (No Minimum Payment) */
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentAmountIntent("FULL_OUTSTANDING");
+                          loadResolvedBill(paidCardId, "FULL_OUTSTANDING");
+                        }}
+                        className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                          paymentAmountIntent === "FULL_OUTSTANDING"
+                            ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                            : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold block">Bayar Lunas Siklus Ini</span>
+                        <span className="text-[10px] font-mono font-bold block mt-0.5">
+                          {formatIDR(billResolution.selectedBill.remainingAmountDue)}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentAmountIntent("USER_SPECIFIED");
+                          loadResolvedBill(paidCardId, "USER_SPECIFIED");
+                        }}
+                        className={`p-2 rounded-lg text-left border cursor-pointer transition-all ${
+                          paymentAmountIntent === "USER_SPECIFIED"
+                            ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-xs"
+                            : "bg-[var(--card)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold block">Nominal Lain / Partial</span>
+                        <span className="text-[10px] font-mono block mt-0.5">Custom</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
