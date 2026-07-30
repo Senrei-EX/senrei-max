@@ -8,7 +8,39 @@ export function resolveFundingSource(
 ): ReasonedField<string> {
   const textLower = text.toLowerCase();
   
-  // 1. Direct match using paymentRegistry SSOT
+  // 1. Check cash keywords FIRST
+  if (/\b(?:cash|tunai|duit|kembalian|kontan|uang\s+kontan)\b/i.test(textLower)) {
+    return {
+      value: "Cash Wallet",
+      reason: "Pembayaran tunai/cash terdeteksi dari teks",
+      confidence: 1.0,
+    };
+  }
+
+  // 2. Check "dari [bank]" pattern for funding source (e.g. lunasi CC dari BCA)
+  const sourceBankMatch = textLower.match(/\bdari\s+(bca|mandiri|bni|bri|cimb(?:\s+niaga)?|permata|danamon|jago|seabank|blu)\b/i);
+  if (sourceBankMatch) {
+    const bankRaw = sourceBankMatch[1].toLowerCase();
+    let bankId = "BCA";
+    if (bankRaw.includes("mandiri")) bankId = "Mandiri";
+    else if (bankRaw.includes("bni")) bankId = "BNI";
+    else if (bankRaw.includes("bri")) bankId = "BRI";
+    else if (bankRaw.includes("cimb")) bankId = "CIMB Niaga";
+    else if (bankRaw.includes("permata")) bankId = "Permata";
+    else if (bankRaw.includes("danamon")) bankId = "Danamon";
+    else if (bankRaw.includes("jago")) bankId = "Jago";
+    else if (bankRaw.includes("seabank")) bankId = "SeaBank";
+    else if (bankRaw.includes("blu")) bankId = "blu by BCA Digital";
+    else if (bankRaw.includes("bca")) bankId = "BCA";
+
+    return {
+      value: bankId,
+      reason: `Sumber dana "${bankId}" terdeteksi dari frasa 'dari ${sourceBankMatch[1]}'`,
+      confidence: 1.0,
+    };
+  }
+
+  // 3. Direct match using paymentRegistry SSOT
   const detected = matchFundingSourceFromText(text, userCards);
   if (detected && detected !== "Cash Wallet") {
     const all = [...DEFAULT_FUNDING_SOURCES, ...userCards];
@@ -16,15 +48,6 @@ export function resolveFundingSource(
     return {
       value: detected,
       reason: `Sumber dana "${matchObj?.label || detected}" terdeteksi dari teks`,
-      confidence: 0.95,
-    };
-  }
-
-  // 2. Check if text explicitly mentions cash
-  if (/\b(?:cash|tunai|duit|kembalian)\b/i.test(textLower)) {
-    return {
-      value: "Cash Wallet",
-      reason: "Pembayaran tunai/cash terdeteksi dari teks",
       confidence: 0.95,
     };
   }

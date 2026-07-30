@@ -20,6 +20,7 @@ export function detectPaymentMethod(
   userCards: FundingSourceInstance[] = []
 ): PaymentResult {
   const hasQris = /\b(?:qris|qr|scan qr|scan-qr)\b/i.test(textLower);
+  const isPelunasan = /\b(?:lunasi|pelunasan|bayar\s+billing|bayar\s+tagihan|bayar\s+cc)\b/i.test(textLower);
   let detail = matchPaymentMethodDetailFromText(textLower);
 
   // Auto-cascade from fundingSource
@@ -33,7 +34,10 @@ export function detectPaymentMethod(
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.EWALLET) {
         detail = hasQris ? "QRIS" : "E-Wallet";
       } else if (matchedSrc.category === FUNDING_CATEGORY_NAMES.BANK) {
-        if (/\b(?:debit|kartu debit|atm)\b/i.test(textLower)) {
+        const isPayLaterPelunasan = /\b(?:traveloka\s+paylater|gopaylater|spaylater|shopee\s+paylater|kredivo|akulaku|indodana|paylater|bnpl)\b/i.test(textLower) && isPelunasan;
+        const isTabungan = /\b(?:setoran\s+tabungan|alokasi\s+tabungan|nabung)\b/i.test(textLower);
+
+        if (isPayLaterPelunasan || isTabungan || /\b(?:debit|kartu debit|atm)\b/i.test(textLower)) {
           detail = "Debit Card";
         } else if (hasQris) {
           detail = "QRIS";
@@ -44,8 +48,16 @@ export function detectPaymentMethod(
     }
   }
 
-  // Priority 1: PayLater / BNPL (must check BEFORE e-wallet to catch "gopay later", "shopee paylater")
-  if (detail === "PayLater" || /\b(?:paylater|spaylater|gopaylater|gopay\s+later|shopee\s+paylater|shopeepaylater|kredivo|akulaku|indodana|traveloka\s+paylater|bnpl)\b/i.test(textLower)) {
+  // Priority 0: Cash / Tunai (Highest priority if explicitly stated in text)
+  if (/\b(?:tunai|cash|duit|kembalian|dompet|kontan|uang\s+kontan)\b/i.test(textLower)) {
+    return {
+      paymentMethod: { value: PaymentMethod.Cash, reason: "Pembayaran tunai/cash terdeteksi", confidence: 1.0 },
+      paymentMethodDetail: { value: "Cash", reason: "Pembayaran tunai/cash terdeteksi", confidence: 1.0 },
+    };
+  }
+
+  // Priority 1: PayLater / BNPL (Skip if text is pelunasan tagihan PayLater via bank)
+  if (!isPelunasan && (detail === "PayLater" || /\b(?:paylater|spaylater|gopaylater|gopay\s+later|shopee\s+paylater|shopeepaylater|kredivo|akulaku|indodana|traveloka\s+paylater|bnpl)\b/i.test(textLower))) {
     return {
       paymentMethod: { value: PaymentMethod.BNPL, reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
       paymentMethodDetail: { value: "PayLater", reason: "Layanan PayLater/BNPL terdeteksi", confidence: 1.0 },
@@ -68,16 +80,16 @@ export function detectPaymentMethod(
     };
   }
 
-  // Priority 4: Credit Card
-  if (detail === "Credit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(textLower)) {
+  // Priority 4: Credit Card (Skip if paying a CC bill from bank)
+  if (!isPelunasan && (detail === "Credit Card" || /\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(textLower))) {
     return {
       paymentMethod: { value: PaymentMethod.Transfer, reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
       paymentMethodDetail: { value: "Credit Card", reason: "Kartu Kredit terdeteksi", confidence: 0.9 },
     };
   }
 
-  // Priority 5: E-Wallet
-  if (detail === "E-Wallet" || /\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja)\b/i.test(textLower)) {
+  // Priority 5: E-Wallet (protect dana darurat / pensiun / menikah / liburan / kendaraan)
+  if (detail === "E-Wallet" || /\b(?:gopay|ovo|dana(?!\s+(?:darurat|pensiun|menikah|liburan|kendaraan|rumah|pendidikan|kuliah|pribadi))|shopeepay|spay|linkaja)\b/i.test(textLower)) {
     return {
       paymentMethod: { value: PaymentMethod.EWallet, reason: "Dompet digital terdeteksi", confidence: 0.95 },
       paymentMethodDetail: { value: "E-Wallet", reason: "Dompet digital terdeteksi", confidence: 0.95 },

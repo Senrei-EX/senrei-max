@@ -24,9 +24,9 @@ export interface MerchantEntry {
 
 export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   // --- KOPI & CEMILAN (50+) ---
-  { id: "starbucks", canonicalName: "Starbucks", aliases: ["starbucks", "sbux", "starbuks"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
-  { id: "kopi_kenangan", canonicalName: "Kopi Kenangan", aliases: ["kenangan", "kopi kenangan", "kenagan"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
-  { id: "mixue", canonicalName: "Mixue", aliases: ["mixue", "mixue ice cream", "mixue es"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "starbucks", canonicalName: "Starbucks", aliases: ["starbucks", "sbux", "starbuks", "starbak"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
+  { id: "kopi_kenangan", canonicalName: "Kopi Kenangan", aliases: ["kenangan", "kopi kenangan", "kenagan", "kopken"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
+  { id: "mixue", canonicalName: "Mixue", aliases: ["mixue", "mixue ice cream", "mixue es", "miuxe"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "chatime", canonicalName: "Chatime", aliases: ["chatime", "chatime indonesia"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "fore_coffee", canonicalName: "Fore Coffee", aliases: ["fore", "fore coffee", "fore.id"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "janji_jiwa", canonicalName: "Janji Jiwa", aliases: ["janji jiwa", "janjijiwa"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
@@ -36,7 +36,7 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "dunkin", canonicalName: "Dunkin'", aliases: ["dunkin", "dunkin donuts", "dunkin'"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "krispy_kreme", canonicalName: "Krispy Kreme", aliases: ["krispy kreme", "krispy"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 85, source: "builtin" },
   { id: "kfc", canonicalName: "KFC", aliases: ["kfc", "kentucky fried chicken"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
-  { id: "mcdonalds", canonicalName: "McDonald's", aliases: ["mcd", "mcdonald", "mcdonalds", "mc d"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
+  { id: "mcdonalds", canonicalName: "McDonald's", aliases: ["mcd", "mcdonald", "mcdonalds", "mc d", "mekdi"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 100, source: "builtin" },
   { id: "burger_king", canonicalName: "Burger King", aliases: ["burger king", "bk", "burgerking"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "pizza_hut", canonicalName: "Pizza Hut", aliases: ["pizza hut", "ph"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "dominos", canonicalName: "Domino's Pizza", aliases: ["dominos", "domino's", "domino"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
@@ -49,14 +49,29 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "gokana", canonicalName: "Gokana", aliases: ["gokana", "gokana ramen"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 85, source: "builtin" },
 
   // --- MAKANAN POKOK (50+) ---
+  // --- MAKANAN POKOK (50+) ---
+  { id: "ayam_penyet_pak_husni", canonicalName: "Ayam Penyet Pak Husni", aliases: ["pak husni penyet", "ayam penyet pak husni", "husni penyet", "pak husni"], category: "Makanan Pokok", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "rm_sederhana", canonicalName: "RM Sederhana", aliases: ["rm sederhana", "sederhana"], category: "Makanan Pokok", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "warteg", canonicalName: "Warung Tegal", aliases: ["warteg", "warung tegal"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "rm_padang", canonicalName: "RM Padang", aliases: ["padang", "rm padang", "nasi padang"], category: "Makanan Pokok", channel: "Offline Store", priority: 95, source: "builtin" },
-  { id: "ayam_goreng_jawa", canonicalName: "Ayam Goreng", aliases: ["ayam goreng", "aygor", "fried chicken"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "ayam_bakar", canonicalName: "Ayam Bakar", aliases: ["ayam bakar", "aybak"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "soto", canonicalName: "Soto", aliases: ["soto", "soto ayam", "soto babat"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "bakso", canonicalName: "Bakso", aliases: ["bakso", "bakso malang", "bakso solo"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
-  { id: "mie_ayam", canonicalName: "Mie Ayam", aliases: ["mie ayam", "bakmie ayam"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
+  { id: "rm_padang", canonicalName: "RM Padang", aliases: ["rm padang", "rumah makan padang"], category: "Makanan Pokok", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "super_indo", canonicalName: "Super Indo", aliases: ["super indo", "superindo", "spindo"], category: "Belanja Harian", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "indomaret", canonicalName: "Indomaret", aliases: ["indomaret", "indomrt", "indomatr", "idm"], category: "Belanja Harian", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "alfamart", canonicalName: "Alfamart", aliases: ["alfamart", "alfamrt", "alafmrt", "alfa", "alfamidi"], category: "Belanja Harian", channel: "Offline Store", priority: 95, source: "builtin" },
+
+  // --- OJEK & TRANSPORTASI DIGITAL ---
+  { id: "gojek", canonicalName: "Gojek", aliases: ["gojek", "gofood", "gocar", "goride", "go ride", "go car", "go food", "go-ride", "go-car", "go-food"], category: "Transportasi", channel: "Online Store", priority: 100, source: "builtin" },
+  { id: "grab", canonicalName: "Grab", aliases: ["grab", "grabfood", "grabcar", "grabexpress", "grab food", "grab car"], category: "Transportasi", channel: "Online Store", priority: 100, source: "builtin" },
+
+  // --- MARKETPLACE & E-COMMERCE (30+) ---
+  { id: "shopee", canonicalName: "Shopee", aliases: ["shopee", "shopee indonesia", "sp", "sopi", "orange app"], category: "Belanja Harian", channel: "Marketplace", priority: 100, source: "builtin" },
+  { id: "tokopedia", canonicalName: "Tokopedia", aliases: ["tokopedia", "tokped", "toped", "tp"], category: "Belanja Harian", channel: "Marketplace", priority: 100, source: "builtin" },
+  { id: "lazada", canonicalName: "Lazada", aliases: ["lazada", "lzd", "lazaa", "lazadaa"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
+  { id: "gramedia", canonicalName: "Gramedia", aliases: ["gramedia", "grmd", "gramed"], category: "Belanja Harian", channel: "Offline Store", priority: 90, source: "builtin" },
+
+  // --- SUBSCRIPTION & LAYANAN DIGITAL (30+) ---
+  { id: "spotify", canonicalName: "Spotify", aliases: ["spotify", "spotify premium", "spotipai"], category: "Layanan Digital", channel: "Subscription", priority: 100, source: "builtin" },
+  { id: "netflix", canonicalName: "Netflix", aliases: ["netflix", "nf", "netfliix"], category: "Layanan Digital", channel: "Subscription", priority: 100, source: "builtin" },
+  { id: "biznet", canonicalName: "Biznet Home", aliases: ["biznet", "biznet home", "bnet", "biznethome"], category: "Layanan Digital", channel: "Subscription", priority: 95, source: "builtin" },
   { id: "nasi_goreng", canonicalName: "Nasi Goreng", aliases: ["nasi goreng", "nasgor"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "pecel_lele", canonicalName: "Pecel Lele", aliases: ["pecel", "pecel lele", "pecel ayam"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "sate", canonicalName: "Sate Ayam", aliases: ["sate", "sate ayam", "sate kambing", "sate padang"], category: "Makanan Pokok", channel: "Offline Store", priority: 90, source: "builtin" },
@@ -84,7 +99,7 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   // --- MARKETPLACE & E-COMMERCE (30+) ---
   { id: "shopee", canonicalName: "Shopee", aliases: ["shopee", "shopee indonesia", "sp"], category: "Belanja Harian", channel: "Marketplace", priority: 100, source: "builtin" },
   { id: "tokopedia", canonicalName: "Tokopedia", aliases: ["tokopedia", "tokped", "toped", "tp"], category: "Belanja Harian", channel: "Marketplace", priority: 100, source: "builtin" },
-  { id: "lazada", canonicalName: "Lazada", aliases: ["lazada", "lzd"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
+  { id: "lazada", canonicalName: "Lazada", aliases: ["lazada", "lzd", "lazaa", "lazadaa"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
   { id: "blibli", canonicalName: "Blibli", aliases: ["blibli", "blibli.com"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
   { id: "bukalapak", canonicalName: "Bukalapak", aliases: ["bukalapak", "buka lapak"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
   { id: "tiktok_shop", canonicalName: "TikTok Shop", aliases: ["tiktok shop", "tiktokshop"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
@@ -100,7 +115,7 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "icloud", canonicalName: "iCloud", aliases: ["icloud", "icloud+"], category: "Layanan Digital", channel: "Subscription", priority: 85, source: "builtin" },
 
   // --- SUPERMARKET / MINIMARKET (20+) ---
-  { id: "indomaret", canonicalName: "Indomaret", aliases: ["indomaret", "indo mart", "indomart"], category: "Belanja Harian", channel: "Offline Store", priority: 100, source: "builtin" },
+  { id: "indomaret", canonicalName: "Indomaret", aliases: ["indomaret", "indo mart", "indomart", "indomatr", "indomrt"], category: "Belanja Harian", channel: "Offline Store", priority: 100, source: "builtin" },
   { id: "alfamart", canonicalName: "Alfamart", aliases: ["alfamart", "alfa mart", "alfa"], category: "Belanja Harian", channel: "Offline Store", priority: 100, source: "builtin" },
   { id: "superindo", canonicalName: "Superindo", aliases: ["superindo", "super indo"], category: "Belanja Harian", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "circle_k", canonicalName: "Circle K", aliases: ["circle k", "circlek"], category: "Belanja Harian", channel: "Offline Store", priority: 90, source: "builtin" },
@@ -127,6 +142,9 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "erafone", canonicalName: "Erafone", aliases: ["erafone", "era phone", "erafone store"], category: "Gaya Hidup", channel: "Offline Store", priority: 95, source: "builtin" },
 
   // --- TAGIHAN & EDUCATION ---
+  { id: "pertamina", canonicalName: "Pertamina", aliases: ["pertamina", "spbu", "pom bensin", "petramina", "isi bensin"], category: "Transportasi", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "biznet_home", canonicalName: "Biznet Home", aliases: ["biznet home", "biznet", "biznet wifi"], category: "Tagihan Bulanan", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "gramedia", canonicalName: "Gramedia", aliases: ["gramedia", "gramedia store", "toko gramedia"], category: "Pendidikan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "pdam", canonicalName: "PDAM", aliases: ["pdam", "air pdam", "pdam air"], category: "Tagihan Bulanan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "pln", canonicalName: "PLN", aliases: ["pln", "token listrik", "listrik pln"], category: "Tagihan Bulanan", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "ruangguru", canonicalName: "Ruangguru", aliases: ["ruangguru", "ruang guru"], category: "Pendidikan", channel: "Online Store", priority: 95, source: "builtin" },

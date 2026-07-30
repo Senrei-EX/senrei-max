@@ -3,9 +3,13 @@ import { ReasonedField } from "./types";
 import { distance } from "fastest-levenshtein";
 
 export const POKOK_KEYWORDS = [
-  "beras", "minyak", "gas", "galon", "aqua", "air", "air minum", "air galon", "sembako", "groceries", "sayur", "lauk", "daging", "daging sapi", "beef", "indomie", "mie instan",
+  "beras", "minyak", "gas", "galon", "aqua", "aqau", "air", "air minum", "air galon", "sembako", "groceries", "sayur", "lauk", "daging", "daging sapi", "beef", "indomie", "mie instan",
   "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo", "pepsodent", "buah", "apel", "kapal api", "kopi kapal api", "susu", "susu ultra", "susu uht",
-  "belanja bulanan", "belanjaan", "supermarket", "pasar", "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
+  "personal care", "personalcare", "body care", "bodycare", "skincare", "skin care", "sabun mandi", "sampo",
+  "kebutuhan rumah", "kebutuhan harian", "kebutuhan pokok", "belanja rumah", "belanja harian", "belanja bulanan", "belanja bulaan", "blanja bulanan", "belanjaan", "supermarket", "pasar",
+  "aqau dan snack", "aqua dan snack", "sembako dan snack",
+  "indomaret", "indomatr", "indomrt", "idm", "alfamart", "alfamrt", "alafmrt", "alfa", "superindo", "spindo", "super indo",
+  "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
   "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe", "makan padang", "makan siang", "makan malam",
   "ayam", "ayam penyet", "ayam goreng", "ayam bakar", "penyet", "penyetan", "nasi", "nasi goreng", "nasi kuning", "nasi campur",
   "mie", "mie goreng", "mie ayam", "bakmi", "bakmi gm", "ramen", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
@@ -15,10 +19,9 @@ export const POKOK_KEYWORDS = [
   "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
   "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway", 
   "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
-  "spp", "sekolah", "kuliah", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
+  "spp", "sekolah", "kuliah", "ruangguru", "bimbingan belajar", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
   "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
-  "tagihan", "cicilan", "angsuran", "bayar cc", "tagihan cc", "bayar paylater", "langganan", "subscribe", "berlangganan",
-  "meja kerja", "lampu", "helm", "powerbank", "vacuum", "dispenser", "printer", "webcam", "charger"
+  "meja kerja", "lampu", "helm", "powerbank", "vacuum", "dispenser", "printer", "webcam"
 ];
 
 export const JAJAN_KEYWORDS = [
@@ -31,7 +34,8 @@ export const JAJAN_KEYWORDS = [
   "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
   "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
   "novel", "komik", "tiket", "tiket bioskop", "tiket nonton",
-  "belanja baju", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", "hoodie", "kemeja",
+  "belanja baju", "belanja online", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", "hoodie", "kemeja",
+  "airpods", "macbook", "charger", "gadget", "iphone", "ipad", "laptop", "tablet", "headphone", "tws", "ibox", "erafone",
   "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
   "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup", "monitor", "mouse", "earbud",
   "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
@@ -115,25 +119,27 @@ export function classifyCategory(
     };
   }
 
-  if (isSubscription) {
+  // 1. Tagihan & Langganan (Tetap)
+  if (isSubscription || /\b(?:tagihan\s+air|tagihan\s+listrik|tagihan\s+wifi|tagihan\s+internet|cloud\s+storage|google\s+storage|netflix|spotify|youtube\s+premium|disney|chatgpt|canva|token\s+listrik|air\s+pdam|air\s+bulanan|pln|pdam|indihome|biznet|firstmedia|myrepublic|wifi|laundry\s+bulanan|ipl|iuran)\b/i.test(textLower)) {
     return {
       category: {
-        value: TransactionCategory.Kebutuhan,
-        reason: "Layanan berlangganan dikategorikan sebagai Kebutuhan (pos rutin)",
+        value: TransactionCategory.Tetap,
+        reason: "Pos tagihan rutin atau langganan dikategorikan sebagai Tetap (Tagihan & Langganan)",
         confidence: 1.0,
       },
       scores: { pokok: 5, jajan: 0, tabungan: 0 },
     };
   }
 
-  if (isInstallment) {
+  // 2. Tabungan & Investasi
+  if (/\b(?:tabung|tabungan|setoran|alokasi|nabung|invest|saham|reksadana|reksa\s+dana|emas|sbn|deposito|bibit|bareksa|pluang|dana\s+darurat|dana\s+pensiun|dana\s+menikah|dana\s+liburan|dana\s+kendaraan)\b/i.test(textLower)) {
     return {
       category: {
-        value: TransactionCategory.Kebutuhan,
-        reason: "Komitmen cicilan bulanan dikategorikan sebagai Kebutuhan (kewajiban)",
+        value: TransactionCategory.Tabungan,
+        reason: "Alokasi tabungan/investasi terdeteksi",
         confidence: 1.0,
       },
-      scores: { pokok: 5, jajan: 0, tabungan: 0 },
+      scores: { pokok: 0, jajan: 0, tabungan: 5 },
     };
   }
 
@@ -190,22 +196,11 @@ export function classifyCategory(
     };
   }
 
-  // Tie-breaker based on clear rules (without conflicting small amount heuristics)
-  if (amount > 100000) {
-    return {
-      category: {
-        value: TransactionCategory.Kebutuhan,
-        reason: `Nominal transaksi > Rp100.000 dengan keyword berimbang, dikategorikan sebagai Kebutuhan`,
-        confidence: 0.65,
-      },
-      scores,
-    };
-  }
-
+  // Default fallback for general expenses
   return {
     category: {
       value: TransactionCategory.Keinginan,
-      reason: `Default pengeluaran non-esensial (Jajan)`,
+      reason: `Default pengeluaran non-esensial/keinginan`,
       confidence: 0.6,
     },
     scores,

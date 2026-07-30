@@ -105,9 +105,15 @@ export const DEFAULT_FUNDING_SOURCES: FundingSourceInstance[] = [
 
   // Kartu Kredit
   { id: "BCA Visa", label: "💳 BCA Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "BCA Mastercard", label: "💳 BCA Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "BNI Visa", label: "💳 BNI Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "BNI Mastercard", label: "💳 BNI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "BRI Mastercard", label: "💳 BRI Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "Mandiri Visa", label: "💳 Mandiri Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
   { id: "Mandiri Mastercard", label: "💳 Mandiri Mastercard", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
-  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "CIMB Visa", label: "💳 CIMB Visa", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
   { id: "CIMB JCB", label: "💳 CIMB JCB", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
+  { id: "BRI Tokopedia Card", label: "💳 BRI Tokopedia Card", category: FUNDING_CATEGORY_NAMES.CREDIT, isActive: true },
 
   // E-Wallet
   { id: "GoPay", label: "📲 GoPay", category: FUNDING_CATEGORY_NAMES.EWALLET, isActive: true },
@@ -324,10 +330,16 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
   "Indodana": /\b(?:indodana)\b/i,
   "Traveloka PayLater": /\b(?:traveloka\s+paylater|traveloka\s+card)\b/i,
   "OVO PayLater": /\b(?:ovo\s+paylater)\b/i,
-  "BCA Visa": /\b(?:bca\s+visa|bca\s+card|bca\s+cc|bca\s+kredit|bayar\s+cc\s+bca)\b/i,
-  "Mandiri Mastercard": /\b(?:mandiri\s+mastercard|mandiri\s+card|mandiri\s+cc|mandiri\s+kredit)\b/i,
-  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|tokopedia\s+card|tokopedia\s+kredit|tokopedia\s+cc|bri\s+cc)\b/i,
-  "CIMB JCB": /\b(?:cimb\s+jcb|cimb\s+card|cimb\s+cc|cimb\s+kredit)\b/i,
+  "BCA Visa": /\b(?:bca\s+visa)\b/i,
+  "BCA Mastercard": /\b(?:bca\s+mastercard)\b/i,
+  "BNI Visa": /\b(?:bni\s+visa)\b/i,
+  "BNI Mastercard": /\b(?:bni\s+mastercard)\b/i,
+  "BRI Mastercard": /\b(?:bri\s+mastercard)\b/i,
+  "Mandiri Visa": /\b(?:mandiri\s+visa)\b/i,
+  "Mandiri Mastercard": /\b(?:mandiri\s+mastercard)\b/i,
+  "CIMB Visa": /\b(?:cimb\s+visa)\b/i,
+  "CIMB JCB": /\b(?:cimb\s+jcb)\b/i,
+  "BRI Tokopedia Card": /\b(?:bri\s+tokopedia|tokopedia\s+card)\b/i,
   "blu by BCA Digital": /\b(?:blu|blu\s+by\s+bca|blu\s+bca|bank\s+blu)\b/i,
   "Jago": /\b(?:jago|bank\s+jago)\b/i,
   "SeaBank": /\b(?:seabank|sea\s+bank)\b/i,
@@ -344,7 +356,7 @@ export const FUNDING_SOURCE_KEYWORDS: Record<string, RegExp> = {
   "Bank Syariah Indonesia": /\b(?:bsi|bank\s+syariah)\b/i,
   "GoPay": /\b(?:gopay|gojek)\b/i,
   "OVO": /\b(?:ovo)\b/i,
-  "DANA": /\b(?:dana)\b/i,
+  "DANA": /\bdana(?!\s+(?:darurat|pensiun|menikah|liburan|kendaraan|rumah|pendidikan|kuliah|pribadi))\b/i,
   "ShopeePay": /\b(?:shopeepay|shopee\s+pay|spay)\b/i,
   "LinkAja": /\b(?:linkaja)\b/i,
   "AstraPay": /\b(?:astrapay)\b/i,
@@ -397,14 +409,15 @@ export function matchFundingSourceFromText(
  */
 export function matchPaymentMethodDetailFromText(text: string): string {
   const lowercase = text.toLowerCase();
+  if (/\b(?:tunai|cash|duit|kembalian|dompet|kontan|uang\s+kontan)\b/i.test(lowercase)) return "Cash";
   if (/\bqris\b/i.test(lowercase)) return "QRIS";
-  if (/\b(?:cc|credit|kredit|kartu kredit|card|kartu|visa|mastercard|jcb)\b/i.test(lowercase)) return "Credit Card";
-  if (/\b(?:debit|kartu debit|atm|kartu atm)\b/i.test(lowercase)) return "Debit Card";
-  if (/\b(?:paylater|spaylater|kredivo|akulaku|bnpl|shopeepaylater)\b/i.test(lowercase)) return "PayLater";
-  if (/\b(?:gopay|ovo|dana|shopeepay|spay|wallet|linkaja|shopee pay)\b/i.test(lowercase)) return "E-Wallet";
-  if (/\b(?:tunai|cash|duit|kembalian|dompet)\b/i.test(lowercase)) return "Cash";
+  if (/\b(?:bank\s+transfer|tf|transfer|mbanking|m-banking)\b/i.test(lowercase)) return "Bank Transfer";
+  if (/\b(?:spaylater|gopaylater|gopay\s+later|kredivo|akulaku|indodana|traveloka\s+paylater|ovo\s+paylater|paylater|bnpl)\b/i.test(lowercase)) return "PayLater";
+  if (/\b(?:kartu\s+kredit|credit\s+card|cc\s+|visa|mastercard|jcb)\b/i.test(lowercase)) return "Credit Card";
+  if (/\b(?:debit|kartu\s+debit|atm|kartu\s+atm)\b/i.test(lowercase)) return "Debit Card";
+  if (/\b(?:gopay|ovo|dana(?!\s+(?:darurat|pensiun|menikah|liburan|kendaraan|rumah|pendidikan|kuliah|pribadi))|shopeepay|spay|linkaja|astrapay|sakuku)\b/i.test(lowercase)) return "E-Wallet";
   if (/\b(?:pinjol|pinjam|pinjaman|adapundi|ada pundi)\b/i.test(lowercase)) return "Unpaid / Debt";
-  if (/\b(?:transfer|tf|rekening|mbanking|m-banking|bca|mandiri|bni|bri)\b/i.test(lowercase)) return "Bank Transfer";
+  if (/\b(?:rekening|bca|mandiri|bni|bri|cimb|permata|danamon|jago|seabank|blu)\b/i.test(lowercase)) return "Bank Transfer";
   return "Bank Transfer";
 }
 
