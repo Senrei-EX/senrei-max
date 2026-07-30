@@ -41,6 +41,14 @@ function hasMatch(textLower: string, kws: string[]): boolean {
   return kws.some(kw => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(textLower));
 }
 
+const EXCLUDED_MERCHANT_NAMES = new Set([
+  "bca", "bank bca", "mandiri", "bank mandiri", "bni", "bank bni", "bri", "bank bri",
+  "cimb", "cimb niaga", "bank cimb", "jago", "bank jago", "seabank", "blu", "bank blu",
+  "permata", "permatabank", "danamon", "bank danamon", "btn", "bank btn", "ocbc", "maybank",
+  "gopay", "dana", "ovo", "shopeepay", "linkaja", "spaylater", "gopaylater", "kredivo", "akulaku",
+  "qris", "transfer", "cash", "debit", "kredit", "credit", "paylater", "va", "virtual account"
+]);
+
 export function detectMerchant(
   textLower: string,
   isSubscription: boolean,
@@ -63,8 +71,11 @@ export function detectMerchant(
     }
   }
 
-  // Protect against "tokopedia card" being detected as Tokopedia merchant
-  if (merchantName && /\btokopedia\s+card\b/i.test(textLower)) {
+  // Protect against bank names / payment providers being misidentified as merchant
+  if (merchantName && (
+    EXCLUDED_MERCHANT_NAMES.has(merchantName.toLowerCase()) ||
+    /\btokopedia\s+card\b/i.test(textLower)
+  )) {
     merchantName = null;
   }
 
