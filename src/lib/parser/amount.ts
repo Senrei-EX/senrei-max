@@ -72,11 +72,12 @@ export function extractAmount(textLower: string): AmountResult {
     });
     if (validNum) {
       const val = parseInt(validNum, 10);
+      const conf = val >= 10000 ? 0.95 : val >= 1000 ? 0.85 : 0.75;
       return {
         amount: {
           value: val,
           reason: `Nominal angka terdeteksi dari "${validNum}"`,
-          confidence: 0.7,
+          confidence: conf,
         },
         rawMatch: validNum,
       };

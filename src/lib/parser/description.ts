@@ -40,14 +40,24 @@ export function sanitizeDescription(
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
     .replace(/\b\d{4,}\b/g, "");
 
-  // 3. Remove payment method & funding source keywords safely (protecting compound phrases like "dana darurat")
-  cleaned = cleaned
-    .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
-    .replace(/\b(gopay|ovo|qris|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan)\b/gi, "")
-    .replace(/\bdana\b(?!\s+(?:darurat|pensiun|menikah|liburan|tabungan|pendidikan|pribadi))/gi, "")
-    .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  // 3. Remove payment method & funding source keywords safely (protecting object phrases like "topup gopay", "transfer bank", "dana darurat")
+  const isTopUpOrTransferObject = /\b(?:topup|top-up|isi|isi\s+ulang|transfer|setor|bayar\s+tagihan)\s+(?:gopay|ovo|dana|shopeepay|e-money|flazz|bca|mandiri|bank)\b/i.test(text);
+
+  if (isTopUpOrTransferObject) {
+    // Keep topup/transfer object tokens intact
+    cleaned = cleaned
+      .replace(/(?:pakai|dengan|via|pake|menggunakan)\s*(?:qris|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  } else {
+    cleaned = cleaned
+      .replace(/(?:pakai|dengan|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
+      .replace(/\b(?:pakai|pake|via|dengan|menggunakan)\b/gi, "")
+      .replace(/\bdana\b(?!\s+(?:darurat|pensiun|menikah|liburan|tabungan|pendidikan|pribadi))/gi, "")
+      .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
 
   // 4. Remove location clause from item text
   if (detectedLocation) {

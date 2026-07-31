@@ -11,7 +11,15 @@ export interface ReasonedField<T> {
   confidence: number;
 }
 
-export type MerchantChannel = "Subscription" | "Marketplace" | "Online Store" | "Offline Store";
+export function createReasonedField<T>(value: T, reason: string, confidence: number): ReasonedField<T> {
+  return {
+    value,
+    reason,
+    confidence: Math.min(1.0, Math.max(0, Math.round(confidence * 100) / 100)),
+  };
+}
+
+export type MerchantChannel = "Subscription" | "Marketplace" | "Online Store" | "Offline Store" | "Bank" | "Payment";
 
 export type ResolutionType =
   | "exact_gazetteer"
