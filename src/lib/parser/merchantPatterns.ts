@@ -255,11 +255,11 @@ export function detectPatternMerchant(textLower: string): PatternMatchResult | n
     }
   }
 
-  // ---- PATTERN D: <PRODUCT_TYPE> + <BRAND_OR_ATTRIBUTE> (1-2 words, not honorific) ----
-  // e.g. "bakso mercon", "seblak jeletot", "ayam geprek juara"
+  // ---- PATTERN D: <PRODUCT_TYPE> + <BRAND_OR_ATTRIBUTE> (1-3 words, not honorific/generic) ----
+  // e.g. "nasi padang budi mulya", "seblak jeletot", "ayam geprek juara", "bakso solo"
   {
     const rx = new RegExp(
-      `\\b(${productAlt})\\s+([a-z][a-z]{2,}(?:\\s+[a-z][a-z]{2,})?)\\b`,
+      `\\b(${productAlt})\\s+([a-z][a-z]{1,}(?:\\s+[a-z][a-z]{1,}){0,2})\\b`,
       "i"
     );
     const m = textLower.match(rx);
@@ -267,15 +267,14 @@ export function detectPatternMerchant(textLower: string): PatternMatchResult | n
       const brandText = m[2].trim().toLowerCase();
       const brandWords = brandText.split(/\s+/);
       const firstWord = brandWords[0];
+      const lastWord = brandWords[brandWords.length - 1];
       if (
         !isExcludedWord(firstWord) &&
         !RECEIVER_CUES.includes(firstWord) &&
         !HONORIFICS.includes(firstWord) &&
         !PRODUCT_TYPES.includes(brandText) &&
         !GENERIC_FOOD_DESCRIPTORS.has(firstWord) &&
-        !GENERIC_FOOD_DESCRIPTORS.has(brandWords[brandWords.length - 1]) &&
-        // Pattern D requires preposition cue OR a non-generic brand
-        hasPrepCue
+        !GENERIC_FOOD_DESCRIPTORS.has(lastWord)
       ) {
         const surface = m[0].trim();
         return {
@@ -284,7 +283,7 @@ export function detectPatternMerchant(textLower: string): PatternMatchResult | n
           matchedPattern: "PRODUCT_BRAND_ATTRIBUTE",
           merchantCategory: inferCategory(surface),
           branch: null,
-          confidence: 0.86,
+          confidence: hasPrepCue ? 0.90 : 0.84,
         };
       }
     }

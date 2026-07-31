@@ -76,6 +76,8 @@ export function sanitizeDescription(
   // Formatting item
   if (itemText) {
     itemText = itemText.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  } else if (merchantName) {
+    itemText = merchantName;
   } else {
     itemText = category === TransactionCategory.Tabungan 
       ? "Tabungan" 
