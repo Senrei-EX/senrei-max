@@ -4,7 +4,74 @@ export const CATEGORY_LABELS = {
   kebutuhan: "Pokok",
   keinginan: "Jajan",
   tabungan: "Tabungan",
+  tetap: "Tetap",
 } as const;
+
+export interface CategoryBadgeStyle {
+  label: string;
+  badgeClass: string;
+  iconBgClass: string;
+  textClass: string;
+  borderClass: string;
+}
+
+export interface CategoryMeta {
+  id: string;
+  shortLabel: string;
+  formLabel: string;
+  badgeStyle: CategoryBadgeStyle;
+}
+
+export const CATEGORY_META: Record<string, CategoryMeta> = {
+  kebutuhan: {
+    id: "kebutuhan",
+    shortLabel: "Pokok",
+    formLabel: "Kebutuhan (Pokok)",
+    badgeStyle: {
+      label: "Pokok",
+      badgeClass: "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20",
+      iconBgClass: "bg-[var(--accent-light)] text-[var(--accent)] border-[var(--accent)]/20",
+      textClass: "text-[var(--accent)]",
+      borderClass: "border-[var(--accent)]/20",
+    },
+  },
+  keinginan: {
+    id: "keinginan",
+    shortLabel: "Jajan",
+    formLabel: "Keinginan (Jajan)",
+    badgeStyle: {
+      label: "Jajan",
+      badgeClass: "bg-[var(--warning-text)]/10 text-[var(--warning-text)] border-[var(--border)]",
+      iconBgClass: "bg-[var(--warning-text)]/10 text-[var(--warning-text)] border-[var(--border)]",
+      textClass: "text-[var(--warning-text)]",
+      borderClass: "border-[var(--border)]",
+    },
+  },
+  tabungan: {
+    id: "tabungan",
+    shortLabel: "Tabungan",
+    formLabel: "Tabungan / Alokasi",
+    badgeStyle: {
+      label: "Tabungan",
+      badgeClass: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
+      iconBgClass: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
+      textClass: "text-indigo-600 dark:text-indigo-400",
+      borderClass: "border-indigo-200 dark:border-indigo-800",
+    },
+  },
+  tetap: {
+    id: "tetap",
+    shortLabel: "Tetap",
+    formLabel: "Tetap (Tagihan & Langganan)",
+    badgeStyle: {
+      label: "Tetap",
+      badgeClass: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
+      iconBgClass: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
+      textClass: "text-blue-600 dark:text-blue-400",
+      borderClass: "border-blue-200 dark:border-blue-800",
+    },
+  },
+};
 
 export function getCategoryLabel(category: string): string {
   if (category === "kebutuhan") return CATEGORY_LABELS.kebutuhan;

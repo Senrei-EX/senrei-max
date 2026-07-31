@@ -1,4 +1,4 @@
-import { CC_PAYLATER_IDS } from "../lib/paymentRegistry";
+import { isCcOrPaylaterSource } from "../lib/paymentRegistry";
 import React, { useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
@@ -1341,7 +1341,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
               const isCc = t.paymentMethod === PaymentMethod.BNPL ||
                 t.aiDetails?.paymentMethodDetail === "Credit Card" ||
                 t.aiDetails?.paymentMethodDetail === "PayLater" ||
-                ["BCA Visa", "Mandiri Mastercard", "BRI Tokopedia Card", "CIMB JCB", "SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana", "Traveloka PayLater", "OVO PayLater"].includes(t.aiDetails?.fundingSource || "");
+                isCcOrPaylaterSource(t.aiDetails?.fundingSource);
               return isCc && !t.isCcPayment && t.timestamp >= (eff.isPartial ? (profile?.onboardedAt || 0) : 0);
             }).reduce((s, t) => s + t.amount, 0);
 

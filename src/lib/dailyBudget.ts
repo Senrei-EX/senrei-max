@@ -116,6 +116,32 @@ export function calculateDailyBudget(
   return Math.round(spendable / totalDays);
 }
 
+export interface DefaultBudgetPlan {
+  incomeMonthly: number;
+  needsAllocation: number;     // 50% Kebutuhan
+  wantsAllocation: number;     // 30% Keinginan
+  savingsAllocation: number;   // 20% Tabungan
+  emergencyFundTarget: number; // 3x pengeluaran pokok
+  dailyMax: number;
+}
+
+export function calculateDefaultBudgetPlan(incomeMonthly: number, fixedRentAmount: number = 0): DefaultBudgetPlan {
+  const needs = Math.round(incomeMonthly * 0.5);
+  const wants = Math.round(incomeMonthly * 0.3);
+  const savings = Math.round(incomeMonthly * 0.2);
+  const emergencyTarget = Math.round(3 * (incomeMonthly - savings) * 0.625);
+  const dailyMax = calculateDailyBudget(incomeMonthly, 30, fixedRentAmount, savings);
+
+  return {
+    incomeMonthly,
+    needsAllocation: needs,
+    wantsAllocation: wants,
+    savingsAllocation: savings,
+    emergencyFundTarget: emergencyTarget,
+    dailyMax,
+  };
+}
+
 export interface DailyBudgetResult {
   spentToday: number; // total_today = Pokok + Jajan + Tetap
   paceToday: number; // pace_today = Pokok + Jajan

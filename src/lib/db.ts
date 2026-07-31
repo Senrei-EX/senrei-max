@@ -78,25 +78,11 @@ export interface LearnedMerchant {
   lastUsed: number;         // epoch ms terakhir
 }
 
-/** Simpan / inkremen learned merchant. */
-export async function learnMerchant(token: string, merchant: string): Promise<void> {
-  const key = token.toLowerCase().trim();
-  if (!key || !merchant) return;
-  const existing = await db.learnedMerchants.get(key);
-  if (existing) {
-    await db.learnedMerchants.update(key, {
-      confirmedCount: (existing.confirmedCount || 0) + 1,
-      lastUsed: Date.now(),
-      merchant: merchant,
-    });
-  } else {
-    await db.learnedMerchants.put({
-      token: key,
-      merchant,
-      confirmedCount: 1,
-      lastUsed: Date.now(),
-    });
-  }
+import { learnMerchant as learnMerchantSSOT } from "./learnedMerchants";
+
+/** Simpan / inkremen learned merchant (SSOT Delegate). */
+export async function learnMerchant(token: string, merchant: string, category: any = "Umum", channel: any = "Offline Store"): Promise<void> {
+  return learnMerchantSSOT(token, merchant, category, channel, "user_correction");
 }
 
 /** Cari merchant di learnedMerchants (substring match, case-insensitive). */

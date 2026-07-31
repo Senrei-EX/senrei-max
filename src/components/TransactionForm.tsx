@@ -12,7 +12,7 @@ import {
   type FundingSourceInstance,
 } from "../lib/paymentRegistry";
 import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES, getDynamicActivityFromCategory } from "../lib/categoryLabels";
-import { learnMerchant as learnMerchantSSOT } from "../lib/learnedMerchants";
+import { learnMerchant } from "../lib/learnedMerchants";
 import { validateTransactionForm } from "../hooks/useTransactionFormValidation";
 import { InstallmentPreview } from "./InstallmentPreview";
 import { 
@@ -307,14 +307,13 @@ export default function TransactionForm({
     });
 
     if (snapshot.merchant && snapshot.merchant.trim()) {
-      learnMerchant(snapshot.merchant.toLowerCase().trim(), snapshot.merchant.trim()).catch(() => {});
-      learnMerchantSSOT(
+      learnMerchant(
         snapshot.merchant.toLowerCase().trim(),
         snapshot.merchant.trim(),
         (snapshot.merchantCategory as any) || "Umum",
         (snapshot.merchantChannel as any) || "Offline Store",
         "user_correction"
-      );
+      ).catch(() => {});
     }
 
     transactionDraftStore.resetDraft();

@@ -204,15 +204,35 @@ export function findFundingSource(
   );
 }
 
-/** True jika id termasuk kategori CC/PayLater (untuk debt_balance). */
-export function isCcOrPaylaterSource(id: string | undefined): boolean {
+/** True jika id termasuk kategori CC/PayLater (untuk debt_balance & statement calculations). */
+export function isCcOrPaylaterSource(id: string | undefined, userCards: FundingSourceInstance[] = []): boolean {
   if (!id) return false;
-  const src = findFundingSource(id);
-  if (!src) return false;
-  return (
-    src.category === FUNDING_CATEGORY_NAMES.CREDIT ||
-    src.category === FUNDING_CATEGORY_NAMES.PAYLATER
-  );
+  const idLower = id.toLowerCase().trim();
+
+  // 1. Check direct matches against built-in or custom user cards
+  const src = findFundingSource(id, userCards);
+  if (src) {
+    if (
+      src.category === FUNDING_CATEGORY_NAMES.CREDIT ||
+      src.category === FUNDING_CATEGORY_NAMES.PAYLATER ||
+      src.category === "Kartu Kredit" ||
+      src.category === "PayLater / Limit Kredit" ||
+      src.category === "Credit Card" ||
+      src.category === "PayLater"
+    ) {
+      return true;
+    }
+  }
+
+  // 2. Check keyword patterns & aliases
+  if (
+    /\b(?:card|kredit|credit|paylater|bnpl|spaylater|gopaylater|kredivo|akulaku|indodana|home\s*credit)\b/i.test(idLower) ||
+    /\b(?:visa|mastercard|jcb|amex|tokopedia\s+card|traveloka\s+paylater)\b/i.test(idLower)
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 /** Mapping kategori instance → kategori payment method (untuk cascading filter P2). */
