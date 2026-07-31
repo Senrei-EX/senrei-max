@@ -105,6 +105,8 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
     merchantRes.merchant.reason = "Merchant kosong untuk pelunasan tagihan";
     instRes.isInstallment.value = false;
     instRes.tenor.value = undefined;
+  } else {
+    ccRes.paidCardId.value = undefined;
   }
 
   const endTime = performance.now();

@@ -67,6 +67,10 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "tokopedia", canonicalName: "Tokopedia", aliases: ["tokopedia", "tokped", "toped", "tp"], category: "Belanja Harian", channel: "Marketplace", priority: 100, source: "builtin" },
   { id: "lazada", canonicalName: "Lazada", aliases: ["lazada", "lzd", "lazaa", "lazadaa"], category: "Belanja Harian", channel: "Marketplace", priority: 90, source: "builtin" },
   { id: "gramedia", canonicalName: "Gramedia", aliases: ["gramedia", "grmd", "gramed"], category: "Belanja Harian", channel: "Offline Store", priority: 90, source: "builtin" },
+  { id: "csizone", canonicalName: "CSiZone", aliases: ["csizone", "csi zone"], category: "Gaya Hidup", channel: "Online Store", priority: 95, source: "builtin" },
+  { id: "compass", canonicalName: "Compass", aliases: ["compass", "sepatu compass"], category: "Pakaian & Fashion", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "traveloka", canonicalName: "Traveloka", aliases: ["traveloka", "tvlk"], category: "Gaya Hidup", channel: "Online Store", priority: 95, source: "builtin" },
+  { id: "ibox", canonicalName: "iBox", aliases: ["ibox", "ibox indonesia"], category: "Gaya Hidup", channel: "Offline Store", priority: 95, source: "builtin" },
 
   // --- SUBSCRIPTION & LAYANAN DIGITAL (30+) ---
   { id: "spotify", canonicalName: "Spotify", aliases: ["spotify", "spotify premium", "spotipai"], category: "Layanan Digital", channel: "Subscription", priority: 100, source: "builtin" },

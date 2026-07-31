@@ -22,7 +22,7 @@ export function detectInstallment(textLower: string, isSubscription: boolean, is
     };
   }
 
-  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor|kali|bulan)\b|\b\d+x\b/i.test(textLower);
+  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor)\b|\b\d+\s*(?:x|kali|bln|bulan)\b/i.test(textLower);
   if (!isInstallmentKw) {
     return {
       isInstallment: { value: false, reason: "Bukan cicilan belanja", confidence: 1.0 },

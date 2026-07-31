@@ -18,6 +18,15 @@ const UTILITY_BILL_KEYWORDS = [
   "kos", "kontrakan", "sewa"
 ];
 
+/**
+ * PayLater & CC Repayment Detection Engine
+ * 
+ * ATURAN UTAMA:
+ * Jangan mengaktifkan isCcPayment HANYA KARENA nama Kartu Kredit / PayLater ditemukan.
+ * Nama PayLater/CC memiliki 2 peran:
+ * 1. Sebagai fundingSource untuk pembelian baru (isCcPayment: false)
+ * 2. Sebagai paidCardId untuk pelunasan tagihan (isCcPayment: true)
+ */
 export function detectCCPayment(
   textLower: string,
   isSubscription: boolean,
@@ -34,37 +43,76 @@ export function detectCCPayment(
 
   if (isSubscription) return defaultResult;
 
-  // Check utility bill protection: "bayar Biznet bulan ini" -> isCcPayment = false
+  // 1. Check utility bill protection: "bayar Biznet bulan ini" -> isCcPayment = false
   const isUtility = UTILITY_BILL_KEYWORDS.some(kw => 
     new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, "i").test(textLower)
   );
 
-  // CC / PayLater repayment explicit keywords
-  const hasRepaymentAction = /\b(?:bayar|lunasin|lunasi|pelunasan|billing|setor|selesaikan)\b/i.test(textLower);
-  const hasCcKeyword = /\b(?:cc|kartu kredit|tagihan cc|tagihan paylater|paylater|shopee\s+paylater|spaylater|gopay\s*later|gopaylater|kredivo|akulaku|indodana|traveloka\s+paylater|ovo\s+paylater|visa|mastercard|jcb|tokopedia\s+card)\b/i.test(textLower);
+  const hasCcKeyword = /\b(?:cc|kartu\s+kredit|tagihan\s+cc|tagihan\s+paylater|paylater|shopee\s+paylater|spaylater|gopay\s*later|gopaylater|kredivo|akulaku|indodana|traveloka\s+paylater|ovo\s+paylater|visa|mastercard|jcb|tokopedia\s+card)\b/i.test(textLower);
 
-  // If text is a utility bill and lacks CC/PayLater keywords, return false
   if (isUtility && !hasCcKeyword) {
     return defaultResult;
   }
 
-  // Must have repayment action + CC keyword, OR explicit card name + repayment action
+  // 2. Search for explicit repayment signals where the OBJECT is a bill / obligation
+  // Sinyal pelunasan yang kuat:
+  // - "bayar tagihan", "lunasi tagihan", "lunasi", "pelunasan", "bayar billing", "lunasi billing"
+  // - "bayar tunggakan", "lunasi tunggakan", "bayar minimum", "minimum payment"
+  // - "bayar cicilan yang jatuh tempo", "selesaikan tagihan", "tutup tagihan", "bayar sisa tagihan"
+  // - "bayar tagihan bulan ini", "bayar tagihan periode ini"
+  // - "lunasi [PayLater/CC]", "bayar [PayLater/CC] bulan ini"
+  const hasObligationKeyword = /\b(?:tagihan|billing|tunggakan|sisa\s+tagihan|jatuh\s+tempo|minimum\s+payment|minimum|tutup\s+tagihan|selesaikan\s+tagihan)\b/i.test(textLower);
+  const hasExplicitLunasi = /\b(?:lunasi|pelunasan|selesaikan|tutup)\b/i.test(textLower);
+
+  // Check if text has explicit repayment patterns
+  const isExplicitRepaymentPhrase = 
+    hasExplicitLunasi ||
+    /\bbayar\s+(?:tagihan|billing|tunggakan|sisa\s+tagihan|cicilan\s+jatuh\s+tempo|minimum|minimum\s+payment)\b/i.test(textLower) ||
+    /\bbayar\s+(?:spaylater|gopay\s*later|gopaylater|shopee\s+paylater|kredivo|akulaku|indodana|traveloka\s+paylater|ovo\s+paylater|cc|kartu\s+kredit|visa|mastercard|tokopedia\s+card)\s+(?:bulan\s+ini|periode\s+ini|sekarang|jatuh\s+tempo)\b/i.test(textLower);
+
+  // 3. Check for PURCHASE signals (where "bayar" or PayLater is for buying a product/service)
+  // Example: "bayar eartips csizone 250k pakai spaylater" -> Object of "bayar" is "eartips csizone", NOT SPayLater bill!
+  const hasPurchaseVerb = /\b(?:beli|belanja|order|pesan|checkout|cicil|pake|pakai)\b/i.test(textLower);
+  
+  // If text contains "bayar", check if it's "bayar [product/merchant]" vs "bayar [tagihan/paylater]"
+  const isBayarProduct = /\bbayar\s+(?!tagihan|billing|tunggakan|sisa|minimum|cicilan\s+jatuh\s+tempo|spaylater|gopaylater|gopay\s*later|kredivo|akulaku|indodana|traveloka\s+paylater|cc|kartu\s+kredit|visa|mastercard|tokopedia\s+card)[a-z0-9]+/i.test(textLower);
+
+  // DECISION RULE:
+  // If it has purchase verbs or pays a product/merchant, AND lacks explicit obligation keywords (tagihan/lunasi/tunggakan),
+  // then it is a NEW PURCHASE using PayLater/CC as funding source -> isCcPayment = false!
+  if ((hasPurchaseVerb || isBayarProduct) && !hasObligationKeyword && !hasExplicitLunasi) {
+    return defaultResult;
+  }
+
+  // If there is NO explicit repayment phrase and NO obligation keyword, default to isCcPayment = false!
+  if (!isExplicitRepaymentPhrase) {
+    return defaultResult;
+  }
+
+  // 4. Resolve target card/PayLater being paid
   const detectedCard = matchFundingSourceFromText(textLower, userCards);
   const isCcCardMatch = detectedCard && detectedCard !== "Cash Wallet" && userCards.some(c => c.id === detectedCard);
 
-  if (!hasCcKeyword && !isCcCardMatch) {
-    return defaultResult;
+  const paidCardId = isCcCardMatch 
+    ? detectedCard 
+    : (userCards.find(c => c.category === "Kartu Kredit" || c.category === "PayLater / Limit Kredit")?.id || "SPayLater");
+
+  // Extract paidCardQuery with canonical casing
+  const queryMatch = textLower.match(/\b(?:tokopedia\s+card|bca\s+visa|mandiri\s+mastercard|spaylater|gopay\s*later|gopaylater|kredivo|akulaku|indodana|shopee\s+paylater|traveloka\s+paylater|ovo\s+paylater|visa|mastercard|paylater|cc)\b/i);
+  let paidCardQuery: string | null = null;
+  if (queryMatch) {
+    const q = queryMatch[0].toLowerCase();
+    if (q.includes("spaylater") || q.includes("shopee")) paidCardQuery = "SPayLater";
+    else if (q.includes("gopay")) paidCardQuery = "GoPayLater";
+    else if (q.includes("kredivo")) paidCardQuery = "Kredivo";
+    else if (q.includes("akulaku")) paidCardQuery = "Akulaku";
+    else if (q.includes("indodana")) paidCardQuery = "Indodana";
+    else if (q.includes("traveloka")) paidCardQuery = "Traveloka PayLater";
+    else if (q.includes("tokopedia")) paidCardQuery = "Tokopedia Card";
+    else paidCardQuery = queryMatch[0];
+  } else {
+    paidCardQuery = paidCardId;
   }
-
-  if (!hasRepaymentAction && !hasCcKeyword) {
-    return defaultResult;
-  }
-
-  const paidCardId = isCcCardMatch ? detectedCard : (userCards.find(c => c.category === "Kartu Kredit" || c.category === "PayLater / Limit Kredit")?.id || "SPayLater");
-
-  // Extract paidCardQuery
-  const queryMatch = textLower.match(/\b(?:tokopedia\s+card|bca\s+visa|mandiri\s+mastercard|spaylater|gopay\s*later|kredivo|akulaku|indodana|shopee\s+paylater|traveloka\s+paylater|ovo\s+paylater|visa|mastercard|paylater|cc)\b/i);
-  const paidCardQuery = queryMatch ? queryMatch[0] : paidCardId;
 
   // Extract billingPeriodIntent
   let billingPeriodIntent: BillingPeriodIntent = "CURRENT_DUE";
@@ -83,9 +131,9 @@ export function detectCCPayment(
   if (/\b(?:minimum|min|pembayaran\s+minimum)\b/i.test(textLower)) {
     paymentAmountIntent = "MINIMUM_DUE";
   } else {
-    // Check if user mentioned explicit amount in text (e.g. "bayar Tokopedia Card 2 juta")
+    // Check if user mentioned explicit amount in text (e.g. "bayar tagihan gopaylater 500rb")
     const amountMatch = textLower.match(/\b(\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k))\b/i);
-    if (amountMatch) {
+    if (amountMatch && (hasObligationKeyword || isExplicitRepaymentPhrase)) {
       paymentAmountIntent = "USER_SPECIFIED";
     }
   }
