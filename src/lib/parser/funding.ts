@@ -68,13 +68,21 @@ export function resolveFundingSource(
     }
   }
 
-  // 4. Fallback to user's first active bank card, else default "BCA"
-  const allCards = [...DEFAULT_FUNDING_SOURCES, ...userCards];
-  const firstActiveBank = allCards.find(s => s.category === FUNDING_CATEGORY_NAMES.BANK && s.isActive !== false);
-  if (firstActiveBank) {
+  // 4. Fallback to user's first active bank card, else default "BCA" / "Cash Wallet"
+  const userActiveBank = userCards.find(s => (s.category === FUNDING_CATEGORY_NAMES.BANK || s.category === "Bank Account") && s.isActive !== false);
+  if (userActiveBank) {
     return {
-      value: firstActiveBank.id,
-      reason: `Default rekening bank aktif (${firstActiveBank.label})`,
+      value: userActiveBank.id,
+      reason: `Default rekening bank aktif pengguna (${userActiveBank.label})`,
+      confidence: 0.75,
+    };
+  }
+
+  const defaultActiveBank = DEFAULT_FUNDING_SOURCES.find(s => s.category === FUNDING_CATEGORY_NAMES.BANK && s.isActive !== false);
+  if (defaultActiveBank) {
+    return {
+      value: defaultActiveBank.id,
+      reason: `Default rekening bank (${defaultActiveBank.label})`,
       confidence: 0.7,
     };
   }

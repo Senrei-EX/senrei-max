@@ -40,10 +40,11 @@ export function sanitizeDescription(
     .replace(/(?:rp\.?\s*)?\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)\b/gi, "")
     .replace(/\b\d{4,}\b/g, "");
 
-  // 3. Remove payment method & funding source keywords safely
+  // 3. Remove payment method & funding source keywords safely (protecting compound phrases like "dana darurat")
   cleaned = cleaned
     .replace(/(?:pakai|dengan|bayar|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
-    .replace(/\b(?:qris|gopay|ovo|dana|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan|bulanan|bln|per\s+bulan|langganan|subscribe)\b/gi, "")
+    .replace(/\b(gopay|ovo|qris|transfer|paylater|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia card|tunai|pakai|pake|via|dengan|menggunakan)\b/gi, "")
+    .replace(/\bdana\b(?!\s+(?:darurat|pensiun|menikah|liburan|tabungan|pendidikan|pribadi))/gi, "")
     .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
     .replace(/\s+/g, " ")
     .trim();

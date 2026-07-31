@@ -181,13 +181,13 @@ export function detectMerchant(
     else if (hasMatch(textLower, GAYA_HIDUP_KW)) merchantCategory = "Gaya Hidup";
   }
 
-  // ======== Location extraction ========
+  // ======== Location extraction (Non-greedy & Payment Stripped) ========
   let location: string | null = null;
-  const locMatch = textLower.match(/\b(?:di|@|at)\s+([a-z\s]+?)(?=\s+(?:\d+|cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta|qris|bca|bri|bni|mandiri|gopay|ovo|dana)\b|$)/i);
+  const locMatch = textLower.match(/\b(?:di|@|at)\s+([a-z\s]+?)(?=\s+(?:\d+|cicil|bulan|total|jumlah|sebesar|pakai|dengan|bayar|via|pake|menggunakan|dan|serta|qris|bca|bri|bni|mandiri|gopay|ovo|dana|shopee|spaylater|kredivo|tunai|cash)\b|$)/i);
   if (locMatch) {
-    const rawLoc = locMatch[1].trim();
+    let rawLoc = locMatch[1].replace(/\b(?:qris|bca|bri|bni|mandiri|cimb|gopay|ovo|dana|shopee|spaylater|kredivo|tunai|cash)\b/gi, "").trim();
     if (rawLoc.length > 1 && !rawLoc.startsWith("reksadana") && !rawLoc.startsWith("saham")) {
-      location = rawLoc.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      location = rawLoc.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
     }
   }
 

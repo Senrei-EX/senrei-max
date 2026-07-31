@@ -13,9 +13,9 @@ export interface CCPaymentResult {
 
 // Utility bills that MUST NOT trigger isCcPayment
 const UTILITY_BILL_KEYWORDS = [
-  "biznet", "indihome", "myrepublic", "firstmedia", "wifi", "pdam", "air pdam",
-  "listrik", "pln", "token listrik", "bpjs", "spp", "sekolah", "kuliah", "kontrak",
-  "kos", "kontrakan", "sewa"
+  "biznet", "indihome", "myrepublic", "firstmedia", "wifi", "pdam", "pam", "air pdam",
+  "listrik", "pln", "token listrik", "pbb", "pbb rumah", "bpjs", "spp", "sekolah", "kuliah", "kontrak",
+  "kos", "kontrakan", "sewa", "iuran", "sampah", "ipl"
 ];
 
 /**

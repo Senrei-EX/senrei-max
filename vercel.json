@@ -2,10 +2,6 @@
   "version": 2,
   "rewrites": [
     {
-      "source": "/api/parse-transaction",
-      "destination": "/api/parse-transaction"
-    },
-    {
       "source": "/api/generate-living-cost-estimate",
       "destination": "/api/generate-living-cost-estimate"
     },

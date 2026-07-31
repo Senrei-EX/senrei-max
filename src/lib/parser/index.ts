@@ -10,6 +10,7 @@ import { detectCCPayment } from "./ccPayment";
 import { detectInstallment } from "./installment";
 import { detectSubscription } from "./subscription";
 import { detectBillPayment } from "./billPayment";
+import { calculateConfidence } from "./confidence";
 
 export * from "./types";
 
@@ -111,6 +112,16 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
 
   const endTime = performance.now();
 
+  const confidence = calculateConfidence(
+    {
+      amount: amountRes.amount,
+      category: catRes.category,
+      description: descRes.description,
+      merchant: merchantRes.merchant,
+    } as any,
+    rawInput
+  );
+
   return {
     amount: amountRes.amount,
     category: catRes.category,
@@ -137,6 +148,7 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
     paidCardId: ccRes.paidCardId,
     isBillPayment: billRes.isBillPayment,
     billType: billRes.billType,
+    confidence,
     rawInput,
     parseTimeMs: Math.round((endTime - startTime) * 100) / 100,
   };
@@ -146,37 +158,60 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
  * Backward compatibility wrapper matching old fallbackLocalParser signature
  */
 export async function fallbackLocalParser(text: string) {
-  const parsed = parseTransaction(text);
-  return {
-    amount: parsed.amount.value,
-    category: parsed.category.value,
-    description: parsed.description.value,
-    paymentMethod: parsed.paymentMethod.value,
-    stageLink: parsed.stageLink.value,
-    subCategory: parsed.subCategory.value,
-    investmentType: parsed.investmentType.value,
-    isFixedExpense: parsed.isFixedExpense.value,
-    isInstallment: parsed.isInstallment.value ? true : undefined,
-    tenor: parsed.tenor.value,
-    isCcPayment: parsed.isCcPayment.value ? true : undefined,
-    paidCardId: parsed.paidCardId.value,
-    isBillPayment: parsed.isBillPayment.value ? true : undefined,
-    billType: parsed.billType.value || undefined,
-    aiDetails: {
-      activity: parsed.activity.value,
-      item: parsed.description.value,
-      location: parsed.location.value,
-      explanation: parsed.category.reason,
-      paymentMethodDetail: parsed.paymentMethodDetail.value,
-      fundingSource: parsed.fundingSource.value,
-      merchantChannel: parsed.merchantChannel.value,
-      merchant: parsed.merchant.value,
-      merchantCategory: parsed.merchantCategory.value,
-      isBillPayment: parsed.isBillPayment.value,
+  try {
+    const parsed = parseTransaction(text);
+    return {
+      amount: parsed.amount.value,
+      category: parsed.category.value,
+      description: parsed.description.value,
+      paymentMethod: parsed.paymentMethod.value,
+      stageLink: parsed.stageLink.value,
+      subCategory: parsed.subCategory.value,
+      investmentType: parsed.investmentType.value,
+      isFixedExpense: parsed.isFixedExpense.value,
+      isInstallment: parsed.isInstallment.value ? true : undefined,
+      tenor: parsed.tenor.value,
+      isCcPayment: parsed.isCcPayment.value ? true : undefined,
+      paidCardId: parsed.paidCardId.value,
+      isBillPayment: parsed.isBillPayment.value ? true : undefined,
       billType: parsed.billType.value || undefined,
-      resolvedBy: "local-confident" as const,
-      merchantResolution: (parsed as any).merchantResolution,
-    },
-    isFallback: true,
-  };
+      aiDetails: {
+        activity: parsed.activity.value,
+        item: parsed.description.value,
+        location: parsed.location.value,
+        explanation: parsed.category.reason,
+        paymentMethodDetail: parsed.paymentMethodDetail.value,
+        fundingSource: parsed.fundingSource.value,
+        merchantChannel: parsed.merchantChannel.value,
+        merchant: parsed.merchant.value,
+        merchantCategory: parsed.merchantCategory.value,
+        isBillPayment: parsed.isBillPayment.value,
+        billType: parsed.billType.value || undefined,
+        resolvedBy: "local-confident" as const,
+        merchantResolution: (parsed as any).merchantResolution,
+      },
+      isFallback: true,
+    };
+  } catch (err) {
+    console.error("[fallbackLocalParser] Error during parsing, returning safe fallback:", err);
+    return {
+      amount: 0,
+      category: "keinginan" as const,
+      description: text || "",
+      paymentMethod: "E-Wallet",
+      aiDetails: {
+        activity: "Makan & Minum",
+        item: text || "",
+        location: null,
+        explanation: "Fallback lokal darurat",
+        paymentMethodDetail: "E-Wallet",
+        fundingSource: "Cash Wallet",
+        merchantChannel: "Offline Store",
+        merchant: null,
+        merchantCategory: "Umum",
+        resolvedBy: "local-fallback" as const,
+      },
+      isFallback: true,
+    };
+  }
 }

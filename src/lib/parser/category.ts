@@ -119,12 +119,12 @@ export function classifyCategory(
     };
   }
 
-  // 1. Tagihan & Langganan (Tetap)
-  if (isSubscription || /\b(?:tagihan\s+air|tagihan\s+listrik|tagihan\s+wifi|tagihan\s+internet|cloud\s+storage|google\s+storage|netflix|spotify|youtube\s+premium|disney|chatgpt|canva|token\s+listrik|air\s+pdam|air\s+bulanan|pln|pdam|indihome|biznet|firstmedia|myrepublic|wifi|laundry\s+bulanan|ipl|iuran)\b/i.test(textLower)) {
+  // 1. Tagihan Rutin / Utility Bills (Tetap)
+  if (/\b(?:tagihan\s+air|tagihan\s+listrik|tagihan\s+wifi|tagihan\s+internet|token\s+listrik|air\s+pdam|air\s+bulanan|pln|pdam|indihome|biznet|firstmedia|myrepublic|wifi|laundry\s+bulanan|ipl|iuran|kos|sewa|kontrakan|spp)\b/i.test(textLower)) {
     return {
       category: {
         value: TransactionCategory.Tetap,
-        reason: "Pos tagihan rutin atau langganan dikategorikan sebagai Tetap (Tagihan & Langganan)",
+        reason: "Pos tagihan rutin utilitas/tempat tinggal dikategorikan sebagai Tetap",
         confidence: 1.0,
       },
       scores: { pokok: 5, jajan: 0, tabungan: 0 },
@@ -143,8 +143,8 @@ export function classifyCategory(
     };
   }
 
-  // Hard Override: Essential Public Transport & Parking -> KEBUTUHAN
-  if (/\b(?:parkir|mrt|krl|lrt|busway|transjakarta|tije|commuter|angkot|bensin|pertamax|pertalite|shell|tol|etoll)\b/i.test(textLower)) {
+  // Hard Override: Essential Public Transport & Fuel -> KEBUTUHAN (excl. mall/store context)
+  if (/\b(?:parkir|mrt|lrt|busway|transjakarta|tije|commuter|angkot|bensin|pertamax|pertalite|shell|tol|etoll)\b/i.test(textLower) || /\bkrl\b(?!\s+(?:mall|plaza|square|mart|store))/i.test(textLower)) {
     return {
       category: {
         value: TransactionCategory.Kebutuhan,

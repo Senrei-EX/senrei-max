@@ -14,7 +14,7 @@ export interface ConfidenceBreakdown {
 export function calculateConfidence(
   parsed: ParsedTransaction,
   text: string,
-  threshold: number = 0.65
+  threshold: number = 0.70
 ): ConfidenceBreakdown {
   const lowercase = text.toLowerCase().trim();
 
@@ -62,7 +62,8 @@ export function calculateConfidence(
   const merchantBonus = parsed.merchant.value ? 0.15 : 0;
 
   const rawScore = amountConf * 0.35 + categoryConf * 0.30 + leftoverConf * 0.25 + merchantBonus;
-  const overall = Math.min(1.0, Math.round(rawScore * 100) / 100);
+  const overall = Math.min(1.0, Math.max(0, Math.round(rawScore * 100) / 100));
+  const hasValidAmount = Boolean(parsed.amount.value && parsed.amount.value > 0);
 
   return {
     overall,
@@ -70,7 +71,7 @@ export function calculateConfidence(
     category: categoryConf,
     leftover: leftoverConf,
     merchantBonus,
-    aboveThreshold: overall >= threshold,
+    aboveThreshold: overall >= threshold && hasValidAmount,
     reason: `Kepercayaan lokal: ${Math.round(overall * 100)}% (Nominal: ${Math.round(amountConf * 100)}%, Kategori: ${Math.round(categoryConf * 100)}%)`,
   };
 }
