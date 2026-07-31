@@ -341,9 +341,89 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setTestResult(null);
     setTesting(true);
     try {
-      setTestResult({ success: true, message: "Engine Lokal 100% Aktif & Siap Digunakan ✓" });
+      if (aiMode === "local") {
+        setTestResult({
+          success: true,
+          message: "Engine Local Parser 100% Aktif & Siap Digunakan (Offline Mode / 0 API Key Required) ✓",
+        });
+        return;
+      }
+
+      if (aiMode === "gemini") {
+        const apiKey = geminiApiKey.trim();
+        if (!apiKey) {
+          setTestResult({
+            success: false,
+            message: "Gemini API Key belum diisi. Silakan masukkan API Key Gemini Anda.",
+          });
+          return;
+        }
+
+        // Test connection to Google Gemini API REST Endpoint
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+          { method: "GET" }
+        );
+
+        if (res.ok) {
+          setTestResult({
+            success: true,
+            message: "Koneksi ke Gemini AI API Berhasil! (API Key Valid) ✓",
+          });
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          const errMsg = errData.error?.message || `HTTP Error ${res.status}`;
+          setTestResult({
+            success: false,
+            message: `Gagal terhubung ke Gemini API: ${errMsg}`,
+          });
+        }
+        return;
+      }
+
+      if (aiMode === "custom") {
+        const endpoint = customAiEndpoint.trim();
+        const apiKey = customAiKey.trim();
+        if (!endpoint) {
+          setTestResult({
+            success: false,
+            message: "Custom AI Endpoint URL belum diisi.",
+          });
+          return;
+        }
+
+        // Test ping to custom AI endpoint
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+          },
+          body: JSON.stringify({
+            model: customAiModel.trim() || "gpt-3.5-turbo",
+            messages: [{ role: "user", content: "ping" }],
+            max_tokens: 5,
+          }),
+        });
+
+        if (res.ok) {
+          setTestResult({
+            success: true,
+            message: "Koneksi ke Custom AI Endpoint Berhasil! ✓",
+          });
+        } else {
+          setTestResult({
+            success: false,
+            message: `Custom AI Endpoint merespons dengan HTTP ${res.status}. Periksa URL dan API Key.`,
+          });
+        }
+        return;
+      }
     } catch (err: any) {
-      setTestResult({ success: false, message: err.message || "Gagal menguji engine lokal" });
+      setTestResult({
+        success: false,
+        message: err.message || "Gagal menguji koneksi ke endpoint AI",
+      });
     } finally {
       setTesting(false);
     }
