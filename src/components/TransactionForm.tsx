@@ -34,9 +34,9 @@ import { confirmAsync, useToast } from "./ui/Toast";
 import CustomSelect from "./ui/CustomSelect";
 import { formatIDR } from "../lib/formatters";
 import { Overlay } from "./ui/Overlay";
-import BudgetConfigSection from "./BudgetConfigSection";
 import { resolveCardBill, generateBillPaymentDescription, PaymentAmountIntent, BillResolutionResult } from "../lib/billResolver";
 import { getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
+import { useTransactionDraft, transactionDraftStore } from "../lib/transactionDraftStore";
 
 interface TransactionFormProps {
   stages: Stage[];
@@ -116,51 +116,36 @@ export default function TransactionForm({
     return parseInt(clean, 10) || 0;
   };
 
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState<number | "">("");
-  const [category, setCategory] = useState<TransactionCategory>(TransactionCategory.Kebutuhan);
-  const [isFixedExpense, setIsFixedExpense] = useState(false);
+  const draft = useTransactionDraft();
   
-  // Advanced manual fields aligning with AI Deep Semantics schema
-  const [paymentMethodDetail, setPaymentMethodDetail] = useState<string>("QRIS");
-  const [fundingSource, setFundingSource] = useState<string>("BCA");
-  const [merchantChannel, setMerchantChannel] = useState<string>("Offline Store");
-  const [merchant, setMerchant] = useState<string>("");
-  const [merchantCategory, setMerchantCategory] = useState<string>("Umum");
-
   const [allocationLink, setAllocationLink] = useState<string>("");
   const [subCategory, setSubCategory] = useState<"cash" | "investasi">("cash");
   const [investmentType, setInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
-
-  const [isInstallment, setIsInstallment] = useState(false);
-  const [tenor, setTenor] = useState<number>(12);
-  const [isCcPayment, setIsCcPayment] = useState(false);
-  const [paidCardId, setPaidCardId] = useState<string>("SPayLater");
-  const [transactionDate, setTransactionDate] = useState("");
-
-  const [paymentAmountIntent, setPaymentAmountIntent] = useState<PaymentAmountIntent>("FULL_OUTSTANDING");
   const [billResolution, setBillResolution] = useState<BillResolutionResult | null>(null);
   const [isLoadingBill, setIsLoadingBill] = useState(false);
 
-  const loadResolvedBill = async (cardId: string, intent: PaymentAmountIntent = paymentAmountIntent) => {
+  const loadResolvedBill = async (cardId: string, intent: PaymentAmountIntent = (draft.paymentAmountIntent as any) || "FULL_OUTSTANDING") => {
     setIsLoadingBill(true);
+    const reqRev = draft.revision;
     try {
       const res = await resolveCardBill({ paidCardId: cardId });
       setBillResolution(res);
       if (res.resolutionStatus === "RESOLVED" && res.selectedBill) {
-        if (intent === "FULL_OUTSTANDING") {
-          setAmount(res.selectedBill.remainingAmountDue);
-        } else if (intent === "MINIMUM_DUE") {
-          setAmount(res.selectedBill.minimumAmountDue);
-        }
+        transactionDraftStore.applyBillResolution({
+          status: "RESOLVED",
+          paidCardId: cardId,
+          selectedBillId: res.selectedBill.periodLabel,
+          remainingAmountDue: res.selectedBill.remainingAmountDue,
+          minimumAmountDue: res.selectedBill.minimumAmountDue,
+          intent: intent as any,
+          requestRevision: reqRev,
+        });
         const desc = generateBillPaymentDescription(
           res.selectedBill.cardLabel,
           res.selectedBill.periodLabel,
           intent
         );
-        setDescription(desc);
-      } else {
-        if (intent !== "USER_SPECIFIED") setAmount(0);
+        transactionDraftStore.setField("description", desc, "SYSTEM_GENERATED");
       }
     } catch (e) {
       console.error("Gagal memuat resolusi tagihan:", e);
@@ -179,178 +164,84 @@ export default function TransactionForm({
 
   useEffect(() => {
     if (initialData) {
-      setDescription(initialData.description);
-      setAmount(initialData.amount);
-      setCategory(initialData.category);
-      setIsFixedExpense(initialData.isFixedExpense || false);
-      setPaymentMethodDetail(initialData.aiDetails?.paymentMethodDetail || "QRIS");
-
-      const detectedSource = initialData.aiDetails?.fundingSource || "BCA";
-      const combined = allFundingSources;
-
-      const normalize = (s: string) => s.replace(/^bank\s+/i, "").replace(/[^a-z0-9]/g, "").toLowerCase().trim();
-      const normDetected = normalize(detectedSource);
-
-      const matched = combined.find(s =>
-        s.id.toLowerCase() === detectedSource.toLowerCase() ||
-        s.label.toLowerCase().includes(detectedSource.toLowerCase()) ||
-        normalize(s.id) === normDetected ||
-        normalize(s.label) === normDetected
-      );
-
-      const finalSrc = matched ? matched.id : detectedSource;
-      setFundingSource(finalSrc);
-
-      // Auto-add to preferred sources in database
-      if (matched && profile) {
-        const currentPreferred = profile.preferredFundingSources || ["Cash Wallet", "BCA", "GoPay", "DANA", "OVO"];
-        if (!currentPreferred.includes(matched.id)) {
-          const nextSources = [...currentPreferred, matched.id];
-          db.userProfile.update("current", { preferredFundingSources: nextSources });
-          console.log(`[Auto-Preferred Funding Source] Added ${matched.id} to preferred sources.`);
-        }
+      if (initialData.source === "ai_parsed" && initialData.aiDetails) {
+        // Form receiving AI parser handoff: store is already updated in draftAdapter!
+      } else {
+        transactionDraftStore.initializeDraft({
+          description: initialData.description || null,
+          amount: initialData.amount || null,
+          category: (initialData.category as any) || "Kebutuhan",
+          paymentMethodDetail: (initialData.aiDetails?.paymentMethodDetail as any) || "QRIS",
+          fundingSourceId: initialData.aiDetails?.fundingSource || "BCA",
+          merchantChannel: (initialData.aiDetails?.merchantChannel as any) || "Offline Store",
+          merchant: initialData.aiDetails?.merchant || null,
+          merchantCategory: (initialData.aiDetails?.merchantCategory as any) || "Umum",
+          isInstallment: Boolean(initialData.isInstallment),
+          tenor: initialData.tenor ? (`${initialData.tenor} Bulan` as any) : null,
+          isCcPayment: Boolean(initialData.isCcPayment),
+          paidCardId: initialData.paidCardId || null,
+          transactionDate: formatDateForInput(initialData.timestamp || Date.now()),
+        });
       }
-
-      setMerchantChannel(initialData.aiDetails?.merchantChannel || "Offline Store");
-      setMerchant(initialData.aiDetails?.merchant || "");
-      setMerchantCategory(initialData.aiDetails?.merchantCategory || "Umum");
-      setAllocationLink(
-        initialData.stageLink 
-          ? `stage:${initialData.stageLink}` 
-          : initialData.goalLink 
-          ? `goal:${initialData.goalLink}` 
-          : ""
-      );
-      setSubCategory(initialData.subCategory || "cash");
-      setInvestmentType(initialData.investmentType || "reksadana");
-      setIsInstallment(initialData.isInstallment || false);
-      setTenor(initialData.tenor || 12);
-      setIsCcPayment(initialData.isCcPayment || false);
-      setPaidCardId(initialData.paidCardId || "SPayLater");
-      setTransactionDate(formatDateForInput(initialData.timestamp || new Date().getTime()));
     } else {
-      setDescription("");
-      setAmount("");
-      setCategory(TransactionCategory.Kebutuhan);
-      setIsFixedExpense(false);
-      const ts = initialTimestamp || new Date().getTime();
-      setTransactionDate(formatDateForInput(ts));
+      transactionDraftStore.initializeDraft({
+        transactionDate: formatDateForInput(initialTimestamp || Date.now()),
+      });
     }
-  }, [initialData, initialTimestamp, profile]);
+  }, [initialData, initialTimestamp]);
 
-  // Sync default primary paymentMethod and fundingSource depending on category
-  const [showAdvanced, setShowAdvanced] = useState(true);
+  const isCcPayment = draft.isCcPayment;
+  const description = draft.description || "";
+  const amount = draft.amount;
+  const category = (draft.category as any) || TransactionCategory.Kebutuhan;
+  const paymentMethodDetail = draft.paymentMethodDetail || "QRIS";
+  const fundingSource = draft.fundingSourceId || "BCA";
+  const merchantChannel = draft.merchantChannel || "Offline Store";
+  const merchant = draft.merchant || "";
+  const merchantCategory = draft.merchantCategory || "Umum";
+  const isInstallment = draft.isInstallment;
+  const tenor = draft.tenor ? parseInt(String(draft.tenor), 10) : 12;
+  const paidCardId = draft.paidCardId || "SPayLater";
+  const transactionDate = draft.transactionDate || formatDateForInput(Date.now());
+  const paymentAmountIntent = (draft.paymentAmountIntent as any) || "FULL_OUTSTANDING";
+  const isFixedExpense = Boolean(draft.category === "Tetap (Tagihan & Langganan)");
 
-  useEffect(() => {
-    const combined = allFundingSources;
-    const isPrefOrValid = combined.some(s => s.id === fundingSource);
-    
-    if (!isPrefOrValid && combined.length > 0) {
-      setFundingSource(preferredFundingSources[0] || combined[0].id);
-    }
-  }, [fundingSource, profile, allFundingSources]);
+  const setTransactionDate = (v: string) => transactionDraftStore.setField("transactionDate", v, "MANUAL");
+  const setDescription = (v: string) => transactionDraftStore.setField("description", v || null, "MANUAL");
+  const setAmount = (v: number | "") => transactionDraftStore.setField("amount", v === "" ? null : Number(v), "MANUAL");
+  const setCategory = (v: any) => transactionDraftStore.setField("category", v, "MANUAL");
+  const setPaymentMethodDetail = (v: any) => transactionDraftStore.setField("paymentMethodDetail", v, "MANUAL");
+  const setFundingSource = (v: string) => transactionDraftStore.setField("fundingSourceId", v || null, "MANUAL");
+  const setMerchantChannel = (v: any) => transactionDraftStore.setField("merchantChannel", v, "MANUAL");
+  const setMerchant = (v: string) => transactionDraftStore.setField("merchant", v || null, "MANUAL");
+  const setMerchantCategory = (v: any) => transactionDraftStore.setField("merchantCategory", v, "MANUAL");
+  const setIsInstallment = (v: boolean) => transactionDraftStore.setField("isInstallment", v, "MANUAL");
+  const setTenor = (v: number) => transactionDraftStore.setField("tenor", `${v} Bulan` as any, "MANUAL");
+  const setPaidCardId = (v: string) => transactionDraftStore.setField("paidCardId", v, "MANUAL");
+  const setPaymentAmountIntent = (v: any) => transactionDraftStore.setField("paymentAmountIntent", v, "MANUAL");
+  const setIsCcPayment = (v: boolean) => {
+    if (v) transactionDraftStore.switchToBillPaymentMode(paidCardId);
+    else transactionDraftStore.switchToRegularTransactionMode();
+  };
 
-  // P2: Reset Sumber Dana saat Cara Bayar (paymentMethodDetail) diganti,
-  // supaya tidak nyangkut di kombinasi kontradiktif (BUG-07).
-  // Mode pelunasan (isCcPayment): sumber dana = rekening pembayar, BUKAN kartu kredit/paylater.
   const validFundingCats = isCcPayment
     ? [FUNDING_CATEGORY_NAMES.BANK, FUNDING_CATEGORY_NAMES.CASH, FUNDING_CATEGORY_NAMES.EWALLET]
     : getValidFundingCategoriesForPaymentMethod(paymentMethodDetail);
-  useEffect(() => {
-    const valid = allFundingSources.filter((s) => validFundingCats.includes(s.category));
-    if (valid.length === 0) {
-      setFundingSource(""); // empty state akan tampil
-      return;
-    }
-    const stillValid = valid.some((s) => s.id === fundingSource);
-    if (!stillValid) {
-      // pilih default: preferred di kategori valid, atau instance pertama
-      const preferredInCat = valid.find((s) => preferredFundingSources.includes(s.id));
-      setFundingSource(preferredInCat ? preferredInCat.id : valid[0].id);
-    }
-  }, [paymentMethodDetail]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Auto-deduce smart defaults when description or category changes to assist manual logger
-  useEffect(() => {
-    const descLower = description.toLowerCase();
-    
-    // Auto category suggestion
-    if (descLower.includes("makan") || descLower.includes("kopi") || descLower.includes("jajan") || descLower.includes("boba") || descLower.includes("bintang") || descLower.includes("cafe") || descLower.includes("donat") || descLower.includes("roti") || descLower.includes("cemilan") || descLower.includes("snack") || descLower.includes("padang") || descLower.includes("warteg")) {
-      if (descLower.includes("kopi") || descLower.includes("boba") || descLower.includes("cafe") || descLower.includes("starbucks") || descLower.includes("donat") || descLower.includes("roti") || descLower.includes("cemilan") || descLower.includes("snack")) {
-        setMerchantCategory("Kopi & Cemilan");
-        setCategory(TransactionCategory.Keinginan);
-      } else {
-        setMerchantCategory("Makanan Pokok");
-        setCategory(TransactionCategory.Kebutuhan);
-      }
-    } else if (descLower.includes("nonton") || descLower.includes("netflix") || descLower.includes("spotify") || descLower.includes("bioskop") || descLower.includes("game") || descLower.includes("steam")) {
-      setCategory(TransactionCategory.Keinginan);
-      setMerchantCategory("Gaya Hidup");
-      if (descLower.includes("netflix") || descLower.includes("spotify")) {
-        setMerchantChannel("Subscription");
-      }
-    } else if (descLower.includes("baju") || descLower.includes("sepatu") || descLower.includes("celana") || descLower.includes("kaos") || descLower.includes("jaket") || descLower.includes("jeans") || descLower.includes("tas") || descLower.includes("sneakers") || descLower.includes("fashion") || descLower.includes("uniqlo") || descLower.includes("zara") || descLower.includes("h&m") || descLower.includes("distro") || descLower.includes("pakaian")) {
-      setCategory(TransactionCategory.Keinginan);
-      setMerchantCategory("Pakaian & Fashion");
-    } else if (descLower.includes("bensin") || descLower.includes("gojek") || descLower.includes("grab") || descLower.includes("ojek") || descLower.includes("parkir") || descLower.includes("mrt") || descLower.includes("krl")) {
-      setCategory(TransactionCategory.Kebutuhan);
-      setMerchantCategory("Transportasi");
-    } else if (descLower.includes("listrik") || descLower.includes("air") || descLower.includes("wifi") || descLower.includes("token") || descLower.includes("tagihan") || descLower.includes("kos") || descLower.includes("sewa") || descLower.includes("kontrakan") || descLower.includes("pdam")) {
-      setCategory(TransactionCategory.Kebutuhan);
-      setMerchantCategory("Tagihan Bulanan");
-    } else if (descLower.includes("supermarket") || descLower.includes("mart") || descLower.includes("alfa") || descLower.includes("indo") || descLower.includes("indomaret") || descLower.includes("alfamart") || descLower.includes("hypermart") || descLower.includes("carefour") || descLower.includes("sabun") || descLower.includes("shampoo")) {
-      setCategory(TransactionCategory.Kebutuhan);
-      setMerchantCategory("Belanja Harian");
-    } else if (descLower.includes("reksadana") || descLower.includes("saham") || descLower.includes("emas") || descLower.includes("invest") || descLower.includes("tabung")) {
-      setCategory(TransactionCategory.Tabungan);
-      setMerchantCategory("Investasi");
-    }
-
-    // Auto payment details suggestion
-    if (descLower.includes("qris") || descLower.includes("scan")) {
-      setPaymentMethodDetail("QRIS");
-    } else if (descLower.includes("cash") || descLower.includes("tunai") || descLower.includes("kembalian")) {
-      setPaymentMethodDetail("Cash");
-      setFundingSource("Cash Wallet");
-    } else if (descLower.includes("transfer") || descLower.includes("tf") || descLower.includes("atm")) {
-      setPaymentMethodDetail("Bank Transfer");
-    } else if (descLower.includes("paylater") || descLower.includes("spaylater") || descLower.includes("kredivo")) {
-      setPaymentMethodDetail("PayLater");
-      if (descLower.includes("spaylater")) setFundingSource("SPayLater");
-      if (descLower.includes("kredivo")) setFundingSource("Kredivo");
-    }
-
-    // Auto merchant suggestion
-    const matchMerchant = description.match(/(?:di|at|ke|beli)\s+([A-Z][a-zA-Z0-9\s]+)/);
-    if (matchMerchant && matchMerchant[1]) {
-      setMerchant(matchMerchant[1].trim());
-    }
-  }, [description]);
-
-  // Adjust funding source choices dynamically based on payment method for sanity pre-fills
-  useEffect(() => {
-    if (paymentMethodDetail === "Cash") {
-      setFundingSource("Cash Wallet");
-    } else if (paymentMethodDetail === "QRIS" || paymentMethodDetail === "E-Wallet") {
-      if (fundingSource === "Cash Wallet" || fundingSource === "Petty Cash") {
-        setFundingSource("GoPay");
-      }
-    } else if (paymentMethodDetail === "PayLater") {
-      if (!["SPayLater", "GoPay Later", "Kredivo", "Akulaku", "Indodana"].includes(fundingSource)) {
-        setFundingSource("Kredivo");
-      }
-    }
-  }, [paymentMethodDetail]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || !amount) return;
-    if (category === TransactionCategory.Tabungan && !allocationLink) {
+    const snapshot = transactionDraftStore.getSnapshot();
+    const finalDesc = snapshot.isCcPayment 
+      ? (snapshot.description || `Pelunasan ${snapshot.paidCardId}`) 
+      : (snapshot.description || "").trim();
+      
+    if (!finalDesc || snapshot.amount === null || snapshot.amount <= 0) return;
+    if (snapshot.category === "Tabungan" && !allocationLink) {
       alert("Pilih target alokasi tabungan terlebih dahulu.");
       return;
     }
 
-    const isTabungan = category === TransactionCategory.Tabungan;
+    const isTabungan = snapshot.category === "Tabungan";
     
     let finalStageLink: string | undefined = undefined;
     let finalGoalLink: number | undefined = undefined;
@@ -363,30 +254,19 @@ export default function TransactionForm({
       }
     }
 
-    // Force cash if stage is dana_darurat as per Rule 3c
     const finalSubCategory = isTabungan && finalStageLink === "dana_darurat" ? "cash" : subCategory;
 
-    // Map high-level simplified PaymentMethod based on new precise detail
     let primaryPaymentMethod = PaymentMethod.QRIS;
-    if (paymentMethodDetail === "Cash") primaryPaymentMethod = PaymentMethod.Cash;
-    else if (paymentMethodDetail === "Bank Transfer") primaryPaymentMethod = PaymentMethod.Transfer;
-    else if (paymentMethodDetail === "Debit Card") primaryPaymentMethod = PaymentMethod.Transfer;
-    else if (paymentMethodDetail === "Credit Card") primaryPaymentMethod = PaymentMethod.Transfer;
-    else if (paymentMethodDetail === "E-Wallet") primaryPaymentMethod = PaymentMethod.EWallet;
-    else if (paymentMethodDetail === "PayLater") primaryPaymentMethod = PaymentMethod.BNPL;
-    else if (paymentMethodDetail === "Unpaid / Debt") primaryPaymentMethod = PaymentMethod.Pinjol;
+    if (snapshot.paymentMethodDetail === "Cash") primaryPaymentMethod = PaymentMethod.Cash;
+    else if (snapshot.paymentMethodDetail === "Bank Transfer" || snapshot.paymentMethodDetail === "Debit Card" || snapshot.paymentMethodDetail === "Credit Card") primaryPaymentMethod = PaymentMethod.Transfer;
+    else if (snapshot.paymentMethodDetail === "E-Wallet") primaryPaymentMethod = PaymentMethod.EWallet;
+    else if (snapshot.paymentMethodDetail === "PayLater") primaryPaymentMethod = PaymentMethod.BNPL;
 
-    // Deduce activity
-    const activity = getDynamicActivityFromCategory(merchantCategory, category, isCcPayment);
+    const activity = getDynamicActivityFromCategory(snapshot.merchantCategory || "Umum", (snapshot.category as any) || TransactionCategory.Kebutuhan, snapshot.isCcPayment);
 
-    const finalDescription = isCcPayment 
-      ? (description.trim() || `Pelunasan ${paidCardId}`) 
-      : description.trim();
-    const finalCategory = isCcPayment ? TransactionCategory.Kebutuhan : category;
-
-    const selectedDate = new Date(transactionDate);
+    const selectedDate = new Date(snapshot.transactionDate || formatDateForInput(Date.now()));
     const now = new Date();
-    if (initialData) {
+    if (initialData && initialData.timestamp) {
       const origDate = new Date(initialData.timestamp);
       selectedDate.setHours(origDate.getHours(), origDate.getMinutes(), origDate.getSeconds(), origDate.getMilliseconds());
     } else {
@@ -396,63 +276,48 @@ export default function TransactionForm({
     onSubmit({
       id: initialData?.id,
       timestamp: selectedDate.getTime(),
-      description: finalDescription,
-      amount: Number(amount),
-      category: finalCategory,
+      description: finalDesc,
+      amount: Number(snapshot.amount),
+      category: (snapshot.category as any) || TransactionCategory.Kebutuhan,
       paymentMethod: primaryPaymentMethod,
       stageLink: finalStageLink,
       goalLink: finalGoalLink,
       subCategory: isTabungan ? finalSubCategory : undefined,
       investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
-      isFixedExpense: finalCategory === TransactionCategory.Tetap ? true : (finalCategory !== TransactionCategory.Tabungan ? isFixedExpense : undefined),
-      isInstallment: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") ? isInstallment : undefined,
-      tenor: !isCcPayment && (paymentMethodDetail === "Credit Card" || paymentMethodDetail === "PayLater") && isInstallment ? tenor : undefined,
-      isCcPayment: isCcPayment ? true : undefined,
-      paidCardId: isCcPayment ? paidCardId : undefined,
+      isFixedExpense: snapshot.category === "Tetap (Tagihan & Langganan)",
+      isInstallment: !snapshot.isCcPayment && (snapshot.paymentMethodDetail === "Credit Card" || snapshot.paymentMethodDetail === "PayLater") ? snapshot.isInstallment : undefined,
+      tenor: !snapshot.isCcPayment && (snapshot.paymentMethodDetail === "Credit Card" || snapshot.paymentMethodDetail === "PayLater") && snapshot.isInstallment && snapshot.tenor ? parseInt(String(snapshot.tenor), 10) : undefined,
+      isCcPayment: snapshot.isCcPayment ? true : undefined,
+      paidCardId: snapshot.isCcPayment ? (snapshot.paidCardId || undefined) : undefined,
       aiDetails: {
         activity,
-        item: finalDescription,
-        location: isCcPayment ? paidCardId : (merchant.trim() || null),
-        explanation: isCcPayment 
-          ? `Pembayaran tagihan kartu/PayLater ${paidCardId} menggunakan kas/bank.`
-          : `Dicatat manual sebagai ${category} dengan metode ${paymentMethodDetail}.`,
-        paymentMethodDetail: finalCategory === TransactionCategory.Tabungan ? null : paymentMethodDetail,
-        fundingSource,
-        merchantChannel: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? null : (merchantChannel === "Tidak Ada" ? null : merchantChannel)),
-        merchant: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? null : (merchant.trim() || null)),
-        merchantCategory: finalCategory === TransactionCategory.Tabungan ? null : (isCcPayment ? "Tagihan Bulanan" : merchantCategory)
+        item: finalDesc,
+        location: snapshot.isCcPayment ? snapshot.paidCardId : (snapshot.merchant?.trim() || null),
+        explanation: snapshot.isCcPayment 
+          ? `Pembayaran tagihan kartu/PayLater ${snapshot.paidCardId} menggunakan kas/bank.`
+          : `Dicatat manual sebagai ${snapshot.category} dengan metode ${snapshot.paymentMethodDetail}.`,
+        paymentMethodDetail: isTabungan ? null : snapshot.paymentMethodDetail,
+        fundingSource: snapshot.fundingSourceId || "BCA",
+        merchantChannel: isTabungan ? null : (snapshot.isCcPayment ? null : (snapshot.merchantChannel === "Tidak Ada" ? null : snapshot.merchantChannel)),
+        merchant: isTabungan ? null : (snapshot.isCcPayment ? null : (snapshot.merchant?.trim() || null)),
+        merchantCategory: isTabungan ? null : (snapshot.isCcPayment ? "Tagihan Bulanan" : (snapshot.merchantCategory || "Umum")),
       },
-      rawInput: initialData?.rawInput,
-      source: initialData?.source,
+      rawInput: snapshot.rawInput || initialData?.rawInput,
+      source: snapshot.inputMode === "AI_PARSER" ? "ai_parsed" : "manual",
     });
 
-    if (merchant && merchant.trim()) {
-      learnMerchant(merchant.toLowerCase().trim(), merchant.trim()).catch(() => {});
+    if (snapshot.merchant && snapshot.merchant.trim()) {
+      learnMerchant(snapshot.merchant.toLowerCase().trim(), snapshot.merchant.trim()).catch(() => {});
       learnMerchantSSOT(
-        merchant.toLowerCase().trim(),
-        merchant.trim(),
-        (merchantCategory as any) || "Umum",
-        (merchantChannel as any) || "Offline Store",
+        snapshot.merchant.toLowerCase().trim(),
+        snapshot.merchant.trim(),
+        (snapshot.merchantCategory as any) || "Umum",
+        (snapshot.merchantChannel as any) || "Offline Store",
         "user_correction"
       );
     }
 
-    // Reset Form
-    setDescription("");
-    setAmount("");
-    setCategory(TransactionCategory.Kebutuhan);
-    setIsFixedExpense(false);
-    setPaymentMethodDetail("QRIS");
-    setFundingSource("BCA");
-    setMerchantChannel("Offline Store");
-    setMerchant("");
-    setMerchantCategory("Umum");
-    setAllocationLink("");
-    setSubCategory("cash");
-    setInvestmentType("reksadana");
-    setIsInstallment(false);
-    setTenor(12);
-    setIsCcPayment(false);
+    transactionDraftStore.resetDraft();
   };
 
   const validStagesForSaving = stages.filter((stg) => stg.status !== "skipped");

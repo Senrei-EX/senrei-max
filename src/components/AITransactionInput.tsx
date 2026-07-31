@@ -17,6 +17,7 @@ import {
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db, getPersonalFundingInstances } from "../lib/db";
 import { parseTransaction } from "../lib/parser";
+import { applyParserResultToStore } from "../lib/draftAdapter";
 
 interface AITransactionInputProps {
   onParsedResult: (transaction: {
@@ -71,10 +72,12 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     const trimmed = inputText.trim();
     if (!trimmed) return null;
     try {
-      return parseTransaction(trimmed, {
+      const res = parseTransaction(trimmed, {
         userCards: personalInstances,
         preferredFunding: profile?.preferredFundingSources,
       });
+      applyParserResultToStore(res, personalInstances);
+      return res;
     } catch {
       return null;
     }
