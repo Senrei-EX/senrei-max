@@ -46,7 +46,7 @@ export function ReportTab() {
 
   const checkConsent = async (): Promise<boolean> => {
     if (!profile?.aiMode || profile.aiMode === "local") return true;
-    return await confirmAsync("Data pengeluaran Anda akan dikirim ke server AI eksternal untuk dianalisis. Lanjutkan?");
+    return await confirmAsync("Data pengeluaran Anda akan dikirim ke server AI eksternal untuk dianalisis. Lanjutkan?", "Ya, Lanjutkan", "Batal", "primary");
   };
 
 

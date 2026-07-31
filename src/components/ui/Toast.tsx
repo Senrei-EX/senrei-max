@@ -92,15 +92,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 interface ConfirmState {
   message: string;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: "danger" | "primary";
   resolve: (value: boolean) => void;
 }
 
 let confirmSetter: React.Dispatch<React.SetStateAction<ConfirmState | null>> | null = null;
 
-export async function confirmAsync(message: string): Promise<boolean> {
+export async function confirmAsync(
+  message: string,
+  confirmText?: string,
+  cancelText?: string,
+  variant: "danger" | "primary" = "danger"
+): Promise<boolean> {
   return new Promise((resolve) => {
     if (confirmSetter) {
-      confirmSetter({ message, resolve });
+      confirmSetter({ message, confirmText, cancelText, variant, resolve });
     } else {
       // fallback to native confirm
       resolve(window.confirm(message));
@@ -128,12 +136,16 @@ export function ConfirmDialog() {
     setState(null);
   };
 
+  const isPrimary = state.variant === "primary";
+  const confirmLabel = state.confirmText || (isPrimary ? "Ya, Lanjutkan" : "Ya, Hapus");
+  const cancelLabel = state.cancelText || "Batal";
+
   return (
     <Overlay className="z-[90]">
       <div className="w-full max-w-xs bg-[var(--card)] rounded-2xl p-5 shadow-xl animate-scaleIn text-center space-y-4">
         <div className="flex justify-center">
-          <div className="p-3 rounded-full bg-[var(--danger-bg)]">
-            <AlertTriangle className="h-6 w-6 text-[var(--danger-text)]" />
+          <div className={`p-3 rounded-full ${isPrimary ? "bg-[var(--accent-light)]" : "bg-[var(--danger-bg)]"}`}>
+            <AlertTriangle className={`h-6 w-6 ${isPrimary ? "text-[var(--accent)]" : "text-[var(--danger-text)]"}`} />
           </div>
         </div>
         <div>
@@ -145,16 +157,20 @@ export function ConfirmDialog() {
             onClick={handleCancel}
             className="flex-1 h-10 rounded-xl bg-[var(--tab-bar)] hover:bg-[var(--border)] text-[var(--text-primary)] font-bold text-xs transition-all cursor-pointer"
           >
-            Batal
+            {cancelLabel}
           </button>
           <button
             onClick={handleConfirm}
-            className="flex-1 h-10 rounded-xl bg-[var(--danger-text)] hover:bg-[var(--danger-text)] text-white font-bold text-xs transition-all cursor-pointer"
+            className={`flex-1 h-10 rounded-xl text-white font-bold text-xs transition-all cursor-pointer ${
+              isPrimary
+                ? "bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
+                : "bg-[var(--danger-text)] hover:bg-rose-600"
+            }`}
           >
-            Ya, Hapus
+            {confirmLabel}
           </button>
-            </div>
-          </div>
+        </div>
+      </div>
     </Overlay>
   );
 }
