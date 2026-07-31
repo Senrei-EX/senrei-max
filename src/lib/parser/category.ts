@@ -1,51 +1,11 @@
 import { TransactionCategory } from "../../types";
 import { ReasonedField } from "./types";
 import { distance } from "fastest-levenshtein";
+import { POKOK_KEYWORDS_DATA, JAJAN_KEYWORDS_DATA, TABUNGAN_KEYWORDS_DATA } from "../../data/keywords";
 
-export const POKOK_KEYWORDS = [
-  "beras", "minyak", "gas", "galon", "aqua", "aqau", "air", "air minum", "air galon", "sembako", "groceries", "sayur", "lauk", "daging", "daging sapi", "beef", "indomie", "mie instan",
-  "telur", "bumbu", "bawang", "sayuran", "lauk pauk", "groseri", "tisu", "deterjen", "sabun", "odol", "shampoo", "pepsodent", "buah", "apel", "kapal api", "kopi kapal api", "susu", "susu ultra", "susu uht",
-  "personal care", "personalcare", "body care", "bodycare", "skincare", "skin care", "sabun mandi", "sampo",
-  "kebutuhan rumah", "kebutuhan harian", "kebutuhan pokok", "belanja rumah", "belanja harian", "belanja bulanan", "belanja bulaan", "blanja bulanan", "belanjaan", "supermarket", "pasar",
-  "aqau dan snack", "aqua dan snack", "sembako dan snack",
-  "indomaret", "indomatr", "indomrt", "idm", "alfamart", "alfamrt", "alafmrt", "alfa", "superindo", "spindo", "super indo",
-  "rm sederhana", "warteg", "warung makan", "nasi uduk", "nasi padang", 
-  "soto", "bakso", "pecel", "sate", "ayam geprek", "ikan bakar", "tahu tempe", "makan padang", "makan siang", "makan malam",
-  "ayam", "ayam penyet", "ayam goreng", "ayam bakar", "penyet", "penyetan", "nasi", "nasi goreng", "nasi kuning", "nasi campur",
-  "mie", "mie goreng", "mie ayam", "bakmi", "bakmi gm", "ramen", "kwetiau", "bihun", "gulai", "rendang", "rawon", "sop", "gado gado", "siomay", "batagor",
-  "kfc", "mcd", "mcdonalds", "yoshinoya", "hokben", "solaria", "dcost", "d'cost",
-  "kos", "kost", "kontrakan", "sewa", "apartemen", "pln", "listrik", "token", "pdam", "wifi", 
-  "indihome", "biznet", "firstmedia", "first media", "myrepublic", "telkom", "pulsa", "paket data", "kuota", 
-  "telepon", "laundry", "ipl", "iuran", "sampah", "keamanan", "rt",
-  "bensin", "pertamax", "pertalite", "shell", "tol", "parkir", "krl", "mrt", "lrt", "angkot", "busway", 
-  "transjakarta", "tije", "commuter", "ojek", "bus", "kereta", "etoll", "e-toll",
-  "spp", "sekolah", "kuliah", "ruangguru", "bimbingan belajar", "pampers", "popok", "bubur bayi", "obat", "dokter", "sakit", 
-  "klinik", "apotek", "vitamin", "vaksin", "rumahsakit", "rumah sakit", "bpjs", "askes", "asuransi",
-  "meja kerja", "lampu", "helm", "powerbank", "vacuum", "dispenser", "printer", "webcam"
-];
-
-export const JAJAN_KEYWORDS = [
-  "ngopi", "kopi", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore", "janji jiwa",
-  "kopi susu", "es teh", "esteh", "thai tea", "thai", "tea", "donat", "roti", "cake", "kue", "ice cream", "es krim", "jco", "dunkin",
-  "cemilan", "snack", "chiki", "cokelat", "permen", "topping", "brown sugar", "gula aren", "espresso", "latte", "cappuccino",
-  "americano", "matcha", "greentea", "jasmine tea", "milk tea", "fruit tea", "yakult", "yogurt", "smoothie", "juice", "jus",
-  "nongkrong", "cafe", "kafe", "hangout", "mall", "restoran", "resto", "makan malam mewah", "fine dining", "sushi tei", "salmon roll",
-  "nonton", "bioskop", "cinema", "xxi", "cgv",
-  "game", "steam", "mlbb", "pubg", "genshin", "voucher game", "karaoke",
-  "liburan", "hotel", "tiket pesawat", "travel", "staycation", "tiket konser", "konser", "hobi",
-  "novel", "komik", "tiket", "tiket bioskop", "tiket nonton",
-  "belanja baju", "belanja online", "sepatu", "kaos", "jaket", "jeans", "tas", "skincare", "makeup", "baju", "sneakers", "hoodie", "kemeja",
-  "airpods", "macbook", "charger", "gadget", "iphone", "ipad", "laptop", "tablet", "headphone", "tws", "ibox", "erafone",
-  "fashion", "uniqlo", "zara", "h&m", "distro", "pakaian", "celana", "shopee", "tokopedia", "tokped",
-  "lazada", "blibli", "marketplace", "aksesoris", "jam tangan", "gaya hidup", "monitor", "mouse", "earbud",
-  "rokok", "vape", "liquid", "alkohol", "beer", "bir", "jajan"
-];
-
-export const TABUNGAN_KEYWORDS = [
-  "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
-  "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
-  "tabungan", "logam mulia", "topup", "top up", "isi saldo", "isi gopay", "isi ovo", "isi dana", "isi shopeepay"
-];
+export const POKOK_KEYWORDS = POKOK_KEYWORDS_DATA;
+export const JAJAN_KEYWORDS = JAJAN_KEYWORDS_DATA;
+export const TABUNGAN_KEYWORDS = TABUNGAN_KEYWORDS_DATA;
 
 // Negative keywords that reduce score when present
 const POKOK_NEGATIVES = ["jajan", "nongkrong", "cafe", "kafe", "thai tea", "boba", "starbucks", "nonton", "bioskop", "game"];

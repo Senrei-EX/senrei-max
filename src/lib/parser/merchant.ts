@@ -1,6 +1,7 @@
 import { ReasonedField, MerchantChannel, MerchantResolution, ResolutionType } from "./types";
 import { findMerchant, canonicalizeMerchant, MerchantEntry } from "../merchantGazetteer";
 import { detectPatternMerchant, PatternMatchResult } from "./merchantPatterns";
+import { JAJAN_KEYWORDS_DATA, POKOK_KEYWORDS_DATA } from "../../data/keywords";
 
 export interface MerchantResult {
   merchant: ReasonedField<string | null>;
@@ -10,25 +11,10 @@ export interface MerchantResult {
   merchantResolution?: MerchantResolution;
 }
 
-// ======================== KEYWORD LISTS (for merchantCategory) ========================
+// ======================== KEYWORD LISTS (from SSOT keywords.ts) ========================
 
-const KOPI_CEMILAN_KW = [
-  "kopi", "coffee", "starbucks", "kenangan", "tuku", "mixue", "boba", "chatime", "fore",
-  "donat", "jco", "dunkin", "roti", "cake", "kue", "es krim", "ice cream",
-  "cemilan", "snack", "ngopi", "nongkrong", "cafe", "kafe",
-  "thai tea", "teh botol", "esteh", "es teh", "jus", "smoothie",
-  "yakult", "yogurt", "greentea", "matcha", "milk tea", "fruit tea",
-  "espresso", "latte", "cappuccino", "americano", "brown sugar", "gula aren"
-];
-
-const MAKAN_POKOK_KW = [
-  "makan", "minum", "padang", "soto", "resto", "warung", "kuliner",
-  "bakso", "warteg", "nasi goreng", "nasi uduk", "nasi padang", "nasi",
-  "mie ayam", "mie goreng", "mie", "ayam geprek", "ayam bakar", "ayam penyet", "ayam", "penyet", "penyetan",
-  "sate", "pecel", "gulai", "sayur", "daging", "groceries", "sembako", "beras", "indomie", "galon",
-  "rm sederhana", "rm", "lontong", "gudeg", "rawon", "rendang", "pempek", "siomay", "batagor",
-  "seblak", "ketoprak", "gado-gado", "martabak", "seafood", "bubur"
-];
+const KOPI_CEMILAN_KW = JAJAN_KEYWORDS_DATA;
+const MAKAN_POKOK_KW = POKOK_KEYWORDS_DATA;
 
 const TAGIHAN_KW = [
   "listrik", "pdam", "token", "pulsa", "wifi", "tagihan",
