@@ -18,6 +18,7 @@ import { TransactionCategory, PaymentMethod } from "../types";
 import { db, getPersonalFundingInstances } from "../lib/db";
 import { parseTransaction } from "../lib/parser";
 import { applyParserResultToStore } from "../lib/draftAdapter";
+import { toastMessages, uiLabels } from "../design";
 
 interface AITransactionInputProps {
   onParsedResult: (transaction: {

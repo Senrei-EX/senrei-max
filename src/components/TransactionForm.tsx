@@ -37,6 +37,7 @@ import { Overlay } from "./ui/Overlay";
 import { resolveCardBill, generateBillPaymentDescription, PaymentAmountIntent, BillResolutionResult } from "../lib/billResolver";
 import { getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
 import { useTransactionDraft, transactionDraftStore } from "../lib/transactionDraftStore";
+import { Button, Input, Card, Badge, uiLabels, validationMessages } from "../design";
 
 interface TransactionFormProps {
   stages?: Stage[];

@@ -6,6 +6,7 @@ import { db, getPersonalFundingInstances } from "../lib/db";
 import CustomSelect from "./ui/CustomSelect";
 import { Overlay } from "./ui/Overlay";
 import { useToast } from "./ui/Toast";
+import { Button, Input, toastMessages } from "../design";
 
 interface QuickDepositModalProps {
   stageId: string;
