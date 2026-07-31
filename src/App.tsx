@@ -1392,7 +1392,7 @@ export default function App() {
 
             {goalsSubTab === "target" ? (
               <div className="animate-fadeIn">
-                <GoalsTab goals={goals} incomeMonthly={profile?.incomeMonthly || 0} stages={stages} monthlySavingsContribution={profile?.monthlySavingsContribution} />
+                <GoalsTab goals={goals || []} incomeMonthly={profile?.incomeMonthly || 0} stages={stages || []} monthlySavingsContribution={profile?.monthlySavingsContribution} />
               </div>
             ) : (
               <EdukasiTab 

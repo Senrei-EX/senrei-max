@@ -1,7 +1,17 @@
 import { ReasonedField, MerchantChannel, MerchantResolution, ResolutionType } from "./types";
 import { findMerchant, canonicalizeMerchant, MerchantEntry } from "../merchantGazetteer";
 import { detectPatternMerchant, PatternMatchResult } from "./merchantPatterns";
-import { JAJAN_KEYWORDS_DATA, POKOK_KEYWORDS_DATA } from "../../data/keywords";
+import { 
+  JAJAN_KEYWORDS_DATA, 
+  POKOK_KEYWORDS_DATA,
+  TAGIHAN_KW_DATA,
+  INVESTASI_KW_DATA,
+  FASHION_KW_DATA,
+  BELANJA_HARIAN_KW_DATA,
+  TRANSPORTASI_KW_DATA,
+  GAYA_HIDUP_KW_DATA,
+  KESEHATAN_KW_DATA
+} from "../../data/keywords";
 
 export interface MerchantResult {
   merchant: ReasonedField<string | null>;
@@ -15,19 +25,13 @@ export interface MerchantResult {
 
 const KOPI_CEMILAN_KW = JAJAN_KEYWORDS_DATA;
 const MAKAN_POKOK_KW = POKOK_KEYWORDS_DATA;
-
-const TAGIHAN_KW = [
-  "listrik", "pdam", "token", "pulsa", "wifi", "tagihan",
-  "bpjs", "cicilan", "cicil", "angsuran", "kontrak", "kos", "sewa", "kontrakan",
-  "spp", "sekolah", "kuliah"
-];
-
-const INVESTASI_KW = ["reksadana", "saham", "emas", "invest", "tabung", "crypto", "bitcoin", "deposito"];
-const FASHION_KW = ["baju", "sepatu", "celana", "kaos", "jaket", "jeans", "tas", "sneakers", "fashion", "pakaian", "uniqlo", "zara", "h&m", "distro"];
-const BELANJA_HARIAN_KW = ["belanja", "supermarket", "mart", "alfa", "indo", "carefour", "hypermart", "indomaret", "alfamart", "sabun", "shampoo", "odol", "tisu", "deterjen"];
-const TRANSPORTASI_KW = ["bensin", "pertamax", "pertalite", "tol", "ojek", "taxi", "gojek", "grab", "parkir", "mrt", "krl", "kereta", "bus"];
-const GAYA_HIDUP_KW = ["bioskop", "film", "nonton", "liburan", "game", "steam", "konser", "hobi", "karaoke", "tiket", "ticket"];
-const KESEHATAN_KW = ["apotek", "klinik", "obat", "vitamin", "farmasi", "laboratorium", "lab", "optik", "dokter"];
+const TAGIHAN_KW = TAGIHAN_KW_DATA;
+const INVESTASI_KW = INVESTASI_KW_DATA;
+const FASHION_KW = FASHION_KW_DATA;
+const BELANJA_HARIAN_KW = BELANJA_HARIAN_KW_DATA;
+const TRANSPORTASI_KW = TRANSPORTASI_KW_DATA;
+const GAYA_HIDUP_KW = GAYA_HIDUP_KW_DATA;
+const KESEHATAN_KW = KESEHATAN_KW_DATA;
 
 function hasMatch(textLower: string, kws: string[]): boolean {
   return kws.some(kw => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(textLower));

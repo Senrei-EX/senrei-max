@@ -1,16 +1,22 @@
 import { TransactionCategory } from "../../types";
 import { ReasonedField } from "./types";
 import { distance } from "fastest-levenshtein";
-import { POKOK_KEYWORDS_DATA, JAJAN_KEYWORDS_DATA, TABUNGAN_KEYWORDS_DATA } from "../../data/keywords";
+import { 
+  POKOK_KEYWORDS_DATA, 
+  JAJAN_KEYWORDS_DATA, 
+  TABUNGAN_KEYWORDS_DATA,
+  POKOK_NEGATIVES_DATA,
+  JAJAN_NEGATIVES_DATA,
+  TABUNGAN_NEGATIVES_DATA
+} from "../../data/keywords";
 
 export const POKOK_KEYWORDS = POKOK_KEYWORDS_DATA;
 export const JAJAN_KEYWORDS = JAJAN_KEYWORDS_DATA;
 export const TABUNGAN_KEYWORDS = TABUNGAN_KEYWORDS_DATA;
 
-// Negative keywords that reduce score when present
-const POKOK_NEGATIVES = ["jajan", "nongkrong", "cafe", "kafe", "thai tea", "boba", "starbucks", "nonton", "bioskop", "game"];
-const JAJAN_NEGATIVES = ["bayar tagihan", "cicilan", "angsuran", "listrik", "pln", "pdam", "sewa", "kontrakan", "spp", "bpjs", "beras", "sembako"];
-const TABUNGAN_NEGATIVES = ["beli", "makan", "minum", "jajan", "nongkrong", "nonton", "baju"];
+const POKOK_NEGATIVES = POKOK_NEGATIVES_DATA;
+const JAJAN_NEGATIVES = JAJAN_NEGATIVES_DATA;
+const TABUNGAN_NEGATIVES = TABUNGAN_NEGATIVES_DATA;
 
 function fuzzyMatchWord(word: string, keyword: string): boolean {
   if (keyword.length <= 3) return false;

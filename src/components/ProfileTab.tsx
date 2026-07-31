@@ -533,7 +533,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     }
 
     // Jika nominal tidak berubah ➔ Eksekusi simpan langsung
-    await executeFinalSubSave(editingSub, currentSubTx, "correct_current");
+    await executeFinalSubSave(editingSub, currentSubTx || null, "correct_current");
   };
 
   const executeFinalSubSave = async (

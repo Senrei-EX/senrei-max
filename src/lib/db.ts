@@ -76,6 +76,12 @@ export interface LearnedMerchant {
   merchant: string;         // nama merchant hasil bersih (kapitalisasi)
   confirmedCount: number;   // berapa kali dikonfirmasi (AI/correct)
   lastUsed: number;         // epoch ms terakhir
+  raw?: string;
+  canonical?: string;
+  category?: string;
+  channel?: string;
+  hitCount?: number;
+  updatedAt?: number;
 }
 
 import { learnMerchant as learnMerchantSSOT } from "./learnedMerchants";

@@ -121,7 +121,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
     };
 
     transactions.forEach(tx => {
-      const isCardFunding = CC_PAYLATER_IDS.includes(tx.aiDetails?.fundingSource || "");
+      const isCardFunding = isCcOrPaylaterSource(tx.aiDetails?.fundingSource);
       const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
                              tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
                              tx.aiDetails?.paymentMethodDetail === "PayLater" ||

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo, learnMerchant } from "../lib/db";
+import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
 import {
   PAYMENT_METHOD_CATEGORIES,
@@ -39,7 +39,7 @@ import { getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
 import { useTransactionDraft, transactionDraftStore } from "../lib/transactionDraftStore";
 
 interface TransactionFormProps {
-  stages: Stage[];
+  stages?: Stage[];
   goals?: Goal[];
   activeStageId: string;
   initialData?: any;
@@ -292,15 +292,15 @@ export default function TransactionForm({
       aiDetails: {
         activity,
         item: finalDesc,
-        location: snapshot.isCcPayment ? snapshot.paidCardId : (snapshot.merchant?.trim() || null),
+        location: snapshot.isCcPayment ? (snapshot.paidCardId || undefined) : (snapshot.merchant?.trim() || undefined),
         explanation: snapshot.isCcPayment 
           ? `Pembayaran tagihan kartu/PayLater ${snapshot.paidCardId} menggunakan kas/bank.`
           : `Dicatat manual sebagai ${snapshot.category} dengan metode ${snapshot.paymentMethodDetail}.`,
-        paymentMethodDetail: isTabungan ? null : snapshot.paymentMethodDetail,
+        paymentMethodDetail: isTabungan ? undefined : (snapshot.paymentMethodDetail || undefined),
         fundingSource: snapshot.fundingSourceId || "BCA",
-        merchantChannel: isTabungan ? null : (snapshot.isCcPayment ? null : (snapshot.merchantChannel === "Tidak Ada" ? null : snapshot.merchantChannel)),
-        merchant: isTabungan ? null : (snapshot.isCcPayment ? null : (snapshot.merchant?.trim() || null)),
-        merchantCategory: isTabungan ? null : (snapshot.isCcPayment ? "Tagihan Bulanan" : (snapshot.merchantCategory || "Umum")),
+        merchantChannel: isTabungan ? undefined : (snapshot.isCcPayment ? undefined : (snapshot.merchantChannel && snapshot.merchantChannel !== "Tidak Ada" ? snapshot.merchantChannel : undefined)),
+        merchant: isTabungan ? undefined : (snapshot.isCcPayment ? undefined : (snapshot.merchant?.trim() || undefined)),
+        merchantCategory: isTabungan ? undefined : (snapshot.isCcPayment ? "Tagihan Bulanan" : (snapshot.merchantCategory || "Umum")),
       },
       rawInput: snapshot.rawInput || initialData?.rawInput,
       source: snapshot.inputMode === "AI_PARSER" ? "ai_parsed" : "manual",
@@ -319,18 +319,19 @@ export default function TransactionForm({
     transactionDraftStore.resetDraft();
   };
 
-  const validStagesForSaving = stages.filter((stg) => stg.status !== "skipped");
+  const safeStages = stages || [];
+  const validStagesForSaving = safeStages.filter((stg) => stg.status !== "skipped");
   const isLeapfrogging = category === TransactionCategory.Tabungan && allocationLink.startsWith("stage:") && allocationLink !== `stage:${activeStageId}`;
   const targetStageId = allocationLink.startsWith("stage:") ? allocationLink.replace("stage:", "") : undefined;
-  const targetStage = targetStageId ? stages.find((s) => s.id === targetStageId) : undefined;
+  const targetStage = targetStageId ? safeStages.find((s) => s.id === targetStageId) : undefined;
   const isDanaDaruratSelected = allocationLink === "stage:dana_darurat";
 
   // Check if Emergency Fund (Tangga 1) is complete to issue educational warnings for goals savings
-  const isEmergencyFundCompleted = stages.find(s => s.id === "dana_darurat")?.status === "completed";
+  const isEmergencyFundCompleted = safeStages.find(s => s.id === "dana_darurat")?.status === "completed";
   const isGoalSelected = category === TransactionCategory.Tabungan && allocationLink.startsWith("goal:");
   const showGoalWarning = isGoalSelected && !isEmergencyFundCompleted;
   const validation = validateTransactionForm({
-    amount,
+    amount: amount === null ? 0 : amount,
     description,
     category,
     paymentMethodDetail,
@@ -590,7 +591,7 @@ export default function TransactionForm({
                 required
                 aria-required="true"
                 readOnly={isCcPayment && paymentAmountIntent !== "USER_SPECIFIED"}
-                value={amount === "" ? "" : formatNumberWithDots(amount)}
+                value={amount === null || amount === 0 ? "" : formatNumberWithDots(amount)}
                 onChange={(e) => {
                   if (isCcPayment && paymentAmountIntent !== "USER_SPECIFIED") return;
                   setAmount(e.target.value === "" ? "" : Math.max(0, parseNumberFromDots(e.target.value)));
@@ -751,7 +752,7 @@ export default function TransactionForm({
                         });
                       if (sourcesInCat.length === 0) return null;
                       return (
-                        <optgroup key={catName} label={FUNDING_CATEGORY_NAMES[catName] || catName}>
+                        <optgroup key={catName} label={(FUNDING_CATEGORY_NAMES as Record<string, string>)[catName] || catName}>
                           {sourcesInCat.map(s => (
                             <option key={s.id} value={s.id}>{s.label}</option>
                           ))}

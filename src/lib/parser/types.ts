@@ -68,8 +68,10 @@ export interface ParsedTransaction {
   tenor: ReasonedField<number | undefined>;
   isCcPayment: ReasonedField<boolean>;
   paidCardId: ReasonedField<string | undefined>;
+  paidCardQuery?: string | null;
   isBillPayment: ReasonedField<boolean>;
   billType: ReasonedField<BillType | null>;
+  confidence?: any;
   rawInput: string;
   parseTimeMs: number;
 }

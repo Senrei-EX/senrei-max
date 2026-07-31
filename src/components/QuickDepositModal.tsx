@@ -51,14 +51,14 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
         source: "manual",
         aiDetails: {
           item: `Tabungan ${stageName}`,
-          merchant: null,
+          merchant: undefined,
           location: "Dompet Senrei",
-          merchantChannel: null,
+          merchantChannel: undefined,
           activity: "menabung",
           explanation: "Setoran tabungan mandiri dari menu pintasan setor cepat",
           fundingSource: source,
-          paymentMethodDetail: null,
-          merchantCategory: null,
+          paymentMethodDetail: undefined,
+          merchantCategory: undefined,
         },
       });
       onDepositComplete();

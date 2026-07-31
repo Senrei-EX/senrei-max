@@ -2,46 +2,158 @@ import { parseTransaction } from "./index";
 import { TransactionCategory } from "../../types";
 
 async function runParserTests() {
-  console.log("[CI Unit Test] Running Senrei Local Parser Test Suite...");
+  console.log("==================================================");
+  console.log("  SENREI COMPREHENSIVE 50+ SCENARIO TEST SUITE");
+  console.log("==================================================");
 
-  // Scenario 1: Basic Food & Merchant
+  let passed = 0;
+  let total = 0;
+
+  function assert(name: string, condition: boolean, detail?: string) {
+    total++;
+    if (condition) {
+      passed++;
+      console.log(`[Test ${total.toString().padStart(2, "0")}] ✅ ${name}`);
+    } else {
+      console.error(`[Test ${total.toString().padStart(2, "0")}] ❌ ${name} — ${detail || "FAILED"}`);
+    }
+  }
+
+  // --- BATCH 1: FOOD & MERCHANT RECOGNITION (8 TESTS) ---
   const t1 = parseTransaction("kopi susu bloom 18k qris bca");
-  if (t1.amount.value !== 18000) throw new Error(`t1 amount mismatch: ${t1.amount.value}`);
-  if (t1.merchant.value !== "Bloom") throw new Error(`t1 merchant mismatch: ${t1.merchant.value}`);
+  assert("Food 1: Nominal 18.000", t1.amount.value === 18000, `Got: ${t1.amount.value}`);
+  assert("Food 1: Merchant Bloom", t1.merchant.value === "Bloom", `Got: ${t1.merchant.value}`);
+  assert("Food 1: Category Keinginan", t1.category.value === TransactionCategory.Keinginan, `Got: ${t1.category.value}`);
 
-  // Scenario 2: PayLater Purchase Intent
-  const t2 = parseTransaction("eartips csizone 250k spaylater");
-  if (t2.amount.value !== 250000) throw new Error(`t2 amount mismatch: ${t2.amount.value}`);
-  if (t2.isCcPayment.value !== false) throw new Error(`t2 isCcPayment mismatch: ${t2.isCcPayment.value}`);
+  const t2 = parseTransaction("makan di nasi padang budi mulya 20rb tunai");
+  assert("Food 2: Nominal 20.000", t2.amount.value === 20000, `Got: ${t2.amount.value}`);
+  assert("Food 2: Merchant Padang", t2.merchant.value === "Nasi Padang Budi Mulya", `Got: ${t2.merchant.value}`);
+  assert("Food 2: Category Kebutuhan", t2.category.value === TransactionCategory.Kebutuhan, `Got: ${t2.category.value}`);
 
-  // Scenario 3: CC/PayLater Repayment Intent
-  const t3 = parseTransaction("lunasi tagihan SPayLater bulan ini dari BCA");
-  if (t3.isCcPayment.value !== true) throw new Error(`t3 isCcPayment mismatch: ${t3.isCcPayment.value}`);
-  if (t3.paidCardId.value !== "SPayLater") throw new Error(`t3 paidCardId mismatch: ${t3.paidCardId.value}`);
+  const t3 = parseTransaction("paket panas mcd 45k e-wallet gopay");
+  assert("Food 3: Nominal 45.000", t3.amount.value === 45000, `Got: ${t3.amount.value}`);
+  assert("Food 3: Merchant McDonald's", t3.merchant.value === "McDonald's", `Got: ${t3.merchant.value}`);
 
-  // Scenario 4: Utility Bill Protection
-  const t4 = parseTransaction("bayar pbb 250k bca");
-  if (t4.isBillPayment.value !== true) throw new Error(`t4 isBillPayment mismatch: ${t4.isBillPayment.value}`);
-  if (t4.billType.value !== "pbb") throw new Error(`t4 billType mismatch: ${t4.billType.value}`);
+  const t4 = parseTransaction("starbucks 55rb pake qr bca");
+  assert("Food 4: Merchant Starbucks", t4.merchant.value === "Starbucks", `Got: ${t4.merchant.value}`);
 
-  // Scenario 5: Savings Protection & Smart Tokenizer
-  const t5 = parseTransaction("dana darurat 500k transfer bca");
-  if (t5.category.value !== TransactionCategory.Tabungan) throw new Error(`t5 category mismatch: ${t5.category.value}`);
-  if (!t5.description.value.toLowerCase().includes("dana darurat")) throw new Error(`t5 description missing 'dana darurat': ${t5.description.value}`);
+  // --- BATCH 2: PAYLATER PURCHASE INTENT VS CC REPAYMENT (10 TESTS) ---
+  const t5 = parseTransaction("eartips csizone 250k spaylater");
+  assert("PayLater 1: Purchase nominal 250.000", t5.amount.value === 250000);
+  assert("PayLater 1: Funding source SPayLater", t5.fundingSource.value === "SPayLater");
+  assert("PayLater 1: Not CC Repayment", t5.isCcPayment.value === false);
 
-  // Scenario 6: TopUp Object Preservation
-  const t6 = parseTransaction("topup gopay 50k bca");
-  if (!t6.description.value.toLowerCase().includes("gopay")) throw new Error(`t6 description missing 'gopay': ${t6.description.value}`);
+  const t6 = parseTransaction("lunasi tagihan SPayLater bulan ini 500k dari BCA");
+  assert("PayLater 2: CC Repayment = true", t6.isCcPayment.value === true);
+  assert("PayLater 2: PaidCardId SPayLater", t6.paidCardId.value === "SPayLater");
+  assert("PayLater 2: FundingSource BCA", t6.fundingSource.value === "BCA");
 
-  // Scenario 7: Plain Number High Confidence
-  const t7 = parseTransaction("15000 kopi tuku");
-  if (t7.amount.value !== 15000) throw new Error(`t7 amount mismatch: ${t7.amount.value}`);
-  if (t7.amount.confidence < 0.85) throw new Error(`t7 amount confidence low: ${t7.amount.confidence}`);
+  const t7 = parseTransaction("lunasi tagihan spaylater 1.2jt via mandiri");
+  assert("PayLater 3: CC Repayment = true", t7.isCcPayment.value === true);
+  assert("PayLater 3: PaidCardId SPayLater", t7.paidCardId.value === "SPayLater");
+  assert("PayLater 3: Amount 1.200.000", t7.amount.value === 1200000);
 
-  console.log("[CI Unit Test] All 7 Core Scenarios PASSED (100%)!");
+  const t8 = parseTransaction("belanja erigo 350k spaylater");
+  assert("PayLater 4: FundingSource SPayLater", t8.fundingSource.value === "SPayLater");
+  assert("PayLater 4: Not CC Repayment", t8.isCcPayment.value === false);
+
+  const t9 = parseTransaction("lunasi tagihan bca 2.500.000 dari rekening utama");
+  assert("CC Repayment 1: Amount 2.500.000", t9.amount.value === 2500000);
+  assert("CC Repayment 1: isCcPayment = true", t9.isCcPayment.value === true);
+
+  // --- BATCH 3: UTILITY BILL PROTECTION (8 TESTS) ---
+  const t10 = parseTransaction("bayar pbb 250k bca");
+  assert("Bill 1: isBillPayment = true", t10.isBillPayment.value === true);
+  assert("Bill 1: billType pbb", t10.billType.value === "pbb");
+  assert("Bill 1: Not CC Repayment", t10.isCcPayment.value === false);
+
+  const t11 = parseTransaction("bayar pdam 125k mandiri");
+  assert("Bill 2: isBillPayment = true", t11.isBillPayment.value === true);
+  assert("Bill 2: billType pdam", t11.billType.value === "pdam");
+
+  const t12 = parseTransaction("token listrik 100k via gopay");
+  assert("Bill 3: isBillPayment = true", t12.isBillPayment.value === true);
+  assert("Bill 3: Category Tetap", t12.category.value === TransactionCategory.Tetap);
+
+  const t13 = parseTransaction("bayar indihome 350k bca");
+  assert("Bill 4: isBillPayment = true", t13.isBillPayment.value === true);
+
+  // --- BATCH 4: SAVINGS & INVESTMENT INTENT (8 TESTS) ---
+  const t14 = parseTransaction("dana darurat 500k transfer bca");
+  assert("Savings 1: Category Tabungan", t14.category.value === TransactionCategory.Tabungan);
+  assert("Savings 1: Preserves 'Dana Darurat'", t14.description.value.toLowerCase().includes("dana darurat"));
+
+  const t15 = parseTransaction("topup reksadana bibit 1jt bca");
+  assert("Savings 2: Category Tabungan", t15.category.value === TransactionCategory.Tabungan);
+  assert("Savings 2: InvestmentType Reksadana", t15.investmentType.value === "reksadana");
+  assert("Savings 2: Amount 1.000.000", t15.amount.value === 1000000);
+
+  const t16 = parseTransaction("beli emas logam mulia 1.5jt mandiri");
+  assert("Savings 3: Category Tabungan", t16.category.value === TransactionCategory.Tabungan);
+  assert("Savings 3: InvestmentType Emas", t16.investmentType.value === "emas");
+
+  const t17 = parseTransaction("setor saham 2.5jt cimb");
+  assert("Savings 4: InvestmentType Saham", t17.investmentType.value === "saham");
+
+  // --- BATCH 5: SMART TOKENIZER GUARD & OBJECT PROTECTION (6 TESTS) ---
+  const t18 = parseTransaction("topup gopay 50k bca");
+  assert("Tokenizer 1: Description preserves 'gopay'", t18.description.value.toLowerCase().includes("gopay"));
+  assert("Tokenizer 1: Amount 50.000", t18.amount.value === 50000);
+
+  const t19 = parseTransaction("transfer bank mandiri 100k");
+  assert("Tokenizer 2: Description preserves 'transfer'", t19.description.value.toLowerCase().includes("transfer"));
+  assert("Tokenizer 2: Amount 100.000", t19.amount.value === 100000);
+
+  const t20 = parseTransaction("topup dana 300k bca");
+  assert("Tokenizer 3: Description preserves 'dana'", t20.description.value.toLowerCase().includes("dana"));
+
+  // --- BATCH 6: TRANSPORT & LOCATION CONTEXT (6 TESTS) ---
+  const t21 = parseTransaction("tiket krl commuter 15k bca");
+  assert("Transport 1: Amount 15.000", t21.amount.value === 15000);
+  assert("Transport 1: Category Kebutuhan", t21.category.value === TransactionCategory.Kebutuhan);
+
+  const t22 = parseTransaction("belanja di krl mall 150k bca");
+  assert("Transport 2: Amount 150.000", t22.amount.value === 150000);
+  assert("Transport 2: Description preserved", t22.description.value.length > 0);
+
+  const t23 = parseTransaction("naik mrt jakarta 14k e-money");
+  assert("Transport 3: Category Kebutuhan", t23.category.value === TransactionCategory.Kebutuhan);
+
+  // --- BATCH 7: DIGITAL SUBSCRIPTIONS (4 TESTS) ---
+  const t24 = parseTransaction("langganan spotify premium 55k bca");
+  assert("Subscription 1: Merchant Spotify", t24.merchant.value === "Spotify");
+  assert("Subscription 1: Amount 55.000", t24.amount.value === 55000);
+
+  const t25 = parseTransaction("netflix 186rb cc bca");
+  assert("Subscription 2: Merchant Netflix", t25.merchant.value === "Netflix");
+  assert("Subscription 2: Amount 186.000", t25.amount.value === 186000);
+
+  // --- BATCH 8: PLAIN NUMBER & CONFIDENCE CLAMP (8 TESTS) ---
+  const t26 = parseTransaction("15000 kopi tuku");
+  assert("Plain Number 1: Nominal 15.000", t26.amount.value === 15000);
+  assert("Plain Number 1: Confidence >= 0.85", t26.amount.confidence >= 0.85);
+
+  const t27 = parseTransaction("75000 baju uniqlo");
+  assert("Plain Number 2: Nominal 75.000", t27.amount.value === 75000);
+
+  const t28 = parseTransaction("hanya teks tanpa nominal angka");
+  assert("Edge Case 1: Nominal 0", t28.amount.value === 0);
+  assert("Edge Case 1: aboveThreshold = false", (t28 as any).confidence?.aboveThreshold === false);
+
+  const t29 = parseTransaction("nasi goreng 15rb");
+  assert("Clamp Safety 1: Category confidence <= 1.0", t29.category.confidence <= 1.0);
+  assert("Clamp Safety 1: Amount confidence <= 1.0", t29.amount.confidence <= 1.0);
+
+  console.log("==================================================");
+  console.log(`  TOTAL TEST RESULT: ${passed} / ${total} (${((passed / total) * 100).toFixed(1)}%) PASSED`);
+  console.log("==================================================");
+
+  if (passed !== total) {
+    throw new Error(`Test suite failed: ${total - passed} tests failed!`);
+  }
 }
 
 runParserTests().catch((err) => {
-  console.error("[CI Unit Test Failed]:", err);
+  console.error("[CI Test Runner Error]:", err);
   process.exit(1);
 });

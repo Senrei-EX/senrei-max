@@ -67,6 +67,9 @@ export async function initLearnedMerchants(): Promise<void> {
                 if (!existing) {
                   await db.learnedMerchants.put({
                     token: key,
+                    merchant: item.canonical,
+                    confirmedCount: item.confirmations || 1,
+                    lastUsed: item.lastConfirmed || Date.now(),
                     raw: item.raw,
                     canonical: item.canonical,
                     category: item.category || "Umum",
@@ -87,32 +90,30 @@ export async function initLearnedMerchants(): Promise<void> {
     // 2. Populate In-Memory Cache from IndexedDB
     await getLearnedMerchantsAsync();
   } catch (err) {
-    console.warn("[LearnedMerchants SSOT] Init warning:", err);
+    console.error("[LearnedMerchants SSOT] Sync failed:", err);
   }
 }
 
-/** Single Unified SSOT function to learn a new merchant */
+/** Explicitly learn or increment a merchant entry */
 export async function learnMerchant(
-  raw: string,
-  canonical: string,
+  rawInput: string,
+  canonicalClean: string,
   category: MerchantCategory = "Umum",
   channel: MerchantChannel = "Offline Store",
   source: "user_correction" | "ai_high_confidence" = "user_correction"
 ): Promise<void> {
-  if (!raw || !canonical) return;
-
-  const key = raw.toLowerCase().trim();
-  const canonicalClean = canonical.trim();
+  const key = rawInput.toLowerCase().trim();
   if (!key || !canonicalClean) return;
 
-  // 1. Update In-Memory Cache for Instant Parser Lookups (<1ms)
-  const existingCache = inMemoryCache.find(m => m.raw.toLowerCase() === key);
-  if (existingCache) {
-    existingCache.confirmations++;
-    existingCache.lastConfirmed = Date.now();
-    existingCache.canonical = canonicalClean;
-    existingCache.category = category;
-    existingCache.channel = channel;
+  // 1. Update In-Memory Cache
+  const idx = inMemoryCache.findIndex(m => m.raw.toLowerCase().trim() === key);
+  if (idx >= 0) {
+    inMemoryCache[idx].canonical = canonicalClean;
+    inMemoryCache[idx].category = category;
+    inMemoryCache[idx].channel = channel;
+    inMemoryCache[idx].confirmations += 1;
+    inMemoryCache[idx].lastConfirmed = Date.now();
+    inMemoryCache[idx].source = source;
   } else {
     inMemoryCache.push({
       raw: key,
@@ -130,6 +131,9 @@ export async function learnMerchant(
     const existingDb = await db.learnedMerchants.get(key);
     if (existingDb) {
       await db.learnedMerchants.update(key, {
+        merchant: canonicalClean,
+        confirmedCount: (existingDb.confirmedCount || 1) + 1,
+        lastUsed: Date.now(),
         canonical: canonicalClean,
         category,
         channel,
@@ -139,6 +143,9 @@ export async function learnMerchant(
     } else {
       await db.learnedMerchants.put({
         token: key,
+        merchant: canonicalClean,
+        confirmedCount: 1,
+        lastUsed: Date.now(),
         raw: key,
         canonical: canonicalClean,
         category,
@@ -161,6 +168,8 @@ export function promoteLearnedMerchants(): MerchantEntry[] {
       canonicalName: m.canonical,
       aliases: [m.raw],
       category: m.category,
-      defaultChannel: m.channel,
+      channel: m.channel,
+      priority: 100,
+      source: "learned" as const,
     }));
 }

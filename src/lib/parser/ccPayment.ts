@@ -1,6 +1,7 @@
 import { ReasonedField } from "./types";
 import { matchFundingSourceFromText, FundingSourceInstance } from "../paymentRegistry";
 import { BillingPeriodIntent, PaymentAmountIntent } from "../billResolver";
+import { UTILITY_BILLS_DATA } from "../../data/keywords";
 
 export interface CCPaymentResult {
   isCcPayment: ReasonedField<boolean>;
@@ -12,11 +13,7 @@ export interface CCPaymentResult {
 }
 
 // Utility bills that MUST NOT trigger isCcPayment
-const UTILITY_BILL_KEYWORDS = [
-  "biznet", "indihome", "myrepublic", "firstmedia", "wifi", "pdam", "pam", "air pdam",
-  "listrik", "pln", "token listrik", "pbb", "pbb rumah", "bpjs", "spp", "sekolah", "kuliah", "kontrak",
-  "kos", "kontrakan", "sewa", "iuran", "sampah", "ipl"
-];
+const UTILITY_BILL_KEYWORDS = UTILITY_BILLS_DATA;
 
 /**
  * PayLater & CC Repayment Detection Engine

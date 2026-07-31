@@ -1,4 +1,5 @@
-import { ReasonedField, BillType } from "./types";
+import { ReasonedField, BillType, createReasonedField } from "./types";
+import { UTILITY_BILLS_DATA } from "../../data/keywords";
 
 export interface BillPaymentResult {
   isBillPayment: ReasonedField<boolean>;
@@ -8,14 +9,15 @@ export interface BillPaymentResult {
 export function detectBillPayment(textLower: string, isCcPayment: boolean): BillPaymentResult {
   if (isCcPayment) {
     return {
-      isBillPayment: { value: false, reason: "Pelunasan tagihan CC/PayLater", confidence: 1.0 },
-      billType: { value: null, reason: "Pelunasan tagihan CC/PayLater", confidence: 1.0 },
+      isBillPayment: createReasonedField(false, "Pelunasan tagihan CC/PayLater", 1.0),
+      billType: createReasonedField(null, "Pelunasan tagihan CC/PayLater", 1.0),
     };
   }
 
-  // Regex matching non-CC utility bills
-  const billMatch = textLower.match(/\b(?:bayar|bayarkan|lunas|lunasin|tagihan)\s+(?:tagihan\s+)?(pbb|pdam|pam|air|listrik|pln|token|pulsa|wifi|internet|indihome|biznet|firstmedia|myrepublic|iuran|sampah|spp|sekolah|kuliah|bpjs|asuransi)\b/i) ||
-                    textLower.match(/\b(pbb|pdam|pam|listrik|pln|indihome|biznet|firstmedia|myrepublic|bpjs|pbb\s+rumah)\b/i);
+  // Regex matching non-CC utility bills dynamically constructed from SSOT UTILITY_BILLS_DATA
+  const utilityPattern = UTILITY_BILLS_DATA.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const billMatch = textLower.match(new RegExp(`\\b(?:bayar|bayarkan|lunas|lunasin|tagihan)\\s+(?:tagihan\\s+)?(${utilityPattern})\\b`, "i")) ||
+                    textLower.match(new RegExp(`\\b(${utilityPattern})\\b`, "i"));
 
   if (billMatch) {
     let rawType = billMatch[1].toLowerCase().replace(/\s+/g, "");
@@ -23,29 +25,13 @@ export function detectBillPayment(textLower: string, isCcPayment: boolean): Bill
     const billType = rawType as BillType;
 
     return {
-      isBillPayment: {
-        value: true,
-        reason: `Pembayaran tagihan utilitas/rutin (${billType.toUpperCase()}) terdeteksi`,
-        confidence: 0.95,
-      },
-      billType: {
-        value: billType,
-        reason: `Jenis tagihan utilitas: ${billType.toUpperCase()}`,
-        confidence: 0.95,
-      },
+      isBillPayment: createReasonedField(true, `Pembayaran tagihan utilitas/rutin (${billType.toUpperCase()}) terdeteksi`, 0.95),
+      billType: createReasonedField(billType, `Jenis tagihan utilitas: ${billType.toUpperCase()}`, 0.95),
     };
   }
 
   return {
-    isBillPayment: {
-      value: false,
-      reason: "Bukan pembayaran tagihan utilitas/rutin",
-      confidence: 1.0,
-    },
-    billType: {
-      value: null,
-      reason: "Bukan pembayaran tagihan utilitas/rutin",
-      confidence: 1.0,
-    },
+    isBillPayment: createReasonedField(false, "Bukan pembayaran tagihan utilitas/rutin", 1.0),
+    billType: createReasonedField(null, "Bukan pembayaran tagihan utilitas/rutin", 1.0),
   };
 }
