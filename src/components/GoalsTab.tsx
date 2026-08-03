@@ -237,10 +237,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
         <div>
           <h3 className="font-display text-lg font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             <Target className="h-5 w-5 text-[var(--accent)]" />
-            Goals Personal
+            Tabungan
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Rencanakan & pantau goals tabungan kustom di luar Tangga Prioritas
+            Kelola & pantau progres tabungan kustom Anda
           </p>
         </div>
 
@@ -248,7 +248,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           onClick={() => setShowAddGoal(!showAddGoal)}
           className="px-3.5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm whitespace-nowrap shrink-0"
         >
-          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Goal</>}
+          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> + Tambah Tabungan</>}
         </button>
       </div>
 
@@ -258,55 +258,59 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           onSubmit={handleAddGoalSubmit}
           className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-scaleIn"
         >
-          <h4 className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Tambah Goal Impian Baru
-          </h4>
+          <div className="space-y-1">
+            <h4 className="text-sm font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Buat Tabungan Baru
+            </h4>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Buat tabungan untuk tujuan tertentu dan pantau progresnya hingga tercapai.
+            </p>
+          </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5 pt-1">
             <div>
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nama Goal</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block mb-1">NAMA TABUNGAN</label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: Laptop Kerja, Liburan ke Bali"
+                placeholder="Contoh: HP Baru, Liburan ke Bali, Nikah"
                 value={newGoalName}
                 onChange={(e) => setNewGoalName(e.target.value)}
-                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-medium"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nominal Goal (Rp)</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Rp 20.000.000"
-                  value={newGoalTarget}
-                  onChange={(e) => {
-                    const cleaned = e.target.value.replace(/[^0-9]/g, "");
-                    setNewGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
-                  }}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Target Tanggal (Opsional)</label>
-                <input
-                  type="date"
-                  value={newGoalDate}
-                  onChange={(e) => setNewGoalDate(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-sans"
-                />
-              </div>
+            <div>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block mb-1">TARGET TABUNGAN (RP)</label>
+              <input
+                type="text"
+                required
+                placeholder="Contoh: Rp 20.000.000"
+                value={newGoalTarget}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                  setNewGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
+                }}
+                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono font-bold"
+              />
             </div>
 
             <div>
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Sudah Terkumpul (Opsional, Rp)</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block mb-1">TARGET TANGGAL</label>
+              <input
+                type="date"
+                placeholder="Opsional"
+                value={newGoalDate}
+                onChange={(e) => setNewGoalDate(e.target.value)}
+                className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-sans"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block mb-1">SUDAH TERKUMPUL (OPSIONAL)</label>
               <input
                 type="text"
-                placeholder="Rp 0"
+                placeholder="Contoh: Rp 0"
                 value={newGoalCurrent}
                 onChange={(e) => {
                   const cleaned = e.target.value.replace(/[^0-9]/g, "");
@@ -317,13 +321,13 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
             </div>
 
             <div>
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Jenis Tabungan</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-bold block mb-1">SUMBER DANA</label>
               <CustomSelect
                 value={newGoalSubCategory}
                 onChange={(v) => setNewGoalSubCategory(v as "cash" | "investasi")}
-                buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
+                buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 pr-8 text-[var(--text-primary)] font-medium"
               >
-                <option value="cash">Tabungan Cash</option>
+                <option value="cash">Tabungan Tunai</option>
                 <option value="investasi">Investasi / Portofolio</option>
               </CustomSelect>
             </div>
@@ -331,9 +335,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
 
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
+            className="w-full py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer mt-2"
           >
-            Simpan Goal Impian
+            Simpan Tabungan
           </button>
         </form>
       )}
@@ -346,9 +350,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
               <Target className="h-6 w-6 stroke-[1.5]" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-[var(--text-secondary)]">Belum ada goal personal</p>
-              <p className="text-[10px] text-[var(--text-muted)] max-w-[240px] mx-auto leading-normal">
-                Beli gawai, liburan, atau kendaraan impian? Buat goal kustom sekarang!
+              <p className="text-xs font-bold text-[var(--text-secondary)]">Belum ada tabungan.</p>
+              <p className="text-[10px] text-[var(--text-muted)] max-w-[260px] mx-auto leading-normal">
+                Mulai menabung untuk tujuanmu, seperti HP baru, liburan, kendaraan, atau impian lainnya.
               </p>
             </div>
           </div>
