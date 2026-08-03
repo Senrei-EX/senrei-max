@@ -1376,7 +1376,7 @@ export default function App() {
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Target
+                Goals
               </button>
               <button
                 onClick={() => setGoalsSubTab("edukasi")}

@@ -237,10 +237,10 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
         <div>
           <h3 className="font-display text-lg font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             <Target className="h-5 w-5 text-[var(--accent)]" />
-            Target Impian Personal
+            Goals Personal
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Rencanakan & pantau target tabungan kustom di luar Tangga Prioritas
+            Rencanakan & pantau goals tabungan kustom di luar Tangga Prioritas
           </p>
         </div>
 
@@ -248,7 +248,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           onClick={() => setShowAddGoal(!showAddGoal)}
           className="px-3.5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm whitespace-nowrap shrink-0"
         >
-          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Target</>}
+          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Goal</>}
         </button>
       </div>
 
@@ -259,16 +259,16 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-scaleIn"
         >
           <h4 className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Tambah Target Impian Baru
+            <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Tambah Goal Impian Baru
           </h4>
 
           <div className="space-y-3">
             <div>
-              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nama Target</label>
+              <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nama Goal</label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: Motor NMax Baru, Liburan ke Bali"
+                placeholder="Contoh: Laptop Kerja, Liburan ke Bali"
                 value={newGoalName}
                 onChange={(e) => setNewGoalName(e.target.value)}
                 className="w-full text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
@@ -277,7 +277,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nominal Target (Rp)</label>
+                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Nominal Goal (Rp)</label>
                 <input
                   type="text"
                   required
@@ -292,7 +292,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Tanggal Target (Opsional)</label>
+                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Target Tanggal (Opsional)</label>
                 <input
                   type="date"
                   value={newGoalDate}
@@ -333,7 +333,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
             type="submit"
             className="w-full py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
           >
-            Simpan Target Impian
+            Simpan Goal Impian
           </button>
         </form>
       )}
@@ -346,9 +346,9 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
               <Target className="h-6 w-6 stroke-[1.5]" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-[var(--text-secondary)]">Belum ada target personal</p>
+              <p className="text-xs font-bold text-[var(--text-secondary)]">Belum ada goal personal</p>
               <p className="text-[10px] text-[var(--text-muted)] max-w-[240px] mx-auto leading-normal">
-                Beli gawai, liburan, atau kendaraan impian? Buat target kustom sekarang dan dapatkan saran instrumen finansial terbaik.
+                Beli gawai, liburan, atau kendaraan impian? Buat goal kustom sekarang!
               </p>
             </div>
           </div>
@@ -372,25 +372,25 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                     <div className="flex items-center gap-2 mb-1">
                       <Edit2 className="h-4 w-4 text-[var(--accent)] animate-pulse" />
                       <span className="text-xs font-bold text-[var(--text-primary)] font-mono uppercase tracking-wider">
-                        Edit Target Tabungan
+                        Edit Goal Impian
                       </span>
                     </div>
 
                     <div className="space-y-3">
                       <div>
-                        <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Nama Target</label>
+                        <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Nama Goal</label>
                         <input
                           type="text"
                           value={editGoalName}
                           onChange={(e) => setEditGoalName(e.target.value)}
-                          placeholder="Nama Target (misal: Beli Laptop)"
+                          placeholder="Nama Goal (misal: Beli Laptop)"
                           className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-sans focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Nominal Target</label>
+                          <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Nominal Goal</label>
                           <input
                             type="text"
                             value={editGoalTarget}
@@ -398,12 +398,12 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                               const cleaned = e.target.value.replace(/[^0-9]/g, "");
                               setEditGoalTarget(cleaned ? formatIDR(parseInt(cleaned)) : "");
                             }}
-                            placeholder="Nominal Target"
+                            placeholder="Nominal Goal"
                             className="w-full text-xs rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Tanggal Target (Opsional)</label>
+                          <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold block mb-1">Target Tanggal (Opsional)</label>
                           <input
                             type="date"
                             value={editGoalDate}
@@ -436,7 +436,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                       <div className="space-y-0.5">
                         <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)] tracking-wider flex items-center gap-1.5">
                           <Coins className="h-3 w-3 text-[var(--accent)]" />
-                          {isCompleted ? "Tercapai 🎉" : "Target Aktif"}
+                          {isCompleted ? "Tercapai 🎉" : "Goal Aktif"}
                         </span>
                         <h4 className="text-base font-black tracking-tight text-[var(--text-primary)]">
                           {g.name}
@@ -444,7 +444,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                         {g.targetDate && (
                           <span className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1 mt-1">
                             <CalendarDays className="h-3.5 w-3.5 text-[var(--accent)]" />
-                            Target: {new Date(g.targetDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                            Target Tanggal: {new Date(g.targetDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                           </span>
                         )}
                       </div>
@@ -460,14 +460,14 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                         <button
                           onClick={() => handleStartEdit(g)}
                           className="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-emerald-55 hover:text-[var(--accent)] text-[var(--text-secondary)] transition-colors cursor-pointer"
-                          title="Edit Target"
+                          title="Edit Goal"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteGoal(g.id)}
                           className="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)] text-[var(--text-secondary)] transition-colors cursor-pointer"
-                          title="Hapus Target"
+                          title="Hapus Goal"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -534,7 +534,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
                     {activeDepositGoalId === g.id ? (
                       <div className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3 animate-fadeIn">
                         <div className="flex justify-between items-center">
-                          <span className="text-[10px] uppercase font-bold text-[var(--accent)]">Catat Tabungan ke Target Ini</span>
+                          <span className="text-[10px] uppercase font-bold text-[var(--accent)]">Catat Tabungan ke Goal Ini</span>
                           <button 
                             type="button"
                             onClick={() => setActiveDepositGoalId(null)}
