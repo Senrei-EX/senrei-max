@@ -1,5 +1,5 @@
 import { ReasonedField, MerchantChannel, MerchantResolution, ResolutionType } from "./types";
-import { findMerchant, canonicalizeMerchant, MerchantEntry } from "../merchantGazetteer";
+import { findMerchant, canonicalizeMerchant, MerchantEntry, MerchantCategory } from "../merchantGazetteer";
 import { detectPatternMerchant, PatternMatchResult } from "./merchantPatterns";
 import { 
   JAJAN_KEYWORDS_DATA, 
@@ -156,8 +156,8 @@ export function detectMerchant(
   }
 
   // ======== Category Detection ========
-  let merchantCategory = patternCategory || "Umum";
-  if (!patternCategory) {
+  let merchantCategory: MerchantCategory = (gazetteerMatch?.category as MerchantCategory) || patternCategory || "Umum";
+  if (!gazetteerMatch && !patternCategory) {
     if (hasMatch(textLower, KOPI_CEMILAN_KW)) merchantCategory = "Kopi & Cemilan";
     else if (hasMatch(textLower, MAKAN_POKOK_KW)) merchantCategory = "Makanan Pokok";
     else if (hasMatch(textLower, KESEHATAN_KW)) merchantCategory = "Kesehatan";

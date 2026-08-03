@@ -643,8 +643,6 @@ export default function TransactionForm({
                   if (cat === TransactionCategory.Tabungan) {
                     setAllocationLink("");
                     setMerchantCategory("Investasi");
-                  } else {
-                    setMerchantCategory("Umum");
                   }
                 }}
                 buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
