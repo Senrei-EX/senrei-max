@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Transaction, TransactionCategory } from "../types";
-import { Calendar, Wallet, ShoppingBag, PiggyBank } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 
 interface ActivityHeatmapProps {
   transactions: Transaction[];
@@ -25,9 +25,24 @@ export default function ActivityHeatmap({
   onEditTransaction,
   onDeleteTransaction
 }: ActivityHeatmapProps) {
+  const [currentDate, setCurrentDate] = useState(new Date());
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  const handlePrevMonth = () => {
+    setCurrentDate(new Date(year, month - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentDate(new Date(year, month + 1, 1));
+  };
+
+  const handleResetToToday = () => {
+    setCurrentDate(new Date());
+  };
+
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
 
   const firstDayOfMonth = new Date(year, month, 1);
   const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
@@ -75,24 +90,57 @@ export default function ActivityHeatmap({
 
   return (
     <div className="flex flex-col gap-4 p-5 bg-[var(--card)] rounded-2xl border border-[var(--border)] shadow-sm">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-1.5">
             <Calendar className="h-4 w-4 text-[var(--accent)]" /> Kalender Dana
           </h3>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Grafik aktivitas transaksi bulan {monthNames[month]}
+            Aktivitas transaksi bulan {monthNames[month]} {year}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 text-[9px] text-[var(--text-secondary)] font-mono">
-          <span>0</span>
-          <div className="w-2.5 h-2.5 rounded bg-[var(--card)] border border-[var(--border-light)]" />
-          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)] border border-[var(--accent)]/20" />
-          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)]/70 border border-[var(--accent)]/20/30" />
-          <div className="w-2.5 h-2.5 rounded bg-[var(--accent-hover)]" />
-          <div className="w-2.5 h-2.5 rounded bg-[var(--accent)]" />
-          <span>750k+</span>
+        <div className="flex items-center gap-2">
+          {/* Navigation Controls */}
+          <div className="flex items-center gap-1 bg-[var(--tab-bar)] p-1 rounded-xl border border-[var(--border)]">
+            <button
+              onClick={handlePrevMonth}
+              className="p-1 rounded-lg hover:bg-[var(--card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              title="Bulan Sebelumnya"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-xs font-bold px-2 text-[var(--text-primary)] min-w-[90px] text-center">
+              {monthNames[month]} {year}
+            </span>
+            <button
+              onClick={handleNextMonth}
+              className="p-1 rounded-lg hover:bg-[var(--card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              title="Bulan Berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {!isCurrentMonth && (
+            <button
+              onClick={handleResetToToday}
+              className="p-1.5 rounded-xl bg-[var(--accent-light)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-all text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              title="Kembali ke Bulan Ini"
+            >
+              <RotateCcw className="h-3 w-3" /> Bulan Ini
+            </button>
+          )}
+
+          <div className="flex items-center gap-1 text-[9px] text-[var(--text-secondary)] font-mono ml-1 hidden sm:flex">
+            <span>0</span>
+            <div className="w-2.5 h-2.5 rounded bg-[var(--card)] border border-[var(--border-light)]" />
+            <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)] border border-[var(--accent)]/20" />
+            <div className="w-2.5 h-2.5 rounded bg-[var(--accent-light)]/70 border border-[var(--accent)]/20/30" />
+            <div className="w-2.5 h-2.5 rounded bg-[var(--accent-hover)]" />
+            <div className="w-2.5 h-2.5 rounded bg-[var(--accent)]" />
+            <span>750k+</span>
+          </div>
         </div>
       </div>
 
