@@ -2202,46 +2202,31 @@ function UnifiedDebtAndInstallmentWidget({
                         </div>
                       )}
 
-                      {regularTxs.length > 0 && (() => {
-                        const isShowAll = Boolean(showAllTxsCardId[card.id]);
-                        const displayedTxs = isShowAll ? regularTxs : regularTxs.slice(0, 8);
-                        return (
-                          <div className="space-y-1.5">
-                            <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1">
-                              <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran ({regularTxs.length})
-                            </span>
-                            {displayedTxs.map(tx => (
-                              <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
-                                <div className="min-w-0">
-                                  <span className="text-[10px] font-medium text-[var(--text-primary)] block truncate">{tx.description}</span>
-                                  <div className="flex items-center gap-1 mt-0.5">
-                                    {tx.aiDetails?.merchantChannel && (
-                                      <span className="text-[8px] text-fuchsia-600 font-medium">
-                                        {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji}
-                                      </span>
-                                    )}
-                                    <span className="text-[8px] text-[var(--text-muted)] font-mono">
-                                      {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                      {regularTxs.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1">
+                            <ShoppingBag className="h-3 w-3" /> Tagihan & Pengeluaran ({regularTxs.length})
+                          </span>
+                          {regularTxs.map(tx => (
+                            <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--border-light)] last:border-0">
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-medium text-[var(--text-primary)] block truncate">{tx.description}</span>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  {tx.aiDetails?.merchantChannel && (
+                                    <span className="text-[8px] text-fuchsia-600 font-medium">
+                                      {getMerchantChannelMeta(tx.aiDetails?.merchantChannel).emoji}
                                     </span>
-                                  </div>
+                                  )}
+                                  <span className="text-[8px] text-[var(--text-muted)] font-mono">
+                                    {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(tx.timestamp))}
+                                  </span>
                                 </div>
-                                <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] shrink-0">{formatIDR(tx.amount)}</span>
                               </div>
-                            ))}
-                            {regularTxs.length > 8 && (
-                              <button
-                                type="button"
-                                onClick={() => setShowAllTxsCardId(prev => ({ ...prev, [card.id]: !prev[card.id] }))}
-                                className="w-full text-[9px] text-[var(--accent)] font-semibold text-center hover:underline py-1 cursor-pointer"
-                              >
-                                {isShowAll
-                                  ? "Sembunyikan Sebagian (8 Transaksi)"
-                                  : `+${regularTxs.length - 8} transaksi lainnya (Tampilkan Semua)`}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })()}
+                              <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] shrink-0">{formatIDR(tx.amount)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       {paymentTxs.length > 0 && (
                         <div className="space-y-1.5">
