@@ -47,8 +47,9 @@ export default function CustomSelect({ value, onChange, children, className = ""
     }
   });
 
-  const strValue = String(value);
-  const selected = flatOptions.find((o) => String(o.value) === strValue);
+  const strValue = String(value || "");
+  const selected = flatOptions.find((o) => String(o.value) === strValue) ||
+                   flatOptions.find((o) => String(o.value).toLowerCase() === strValue.toLowerCase());
   const displayLabel = selected?.label || placeholder || "Pilih...";
 
   const close = useCallback(() => {

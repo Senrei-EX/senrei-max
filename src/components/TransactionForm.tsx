@@ -680,10 +680,10 @@ export default function TransactionForm({
                     if (isCcPayment) {
                       return m.id !== "Credit Card" && m.id !== "PayLater";
                     }
-                    if (preferredPaymentMethods.length > 0) {
-                      return preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
-                    }
-                    return true;
+                    const mIdLow = m.id.toLowerCase();
+                    const currentDetailLow = (paymentMethodDetail || "").toLowerCase();
+                    const isPref = preferredPaymentMethods.some(p => p.toLowerCase() === mIdLow);
+                    return preferredPaymentMethods.length === 0 || isPref || mIdLow === currentDetailLow;
                   }).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
@@ -763,7 +763,13 @@ export default function TransactionForm({
                     validFundingCats.map(catName => {
                       const sourcesInCat = allFundingSources
                         .filter(s => s.category === catName)
-                        .filter(s => preferredFundingSources.length === 0 || preferredFundingSources.includes(s.id) || s.id === fundingSource || s.isPersonal)
+                        .filter(s => {
+                          if (preferredFundingSources.length === 0) return true;
+                          const sIdLow = s.id.toLowerCase();
+                          const fSourceLow = (fundingSource || "").toLowerCase();
+                          const isPref = preferredFundingSources.some(p => p.toLowerCase() === sIdLow);
+                          return isPref || sIdLow === fSourceLow || s.isPersonal;
+                        })
                         .sort((a, b) => {
                           const aPref = preferredFundingSources.includes(a.id) ? 0 : 1;
                           const bPref = preferredFundingSources.includes(b.id) ? 0 : 1;
