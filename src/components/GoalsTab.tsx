@@ -248,7 +248,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           onClick={() => setShowAddGoal(!showAddGoal)}
           className="px-3.5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm whitespace-nowrap shrink-0"
         >
-          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> + Tambah Tabungan</>}
+          {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Tambah Tabungan</>}
         </button>
       </div>
 
