@@ -404,6 +404,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
   const detailedBreakdown = useMemo(() => {
     const pokokSums: Record<string, number> = {};
     const jajanSums: Record<string, number> = {};
+    const tetapSums: Record<string, number> = {};
 
     currentMonthTransactions.forEach(tx => {
       const label = resolveMerchantDisplayCategory(tx.category, tx.aiDetails?.merchantCategory);
@@ -412,11 +413,14 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
         pokokSums[label] = (pokokSums[label] || 0) + tx.amount;
       } else if (tx.category === TransactionCategory.Keinginan) {
         jajanSums[label] = (jajanSums[label] || 0) + tx.amount;
+      } else if (tx.category === TransactionCategory.Tetap) {
+        tetapSums[label] = (tetapSums[label] || 0) + tx.amount;
       }
     });
 
     const totalPokok = Object.values(pokokSums).reduce((a, b) => a + b, 0);
     const totalJajan = Object.values(jajanSums).reduce((a, b) => a + b, 0);
+    const totalTetap = Object.values(tetapSums).reduce((a, b) => a + b, 0);
 
     const pokokList = Object.entries(pokokSums).map(([name, amount]) => ({
       name,
@@ -430,7 +434,13 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
       percentage: totalJajan > 0 ? Math.round((amount / totalJajan) * 100) : 0,
     })).sort((a, b) => b.amount - a.amount);
 
-    return { pokokList, jajanList, totalPokok, totalJajan };
+    const tetapList = Object.entries(tetapSums).map(([name, amount]) => ({
+      name,
+      amount,
+      percentage: totalTetap > 0 ? Math.round((amount / totalTetap) * 100) : 0,
+    })).sort((a, b) => b.amount - a.amount);
+
+    return { pokokList, jajanList, tetapList, totalPokok, totalJajan, totalTetap };
   }, [currentMonthTransactions]);
 
   // 6. DANA DARURAT (real, from db.stages dana_darurat)
@@ -595,6 +605,47 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
               <p className="text-xl font-mono font-black text-[#065f46]">{formatIDR(siklusStats.cycleRemaining)}</p>
             </div>
           </div>
+
+          {/* Card Alokasi Pendapatan & Komitmen Tetap (Analisis Only) */}
+          {monthlyIncome > 0 && (
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 shadow-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] text-[var(--accent)] font-black uppercase tracking-wider flex items-center gap-1.5">
+                  <Compass className="h-3.5 w-3.5 text-[var(--accent)]" /> Alokasi Gaji & Komitmen Bulanan
+                </span>
+                <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">
+                  {formatIDR(monthlyIncome)} / bln
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
+                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Kos / Sewa</span>
+                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                    {formatIDR(profile?.fixedRentAmount || 0)}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
+                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Buffer Tetap (10%)</span>
+                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                    {formatIDR(Math.round(monthlyIncome * (profile?.bufferRatio || 0.10)))}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
+                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Target Tabungan</span>
+                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                    {formatIDR(profile?.monthlySavingsContribution || 0)}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--accent-light)]/20 border border-[var(--accent)]/30 space-y-0.5">
+                  <span className="text-[9px] text-[var(--accent)] uppercase tracking-wider font-extrabold block">Limit Harian (Variabel)</span>
+                  <p className="text-xs font-mono font-black text-[var(--accent)]">
+                    ≈{formatIDR(dailyLimit)}/hari
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Sisa Aman Hari Ini — Widget Tier 1 #1 */}
           {(() => {
@@ -850,6 +901,37 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                 </div>
               ) : (
                 <p className="text-[10px] text-[var(--text-secondary)] italic">Belum ada pengeluaran Jajan bulan ini.</p>
+              )}
+            </div>
+
+            {/* Section 3: Tetap & Subskripsi */}
+            <div className="bg-[var(--card)] border border-[var(--border)] p-4 rounded-2xl space-y-3">
+              <h3 className="font-display text-xs font-black text-[var(--text-primary)] flex items-center gap-1.5 uppercase tracking-wider">
+                <CalendarRange className="h-3.5 w-3.5 text-[var(--accent)]" /> Rincian Biaya Tetap & Subskripsi
+              </h3>
+              {detailedBreakdown.tetapList.length > 0 ? (
+                <div className="space-y-2.5">
+                  {detailedBreakdown.tetapList.map((item) => {
+                    const maxAmt = detailedBreakdown.tetapList[0]?.amount || 1;
+                    const barPct = (item.amount / maxAmt) * 100;
+                    return (
+                      <div key={item.name} className="space-y-1">
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span className="text-[var(--text-primary)] font-medium">{item.name}</span>
+                          <div className="text-right font-mono">
+                            <span className="text-[var(--text-primary)] font-bold">{formatIDR(item.amount)}</span>
+                            <span className="text-[var(--text-secondary)] ml-1.5 text-[10px]">({item.percentage}%)</span>
+                          </div>
+                        </div>
+                        <div className="h-1.5 w-full bg-[var(--tab-bar)] rounded-full overflow-hidden">
+                          <div className="h-full bg-slate-400 rounded-full" style={{ width: `${barPct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[10px] text-[var(--text-secondary)] italic">Belum ada pengeluaran Tetap / Subskripsi bulan ini.</p>
               )}
             </div>
           </div>
