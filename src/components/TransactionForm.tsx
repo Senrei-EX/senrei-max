@@ -166,12 +166,26 @@ export default function TransactionForm({
   useEffect(() => {
     if (initialData) {
       if (initialData.source === "ai_parsed" && initialData.aiDetails) {
-        // Form receiving AI parser handoff: store is already updated in draftAdapter!
+        transactionDraftStore.initializeDraft({
+          description: initialData.description || initialData.aiDetails.item || null,
+          amount: initialData.amount || null,
+          category: (initialData.category as any) || TransactionCategory.Keinginan,
+          paymentMethodDetail: (initialData.aiDetails?.paymentMethodDetail as any) || "QRIS",
+          fundingSourceId: initialData.aiDetails?.fundingSource || "BCA",
+          merchantChannel: (initialData.aiDetails?.merchantChannel as any) || "Offline Store",
+          merchant: initialData.aiDetails?.merchant || null,
+          merchantCategory: (initialData.aiDetails?.merchantCategory as any) || "Umum",
+          isInstallment: Boolean(initialData.isInstallment),
+          tenor: initialData.tenor ? (`${initialData.tenor} Bulan` as any) : null,
+          isCcPayment: Boolean(initialData.isCcPayment),
+          paidCardId: initialData.paidCardId || null,
+          transactionDate: formatDateForInput(initialData.timestamp || Date.now()),
+        });
       } else {
         transactionDraftStore.initializeDraft({
           description: initialData.description || null,
           amount: initialData.amount || null,
-          category: (initialData.category as any) || "Kebutuhan",
+          category: (initialData.category as any) || TransactionCategory.Kebutuhan,
           paymentMethodDetail: (initialData.aiDetails?.paymentMethodDetail as any) || "QRIS",
           fundingSourceId: initialData.aiDetails?.fundingSource || "BCA",
           merchantChannel: (initialData.aiDetails?.merchantChannel as any) || "Offline Store",
@@ -666,6 +680,9 @@ export default function TransactionForm({
                     if (isCcPayment) {
                       return m.id !== "Credit Card" && m.id !== "PayLater";
                     }
+                    if (preferredPaymentMethods.length > 0) {
+                      return preferredPaymentMethods.includes(m.id) || m.id === paymentMethodDetail;
+                    }
                     return true;
                   }).map(m => (
                     <option key={m.id} value={m.id}>{m.label}</option>
@@ -746,6 +763,7 @@ export default function TransactionForm({
                     validFundingCats.map(catName => {
                       const sourcesInCat = allFundingSources
                         .filter(s => s.category === catName)
+                        .filter(s => preferredFundingSources.length === 0 || preferredFundingSources.includes(s.id) || s.id === fundingSource || s.isPersonal)
                         .sort((a, b) => {
                           const aPref = preferredFundingSources.includes(a.id) ? 0 : 1;
                           const bPref = preferredFundingSources.includes(b.id) ? 0 : 1;

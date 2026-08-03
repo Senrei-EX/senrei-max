@@ -144,6 +144,17 @@ async function runParserTests() {
   assert("Clamp Safety 1: Category confidence <= 1.0", t29.category.confidence <= 1.0);
   assert("Clamp Safety 1: Amount confidence <= 1.0", t29.amount.confidence <= 1.0);
 
+  // --- BATCH 9: USER REPORTED REGRESSION CASES ---
+  const t30 = parseTransaction("kopi susu bloom 18k qris bca");
+  assert("User Case 1: Amount 18.000", t30.amount.value === 18000);
+  assert("User Case 1: Merchant Bloom", t30.merchant.value === "Bloom");
+  assert("User Case 1: PaymentMethod QRIS", t30.paymentMethodDetail.value === "QRIS");
+  assert("User Case 1: FundingSource BCA", t30.fundingSource.value === "BCA");
+
+  const t31 = parseTransaction("sei sapi 20k tokopedia card");
+  assert("User Case 2: Amount 20.000", t31.amount.value === 20000);
+  assert("User Case 2: Merchant Sei Sapi Seindonesia", t31.merchant.value === "Sei Sapi Seindonesia");
+
   console.log("==================================================");
   console.log(`  TOTAL TEST RESULT: ${passed} / ${total} (${((passed / total) * 100).toFixed(1)}%) PASSED`);
   console.log("==================================================");

@@ -52,6 +52,8 @@ export function sanitizeDescription(
   } else {
     cleaned = cleaned
       .replace(/(?:pakai|dengan|via|pake|menggunakan|kartu|card)\s*(?:qris|cash|gopay|ovo|dana|transfer|paylater|cash|tunai|credit card|cc|kartu kredit|debit|kartu debit|spaylater|kredivo|mandiri|bca|bri|cimb|tokopedia\s+card|bank\s+\w+)/gi, "")
+      .replace(/\b(?:tokopedia\s+card|credit\s+card|kartu\s+kredit|debit\s+card|kartu\s+debit|spaylater|gopaylater|kredivo|akulaku|qris)\b/gi, "")
+      .replace(/\b(?:bca|mandiri|bni|bri|cimb)\b/gi, "")
       .replace(/\b(?:pakai|pake|via|dengan|menggunakan)\b/gi, "")
       .replace(/\bdana\b(?!\s+(?:darurat|pensiun|menikah|liburan|tabungan|pendidikan|pribadi))/gi, "")
       .replace(/(?:untuk|ke|di)\s*(?:tabungan|tabung|simpan|celengan|investasi)/gi, "")
@@ -63,12 +65,6 @@ export function sanitizeDescription(
   if (detectedLocation) {
     const escLoc = detectedLocation.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     cleaned = cleaned.replace(new RegExp(`\\b(?:di|@|at)\\s+${escLoc}\\b`, "gi"), "").trim();
-  }
-
-  // 5. Remove merchant name from item text
-  if (merchantName) {
-    const escMerch = merchantName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    cleaned = cleaned.replace(new RegExp(`(?:\\b(?:di|dari|pada|ke|at|@)\\s+)?\\b${escMerch}\\b`, "gi"), "").replace(/\s+/g, " ").trim();
   }
 
   // Clean trailing or leading dangling prepositions

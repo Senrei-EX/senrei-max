@@ -47,6 +47,7 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "point_coffee", canonicalName: "Point Coffee", aliases: ["point coffee", "point cofe"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "tomoro_coffee", canonicalName: "Tomoro Coffee", aliases: ["tomoro", "tomoro coffee"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 90, source: "builtin" },
   { id: "koi_the", canonicalName: "KOI Thé", aliases: ["koi", "koi the", "koi thé"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 85, source: "builtin" },
+  { id: "sei_sapi", canonicalName: "Sei Sapi Seindonesia", aliases: ["sei sapi", "sei sapi seindonesia", "seisapi"], category: "Makanan Pokok", channel: "Offline Store", priority: 95, source: "builtin" },
   { id: "gokana", canonicalName: "Gokana", aliases: ["gokana", "gokana ramen"], category: "Kopi & Cemilan", channel: "Offline Store", priority: 85, source: "builtin" },
 
   // --- MAKANAN POKOK (50+) ---
@@ -178,6 +179,9 @@ export function findMerchant(text: string): MerchantEntry | null {
     if (entry.priority <= highestPriority) continue;
 
     for (const alias of entry.aliases) {
+      if (alias.toLowerCase() === "tokopedia" && /\btokopedia\s+card\b/i.test(lowercase)) {
+        continue;
+      }
       const regex = new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, "i");
       if (regex.test(lowercase)) {
         bestMatch = entry;

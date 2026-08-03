@@ -14,6 +14,11 @@ export type AmountSource =
   | "UNRESOLVED";
 
 export type CategoryDraft =
+  | TransactionCategory
+  | "kebutuhan"
+  | "keinginan"
+  | "tabungan"
+  | "tetap"
   | "Kebutuhan"
   | "Keinginan"
   | "Tabungan"

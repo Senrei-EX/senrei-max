@@ -44,7 +44,8 @@ const EXCLUDED_MERCHANT_NAMES = new Set([
   "cimb", "cimb niaga", "bank cimb", "jago", "bank jago", "seabank", "blu", "bank blu",
   "permata", "permatabank", "danamon", "bank danamon", "btn", "bank btn", "ocbc", "maybank",
   "gopay", "dana", "ovo", "shopeepay", "linkaja", "spaylater", "gopaylater", "kredivo", "akulaku",
-  "qris", "transfer", "cash", "debit", "kredit", "credit", "paylater", "va", "virtual account"
+  "qris", "transfer", "cash", "debit", "kredit", "credit", "paylater", "va", "virtual account",
+  "tokopedia card", "tokopediacard", "shopee paylater"
 ]);
 
 // ======================== MAIN PIPELINE ========================
@@ -116,10 +117,7 @@ export function detectMerchant(
   }
 
   // ======== Step 5: Validation & Exclusion ========
-  if (merchantName && (
-    EXCLUDED_MERCHANT_NAMES.has(merchantName.toLowerCase()) ||
-    /\btokopedia\s+card\b/i.test(textLower)
-  )) {
+  if (merchantName && EXCLUDED_MERCHANT_NAMES.has(merchantName.toLowerCase())) {
     merchantName = null;
     resolutionType = "unresolved";
     confidence = 0;

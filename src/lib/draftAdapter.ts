@@ -1,4 +1,5 @@
 import { ParsedTransaction } from "./parser/types";
+import { TransactionCategory } from "../types";
 import { 
   TransactionDraft, 
   CategoryDraft, 
@@ -21,11 +22,11 @@ export function mapParserResultToDraftPatch(
   userCards: FundingSourceInstance[] = []
 ): Partial<TransactionDraft> {
   // 1. Map Category
-  let category: CategoryDraft = "Keinginan";
+  let category: any = TransactionCategory.Keinginan;
   const catRaw = String(parsed.category.value || "").toLowerCase();
-  if (catRaw === "kebutuhan") category = "Kebutuhan";
-  else if (catRaw === "tabungan") category = "Tabungan";
-  else if (catRaw === "tetap") category = "Tetap (Tagihan & Langganan)";
+  if (catRaw === "kebutuhan") category = TransactionCategory.Kebutuhan;
+  else if (catRaw === "tabungan") category = TransactionCategory.Tabungan;
+  else if (catRaw === "tetap") category = TransactionCategory.Tetap;
 
   // 2. Map PaymentMethodDetail
   let paymentMethodDetail: PaymentMethodDetailDraft = "QRIS";
