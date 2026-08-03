@@ -233,20 +233,20 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
   return (
     <div className="space-y-4.5">
       {/* HEADER SECTION */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-lg font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             <Target className="h-5 w-5 text-[var(--accent)]" />
-            Target Tabungan Kustom
+            Target Impian Personal
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Kelola target menabung personal di luar Tangga Prioritas utama
+            Rencanakan & pantau target tabungan kustom di luar Tangga Prioritas
           </p>
         </div>
 
         <button
           onClick={() => setShowAddGoal(!showAddGoal)}
-          className="p-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+          className="px-3.5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm whitespace-nowrap shrink-0"
         >
           {showAddGoal ? "Tutup" : <><Plus className="h-3.5 w-3.5 stroke-[3]" /> Buat Target</>}
         </button>
@@ -259,7 +259,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
           className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm space-y-4 animate-scaleIn"
         >
           <h4 className="text-xs font-black uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Form Target Tabungan Baru
+            <Sparkles className="h-4 w-4 text-[var(--accent)]" /> Tambah Target Impian Baru
           </h4>
 
           <div className="space-y-3">
@@ -333,7 +333,7 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
             type="submit"
             className="w-full py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-md active:scale-95 cursor-pointer"
           >
-            Simpan Target Tabungan
+            Simpan Target Impian
           </button>
         </form>
       )}

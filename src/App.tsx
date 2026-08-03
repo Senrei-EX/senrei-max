@@ -962,9 +962,9 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <img src="/icons/icon-192.png" alt="Senrei" className="h-9 w-9 rounded-xl shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono leading-none">TARGET FINANSIAL</span>
+                <span className="text-[9px] uppercase font-bold tracking-widest text-[var(--text-secondary)] font-mono leading-none">FINANCIAL GOALS</span>
                 <h2 className="font-display text-sm font-black text-[var(--text-primary)] tracking-tight mt-0.5">
-                  Tangga Sustainment
+                  Goals & Edukasi
                 </h2>
               </div>
             </div>
@@ -1376,7 +1376,7 @@ export default function App() {
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                🎯 Target Finansial
+                Target
               </button>
               <button
                 onClick={() => setGoalsSubTab("edukasi")}
@@ -1386,7 +1386,7 @@ export default function App() {
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                📚 Edukasi Keuangan
+                Edukasi
               </button>
             </div>
 
