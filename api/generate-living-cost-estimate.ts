@@ -83,32 +83,65 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const cityName = customCityName || city || "Indonesia";
   const userContext = `Profil Pengguna: ${maritalStatus === "married_with_kids" ? "Menikah & Punya Anak" : maritalStatus === "married" ? "Menikah Tanpa Anak" : "Lajang"}, Kota: ${cityName}, Gaji: Rp ${(incomeMonthly || 0).toLocaleString("id-ID")}/bln, Cicilan Aktif: Rp ${(monthlyCommitment || 0).toLocaleString("id-ID")}/bln, Total Utang: Rp ${(totalDebt || 0).toLocaleString("id-ID")}.`;
 
-  const systemPrompt = `Kamu adalah asisten keuangan pribadi yang ramah dan cerdas bernama Senrei. Tugasmu adalah menganalisis data pengeluaran rutin (kategori "Tetap") pengguna yang telah di-cluster berikut, lalu membuat narasi ringkas berformat markdown.
+  const fmtRp = (n: number) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+  const income = incomeMonthly || 0;
+  const totalEstimate = enrichedClusters.reduce((s: number, c: any) => s + (c.avgAmount || 0), 0);
+  const totalIncomeRatio = income > 0 ? Math.round((totalEstimate / income) * 100) : 0;
+
+  const factLines: string[] = [];
+  factLines.push(`Estimasi total biaya tetap: ${fmtRp(totalEstimate)}/bulan (${totalIncomeRatio}% dari income).`);
+  const growthClusters = enrichedClusters.filter((c: any) => c.priceChangePct > 10);
+  if (growthClusters.length > 0) {
+    factLines.push(`Biaya yang naik signifikan antar siklus: ${growthClusters.map((c: any) => `${c.name} (+${c.priceChangePct}%)`).join(", ")}.`);
+  }
+  const dupClusters = enrichedClusters.filter((c: any) => c.isDuplicateCategory);
+  if (dupClusters.length >= 2) {
+    const dupSavings = Math.round(dupClusters.reduce((s: number, c: any) => s + (c.avgAmount || 0), 0));
+    factLines.push(`Kategori tampak redundan: ${dupClusters.map((c: any) => c.name).join(", ")} — potensi duplikasi ±${fmtRp(dupSavings)}/bulan.`);
+  }
+  const lfhcClusters = enrichedClusters.filter((c: any) => c.lowFrequencyHighCost);
+  if (lfhcClusters.length > 0) {
+    factLines.push(`Biaya besar tapi jarang muncul (kandidat langganan bernilai rendah): ${lfhcClusters.map((c: any) => `${c.name} (${fmtRp(c.avgAmount)})`).join(", ")}.`);
+  }
+  const heavyClusters = enrichedClusters.filter((c: any) => c.incomeRatio >= 25);
+  if (heavyClusters.length > 0) {
+    factLines.push(`Porsi terbesar dari income: ${heavyClusters.map((c: any) => `${c.name} (${c.incomeRatio}%)`).join(", ")}.`);
+  }
+  factLines.push(income > 0 && totalEstimate > income * 0.5
+    ? `Biaya tetap total melebihi ambang sehat 50% income — ruang fleksibel bulanan menipis.`
+    : `Biaya tetap total masih dalam ambang sehat 50% income.`);
+
+  const compactClusters = enrichedClusters.map((c: any) => ({
+    name: c.name,
+    avgAmount: c.avgAmount,
+    amounts: c.amounts,
+    frequency: c.count,
+    priceChangePct: c.priceChangePct,
+    trendDirection: c.trendDirection,
+    incomeRatio: c.incomeRatio,
+    lowFrequencyHighCost: c.lowFrequencyHighCost,
+    isDuplicateCategory: c.isDuplicateCategory,
+  }));
+
+  const systemPrompt = `Kamu adalah Senrei, analis keuangan pribadi yang ramah. Tugasmu: analisis pengeluaran tetap (kategori "Tetap") yang telah di-cluster, lalu buat narasi markdown ringkas.
 
 Kontekstualisasi (${userContext}):
 Sesuaikan gaya saran dengan status pernikahan dan tingkat biaya hidup kota pengguna. Jika rasio cicilan/utang tinggi, utamakan saran pelonggaran kewajiban.
 
-Kamu TIDAK boleh sekadar mendeskripsikan ulang angka-angka di bawah. Tugasmu adalah **menemukan dan mengurutkan** peluang penghematan atau perbaikan dari data yang ada.
+FAKTA TERHITUNG (dasar analisis — gunakan sebagai primer, jangan sekadar mengulang):
+${factLines.join("\n")}
+
+DATA CLUSTER (nama sudah disamarkan demi privasi pengguna):
+${JSON.stringify(compactClusters, null, 2)}
 
 Aturan Penulisan:
-1. Sapa pengguna dengan hangat.
-2. Sebutkan scope data yang dipakai (jumlah item cluster yang dianalisis).
-3. Buat estimasi total biaya hidup rutin di baris pertama/kedua.
-4. Berikan rincian bullet-point per item pengeluaran.
-5. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang penghematan paling berdampak, diurutkan dari yang paling signifikan.
-6. Berikan komentar singkat yang menyemangati atau tip keuangan pendek (1-2 kalimat) di akhir.
-7. Gunakan bahasa Indonesia santai tapi profesional.
-8. HANYA kembalikan teks markdown hasil narasi.
-
-Flag Signal yang tersedia (gunakan untuk deteksi opportunity):
-- \`priceChangePct\` — persen perubahan harga antar siklus (positif = naik, negatif = turun)
-- \`trendDirection\` — "increasing" | "decreasing" | "stable"
-- \`incomeRatio\` — persen terhadap pendapatan bulanan
-- \`lowFrequencyHighCost\` — true jika biaya besar tapi jarang muncul (kandidat langganan value rendah)
-- \`isDuplicateCategory\` — true jika ada cluster lain dengan kategori serupa (kandidat redundansi)
-
-Data Cluster dengan Signal Flags:
-${JSON.stringify(enrichedClusters, null, 2)}`;
+1. Sapa pengguna dengan hangat; sebutkan jumlah item cluster yang dianalisis.
+2. Buat estimasi total biaya hidup rutin di baris pertama/kedua.
+3. Berikan rincian bullet-point per item (sertakan tren/flags relevan).
+4. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang paling berdampak, diurutkan dari dampak rupiah terbesar. SETIAP peluang WAJIB mengandung angka rupiah spesifik (mis. "hemat Rp 150.000/bulan") atau persen, berdasarkan fakta di atas.
+5. Komentar penyemangat atau tip keuangan singkat (1-2 kalimat) di akhir.
+6. Bahasa Indonesia santai tapi profesional.
+7. HANYA kembalikan teks markdown hasil narasi, tanpa teks lain.`;
 
   function localFallback(): string {
     let totalEstimate = 0;
@@ -134,14 +167,30 @@ ${JSON.stringify(enrichedClusters, null, 2)}`;
     }).join("\n");
     const incomeRatio = income > 0 ? Math.round((totalEstimate / income) * 100) : 0;
     let opportunities = "";
-    const sortedByImpact = [...enrichedClusters].sort((a, b) => b.incomeRatio - a.incomeRatio);
-    const topOpps = sortedByImpact.filter(c => c.incomeRatio > 15 || c.priceChangePct > 10 || c.lowFrequencyHighCost);
-    if (topOpps.length > 0) {
-      opportunities = "\n\n💰 **Opportunity Terdeteksi:**\n" + topOpps.slice(0, 3).map(c =>
-        `• **${c.name}**: ${c.incomeRatio}% dari income${c.priceChangePct > 5 ? `, harga naik ${c.priceChangePct}%` : ""}${c.lowFrequencyHighCost ? ", evaluasi apakah masih diperlukan" : ""}`
-      ).join("\n");
+    const oppLines: string[] = [];
+    const dupClusters = enrichedClusters.filter((c: any) => c.isDuplicateCategory);
+    if (dupClusters.length >= 2) {
+      const dupSavings = Math.round(dupClusters.reduce((s: number, c: any) => s + (c.avgAmount || 0), 0));
+      oppLines.push(`Kategori redundan terdeteksi (${dupClusters.map((c: any) => c.name).join(", ")}) — cek kontrak/langganan, potensi hemat ±${fmtRp(dupSavings)}/bulan.`);
     }
-    return `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${fmt(totalEstimate)}** (${incomeRatio}% dari pendapatan):\n${itemsText}${opportunities}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*`;
+    for (const c of enrichedClusters.filter((cl: any) => cl.lowFrequencyHighCost)) {
+      oppLines.push(`"${c.name}" rata-rata ${fmtRp(c.avgAmount)}/bulan tapi jarang muncul — pertimbangkan downgrade atau paket yang lebih kecil.`);
+    }
+    const sortedByImpact = [...enrichedClusters].sort((a, b) => b.incomeRatio - a.incomeRatio);
+    const topOpps = sortedByImpact.filter((c: any) => c.incomeRatio > 15 || c.priceChangePct > 10);
+    for (const c of topOpps) {
+      const parts: string[] = [];
+      if (c.incomeRatio > 15) parts.push(`menguasai ${c.incomeRatio}% dari income`);
+      if (c.priceChangePct > 10) parts.push(`harga naik ${c.priceChangePct}%`);
+      oppLines.push(`Tinjau "${c.name}" (${parts.join(", ")}) — negosiasi ulang atau cari alternatif.`);
+    }
+    if (oppLines.length > 0) {
+      opportunities = "\n\n💰 **Opportunity Terdeteksi:**\n" + oppLines.slice(0, 3).map(l => `• ${l}`).join("\n");
+    }
+    const riskLine = income > 0 && totalEstimate > income * 0.5
+      ? `\n\n⚠️ **Perhatian:** Biaya tetap ini menyerap ${incomeRatio}% dari income — di atas ambang sehat 50%.`
+      : "";
+    return `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${fmtRp(totalEstimate)}** (${incomeRatio}% dari pendapatan):\n${itemsText}${riskLine}${opportunities}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*`;
   }
 
   const sendResponse = (narrative: string, mode: string) => res.status(200).json({ narrative, mode });
