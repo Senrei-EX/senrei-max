@@ -43,62 +43,99 @@ async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-f
   return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
 }
 
+function computeDerivedInsights(data: any, signals: any) {
+  const fmt = (n: number) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+  const income = data.incomeMonthly || 0;
+  const pokok = data.pokok || 0;
+  const jajan = data.jajan || 0;
+  const tabungan = data.tabungan || 0;
+  const currentDay = data.currentDay || 0;
+  const totalDays = data.totalDaysInCycle || 30;
+  const dayLeft = Math.max(0, totalDays - currentDay);
+  const histAvg = data.historicalAvg || {};
+  const delta = data.deltaPct || {};
+  const proj = data.projection || {};
+  const gap = data.gapToTarget || {};
+  const targetTabunganPct = data.targetTabunganPct ?? 20;
+  const targetTabunganNominal = Math.round((income * targetTabunganPct) / 100);
+  const sig = signals || {};
+  const anomalies: string[] = Array.isArray(sig.anomalies) ? sig.anomalies : [];
+  const catNames: Record<string, string> = {
+    pokok: "Kebutuhan pokok",
+    jajan: "Keinginan/jajan",
+    tetap: "Biaya tetap",
+    tabungan: "Tabungan",
+  };
+
+  const trends: string[] = [];
+  for (const cat of ["pokok", "jajan", "tetap", "tabungan"] as const) {
+    const avg = histAvg[cat];
+    const d = delta[cat];
+    if (avg != null && avg > 0 && d != null && Math.abs(d) >= 5) {
+      trends.push(`${catNames[cat]} ${d > 0 ? "naik" : "turun"} ${Math.abs(d)}% vs siklus lalu (${fmt(avg)} → ${fmt(data[cat] || 0)})`);
+    }
+  }
+  if (trends.length === 0) trends.push("Pola pengeluaran relatif stabil dibanding siklus lalu");
+
+  let projectionRisk = "";
+  if (proj.total && income > 0) {
+    if (proj.total > income) projectionRisk = `Diproyeksi pengeluaran akhir siklus ${fmt(proj.total)} — MELEBIHI pendapatan ${fmt(income)}`;
+    else if (proj.total > income * 0.9) projectionRisk = `Diproyeksi pengeluaran akhir siklus ${fmt(proj.total)} — menyisakan hanya ${Math.round((1 - proj.total / income) * 100)}% dari income`;
+  }
+  if (!projectionRisk && gap.tabungan != null && gap.tabungan > 0) {
+    projectionRisk = `Tabungan ${fmt(tabungan)} masih kurang ${fmt(gap.tabungan)} dari target ${targetTabunganPct}% (${fmt(targetTabunganNominal)})`;
+  }
+  if (!projectionRisk && proj.total) projectionRisk = `Diproyeksi pengeluaran akhir siklus ${fmt(proj.total)}`;
+
+  let savingsPace = "";
+  if (gap.tabungan != null && gap.tabungan > 0 && dayLeft > 0) {
+    savingsPace = `Untuk menutup selisih tersebut, sisihkan ±${fmt(Math.round(gap.tabungan / dayLeft))}/hari selama ${dayLeft} hari ke depan`;
+  }
+
+  const sampleCaveat = (data.transactionCount || 0) < 10 || currentDay < 5
+    ? `Data terbatas (${data.transactionCount || 0} transaksi, hari ke-${currentDay}) — hindari kesimpulan terlalu tajam`
+    : "";
+
+  const keyDrivers: string[] = [];
+  if (jajan > pokok) keyDrivers.push(`Pengeluaran keinginan (${fmt(jajan)}) melebihi kebutuhan pokok (${fmt(pokok)})`);
+  if (income > 0 && (data.totalSpent || 0) > income * 0.7) keyDrivers.push(`Pengeluaran total mencapai ${Math.round(((data.totalSpent || 0) / income) * 100)}% dari income`);
+  if (tabungan === 0 && income > 0) keyDrivers.push(`Belum ada alokasi tabungan sama sekali`);
+
+  return { trends, anomalies, projectionRisk, savingsPace, keyDrivers, sampleCaveat };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const { data, customAiEndpoint, customAiKey, customAiModel, aiMode, signals } = req.body;
   if (!data) return res.status(400).json({ error: "No data provided" });
 
-  const enrichedData = { ...data, signals: signals || {} };
   const fmt = (n: number) => "Rp " + (n || 0).toLocaleString("id-ID");
-  const income = data.incomeMonthly || 0;
 
-  const dailyBudgetTarget = data.targetDailyMax ? fmt(data.targetDailyMax) : "-";
-  const targetSavingPct = data.targetTabunganPct ?? 20;
-  const projectedTotal = data.projection?.total ? fmt(data.projection.total) : "-";
-  const gapDailyLabel = data.gapToTarget?.dailyMax !== undefined ? fmt(data.gapToTarget.dailyMax) : "-";
+  const derived = computeDerivedInsights(data, signals);
 
-  const systemPrompt = `Kamu adalah asisten keuangan pribadi yang cerdas bernama Senrei. Analisis data keuangan berikut dan keluarkan HANYA JSON tanpa markdown, tanpa code block, tanpa teks lain.
+  const systemPrompt = `Kamu adalah Senrei, analis keuangan pribadi pengguna. Analisis berdasarkan FAKTA terhitung berikut — jangan sekadar mengulang angka, jelaskan maknanya:
 
-INSTRUKSI KETAT:
-1. Cek kecukupan data: jika transactionCount < 10 ATAU currentDay < 5, turunkan tingkat keyakinan klaim; sebutkan eksplisit datanya masih terbatas; jangan buat kesimpulan tajam dari sampel kecil.
-2. Interpretasikan semua angka relatif ke posisi currentDay/totalDaysInCycle — "belum ada tabungan" beda makna di hari ke-3 vs hari ke-24.
-3. Setiap opportunity WAJIB dibandingkan ke baseline milik user sendiri (historicalAvg atau targetTabunganPct/targetDailyMax), BUKAN rule-of-thumb generik.
-4. Setiap saran WAJIB dikuantifikasi ke rupiah/persen spesifik dari data user — gunakan angka dari projection, gapToTarget, deltaPct yang sudah dihitung.
-5. Jika ada kategori over-budget sementara kategori lain surplus, sarankan rebalance spesifik antar-kategori (pokok/jajan/tetap/tabungan).
-6. DILARANG keluarkan saran generik yang bisa berlaku untuk profil manapun — setiap saran harus mengandung angka spesifik.
-7. "Insight Utama" harus 1 kalimat padat, bukan daftar observasi.
+FAKTA (posisi: hari ke-${data.currentDay ?? "?"} dari ${data.totalDaysInCycle ?? "?"} hari siklus):
+- Tren vs siklus lalu:
+${derived.trends.map((t: string) => `  • ${t}`).join("\n")}
+${derived.anomalies.length > 0 ? `- Anomali:\n${derived.anomalies.map((a: string) => `  • ${a}`).join("\n")}` : "- Tidak ada anomali menonjol."}
+- Proyeksi: ${derived.projectionRisk || "tidak ada risiko signifikan yang terhitung"}
+${derived.savingsPace ? `- Langkah kuantitatif terhitung: ${derived.savingsPace}` : ""}
+${derived.sampleCaveat ? `- ⚠️ ${derived.sampleCaveat}` : ""}
 
-Data spesifik hari ini:
-- Posisi siklus: hari ke-${data.currentDay || "?"} dari ${data.totalDaysInCycle || "?"} hari
-- Target tabungan: ${targetSavingPct}% dari income (≈ ${data.gapToTarget?.tabungan !== undefined ? fmt(Math.abs(data.gapToTarget.tabungan)) : "-"} lagi untuk capai target)
-- Anggaran harian: ${dailyBudgetTarget}/hari
-- Proyeksi akhir siklus: ${projectedTotal}
-- Gap anggaran harian: ${gapDailyLabel}
+TUGAS:
+1. Jelaskan MENGAPA pola ini terjadi, dengan menghubungkan antar kategori (mis. jajan naik sementara pokok stabil).
+2. Keluarkan 2-4 opportunity berisi saran kuantitatif. Setiap "saranSpesifik" WAJIB mengandung angka rupiah (format: "Rp 300.000") atau persentase, berdasarkan angka di FAKTA/data.
+3. "insightUtama" = tepat 1 kalimat kesimpulan terpenting.
 
-Perbandingan historis (Δ = selisih vs rata-rata siklus lalu):
-- Pokok: ${data.historicalAvg?.pokok ? fmt(data.historicalAvg.pokok) : "-"} (${data.deltaPct?.pokok != null ? (data.deltaPct.pokok > 0 ? "+" : "") + data.deltaPct.pokok + "%" : "-"})
-- Jajan: ${data.historicalAvg?.jajan ? fmt(data.historicalAvg.jajan) : "-"} (${data.deltaPct?.jajan != null ? (data.deltaPct.jajan > 0 ? "+" : "") + data.deltaPct.jajan + "%" : "-"})
-- Tetap: ${data.historicalAvg?.tetap ? fmt(data.historicalAvg.tetap) : "-"} (${data.deltaPct?.tetap != null ? (data.deltaPct.tetap > 0 ? "+" : "") + data.deltaPct.tetap + "%" : "-"})
+HANYA output JSON tanpa markdown, tanpa code block, tanpa teks lain:
+{"insightUtama":"...","opportunities":[{"kategori":"pokok|jajan|tetap|tabungan","baselineValue":0,"currentValue":0,"deltaPct":0,"saranSpesifik":"...","estimasiDampakRupiah":0}]}
 
-WAJIB keluarkan JSON dengan skema berikut (HANYA JSON, tanpa teks lain):
-{
-  "insightUtama": "string — 1 kalimat kesimpulan paling penting",
-  "opportunities": [
-    {
-      "kategori": "string — nama kategori (pokok/jajan/tetap/tabungan)",
-      "baselineValue": number,
-      "currentValue": number,
-      "deltaPct": number,
-      "saranSpesifik": "string — WAJIB mengandung angka rupiah (Rp X.XXX) atau persentase, contoh: 'alihkan Rp 50.000 dari jajan ke tabungan'",
-      "estimasiDampakRupiah": number
-    }
-  ]
-}
+Contoh saranSpesifik yang BENAR: "alihkan Rp 300.000 dari jajan ke tabungan" atau "kurangi jajan 15% agar proyeksi akhir siklus tetap Rp 800.000 di bawah income".
 
-Jangan bungkus JSON dalam markdown code block. HANYA output JSON. Data:
-
-${JSON.stringify(enrichedData, null, 2)}`;
+Data pendukung (angka mentah):
+${JSON.stringify({ incomeMonthly: data.incomeMonthly, totalSpent: data.totalSpent, pokok: data.pokok, jajan: data.jajan, tetap: data.tetap, tabungan: data.tabungan, targetTabunganPct: data.targetTabunganPct, targetDailyMax: data.targetDailyMax, historicalAvg: data.historicalAvg, deltaPct: data.deltaPct, projection: data.projection, gapToTarget: data.gapToTarget, ratioFlags: signals.ratioFlags || {} }, null, 2)}`;
 
   function localFallback() {
     const d = data;
@@ -112,16 +149,18 @@ ${JSON.stringify(enrichedData, null, 2)}`;
     const savings = income - totalSpent;
     const fmt = (n: number) => "Rp " + (n || 0).toLocaleString("id-ID");
 
-    const sig = signals || {};
-    const trend = sig.cycleTrends || {};
-    const anomalies = sig.anomalies || [];
-    const ratioFlags = sig.ratioFlags || {};
+    const derived = computeDerivedInsights(d, signals);
 
     let insightLines = "";
-    if (jajan > pokok) {
-      insightLines += `- ⚠️ Pengeluaran keinginan (${fmt(jajan)}) lebih besar dari kebutuhan pokok (${fmt(pokok)}). Coba evaluasi pos-pos jajan yang bisa dikurangi.\n`;
-    } else {
-      insightLines += `- ✅ Pengeluaran kebutuhan pokok terkendali dengan baik.\n`;
+    for (const t of derived.trends) insightLines += `- 📈 ${t}.\n`;
+    for (const kd of derived.keyDrivers) insightLines += `- ⚠️ ${kd}.\n`;
+    for (const a of derived.anomalies) insightLines += `- ⚠️ ${a}.\n`;
+    if (derived.projectionRisk) insightLines += `- 🔮 ${derived.projectionRisk}.\n`;
+    if (derived.savingsPace) insightLines += `- 🎯 ${derived.savingsPace}.\n`;
+    if (derived.sampleCaveat) insightLines += `- ℹ️ ${derived.sampleCaveat}.\n`;
+
+    if (jajan <= pokok && !derived.keyDrivers.some((k: string) => k.includes("melebihi kebutuhan pokok"))) {
+      insightLines += `- ✅ Kebutuhan pokok (${fmt(pokok)}) terkendali dengan baik.\n`;
     }
     insightLines += ratio > 70
       ? `- ⚠️ Pengeluaran mencapai ${ratio}% dari pendapatan. Idealnya di bawah 70%.\n`
@@ -132,25 +171,14 @@ ${JSON.stringify(enrichedData, null, 2)}`;
       ? `- ✅ Ada alokasi tabungan sebesar ${fmt(tabungan)}. Pertahankan!\n`
       : `- ⚠️ Belum ada alokasi tabungan. Mulai sisihkan minimal 10% dari pendapatan.\n`;
 
-    if (trend.jajan?.direction === "increasing") {
-      insightLines += `- ⚠️ Pengeluaran jajan menunjukkan tren **naik** (${trend.jajan.change > 0 ? "+" : ""}${Math.round(trend.jajan.change * 100)}%). Perhatikan agar tidak mengganggu budget.\n`;
-    }
-    if (trend.pokok?.direction === "increasing") {
-      insightLines += `- ⚠️ Kebutuhan pokok juga naik (${Math.round(trend.pokok.change * 100)}%). Mungkin ada biaya baru yang perlu dianggarkan.\n`;
-    }
-    if (anomalies.length > 0) {
-      insightLines += `- 🔔 Terdeteksi ${anomalies.length} anomali pengeluaran yang perlu dicek.\n`;
-    }
-
+    const oppList: string[] = [];
+    if (jajan > pokok) oppList.push(`Alihkan sebagian dana jajan ke tabungan — potensi hemat ±${fmt(Math.round(jajan * 0.3))}/siklus.`);
+    if (ratio > 70) oppList.push(`Targetkan rasio di bawah 70% — hemat minimal ${fmt(Math.round((income * (ratio - 65)) / 100))}/bulan.`);
+    if (tabungan === 0 && income > 0) oppList.push(`Mulai saving rate 10% = ${fmt(Math.round(income * 0.1))}/bulan → ${fmt(Math.round(income * 0.1 * 12))}/tahun.`);
+    if (derived.savingsPace) oppList.push(derived.savingsPace);
     let opportunities = "";
-    if (jajan > pokok) {
-      opportunities += `💰 **Opportunity:** Alihkan sebagian dana jajan ke tabungan — potensi hemat ~${fmt(Math.round(jajan * 0.3))}/bulan.\n`;
-    }
-    if (ratio > 70) {
-      opportunities += `💰 **Opportunity:** Targetkan rasio pengeluaran di bawah 70% — hemat minimal ${fmt(Math.round(income * (ratio - 65) / 100))}/bulan.\n`;
-    }
-    if (tabungan === 0 && income > 0) {
-      opportunities += `💰 **Opportunity:** Mulai saving rate 10% = ${fmt(Math.round(income * 0.1))}/bulan → ${fmt(Math.round(income * 0.1 * 12))}/tahun.\n`;
+    if (oppList.length > 0) {
+      opportunities = "💰 **Opportunity Terdeteksi:**\n" + oppList.map((o) => `- ${o}`).join("\n") + "\n";
     }
 
     return `# 📊 Ringkasan Keuangan
