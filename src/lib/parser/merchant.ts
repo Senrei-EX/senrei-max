@@ -156,7 +156,7 @@ export function detectMerchant(
   }
 
   // ======== Category Detection ========
-  let merchantCategory: MerchantCategory = (gazetteerMatch?.category as MerchantCategory) || patternCategory || "Umum";
+  let merchantCategory: MerchantCategory = (gazetteerMatch?.category as MerchantCategory) || (patternCategory as MerchantCategory) || "Umum";
   if (!gazetteerMatch && !patternCategory) {
     if (hasMatch(textLower, KOPI_CEMILAN_KW)) merchantCategory = "Kopi & Cemilan";
     else if (hasMatch(textLower, MAKAN_POKOK_KW)) merchantCategory = "Makanan Pokok";
