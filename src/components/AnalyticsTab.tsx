@@ -606,46 +606,97 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
             </div>
           </div>
 
-          {/* Card Alokasi Pendapatan & Komitmen Tetap (Analisis Only) */}
-          {monthlyIncome > 0 && (
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 shadow-sm">
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] text-[var(--accent)] font-black uppercase tracking-wider flex items-center gap-1.5">
-                  <Compass className="h-3.5 w-3.5 text-[var(--accent)]" /> Alokasi Gaji & Komitmen Bulanan
-                </span>
-                <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">
-                  {formatIDR(monthlyIncome)} / bln
-                </span>
-              </div>
+          {/* Card Alokasi Pendapatan & Komitmen Bulanan (Analisis Only) */}
+          {monthlyIncome > 0 && (() => {
+            const kosVal = profile?.fixedRentAmount || 0;
+            const bufferVal = Math.round(monthlyIncome * (profile?.bufferRatio || 0.10));
+            const targetVal = profile?.monthlySavingsContribution || 0;
+            const totalCommitted = kosVal + bufferVal + targetVal;
+            const remaining = Math.max(0, monthlyIncome - totalCommitted);
+            const committedPct = monthlyIncome > 0 ? Math.round((totalCommitted / monthlyIncome) * 100) : 0;
+            const remainingPct = Math.max(0, 100 - committedPct);
+            return (
+              <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-sm space-y-4 animate-fadeIn">
+                {/* Header */}
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-1.5">
+                    <Compass className="h-4 w-4 text-[var(--accent)]" />
+                    <span className="text-[10px] text-[var(--accent)] font-black uppercase tracking-wider">
+                      Alokasi Gaji &amp; Komitmen Bulanan
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-[var(--text-primary)]">
+                    {formatIDR(monthlyIncome)} / bln
+                  </span>
+                </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
-                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Kos / Sewa</span>
-                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
-                    {formatIDR(profile?.fixedRentAmount || 0)}
-                  </p>
+                {/* Visual Progress Bar */}
+                <div className="space-y-1.5 pt-1">
+                  <div className="h-3 w-full rounded-full bg-[var(--tab-bar)] border border-[var(--border)] overflow-hidden flex">
+                    <div className="h-full bg-[var(--warning-text)]" title="Kos"
+                      style={{ width: `${monthlyIncome > 0 ? (kosVal / monthlyIncome) * 100 : 0}%` }} />
+                    <div className="h-full bg-amber-500/80" title="Buffer"
+                      style={{ width: `${monthlyIncome > 0 ? (bufferVal / monthlyIncome) * 100 : 0}%` }} />
+                    <div className="h-full bg-blue-500/80" title="Tabungan"
+                      style={{ width: `${monthlyIncome > 0 ? (targetVal / monthlyIncome) * 100 : 0}%` }} />
+                    <div className={`h-full ${remaining > 0 ? 'bg-[var(--accent)]' : 'bg-transparent'}`}
+                      style={{ width: `${remainingPct}%` }} />
+                  </div>
+                  <div className="flex justify-between text-[9px] text-[var(--text-muted)] font-mono">
+                    <span>Kos</span>
+                    <span>Buffer</span>
+                    <span>Tabungan</span>
+                    <span>Bebas ({remainingPct}%)</span>
+                  </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
-                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Buffer Tetap (10%)</span>
-                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
-                    {formatIDR(Math.round(monthlyIncome * (profile?.bufferRatio || 0.10)))}
-                  </p>
+
+                {/* Category Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="flex flex-col p-2.5 rounded-xl bg-[var(--accent-light)]/5 border border-[var(--border)] space-y-0.5">
+                    <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">
+                      Kos / Sewa
+                    </span>
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                      {formatIDR(kosVal)}
+                    </p>
+                  </div>
+                  <div className="flex flex-col p-2.5 rounded-xl bg-[var(--accent-light)]/5 border border-[var(--border)] space-y-0.5">
+                    <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">
+                      Buffer ({profile?.bufferRatio ? `${Math.round(profile.bufferRatio * 100)}%` : '10%'})
+                    </span>
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                      {formatIDR(bufferVal)}
+                    </p>
+                  </div>
+                  <div className="flex flex-col p-2.5 rounded-xl bg-[var(--accent-light)]/5 border border-[var(--border)] space-y-0.5">
+                    <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">
+                      Target Tabungan
+                    </span>
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                      {formatIDR(targetVal)}
+                    </p>
+                  </div>
+                  <div className="flex flex-col p-2.5 rounded-xl bg-[var(--accent-light)]/10 border border-[var(--accent)]/30 space-y-0.5">
+                    <span className="text-[9px] text-[var(--accent)] uppercase tracking-wider font-black block">
+                      Limit Harian (Variabel)
+                    </span>
+                    <p className="text-xs font-mono font-black text-[var(--accent)]">
+                      ≈{formatIDR(dailyLimit)}/hari
+                    </p>
+                    <span className="text-[var(--text-muted)] text-[9px]">{remainingPct}% pendapatan</span>
+                  </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-55 border border-[var(--border)] space-y-0.5">
-                  <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider font-semibold block">Target Tabungan</span>
-                  <p className="text-xs font-mono font-bold text-[var(--text-primary)]">
-                    {formatIDR(profile?.monthlySavingsContribution || 0)}
-                  </p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-[var(--accent-light)]/20 border border-[var(--accent)]/30 space-y-0.5">
-                  <span className="text-[9px] text-[var(--accent)] uppercase tracking-wider font-extrabold block">Limit Harian (Variabel)</span>
-                  <p className="text-xs font-mono font-black text-[var(--accent)]">
-                    ≈{formatIDR(dailyLimit)}/hari
-                  </p>
-                </div>
+
+                {/* Footer Insight */}
+                <p className="text-[9px] text-[var(--text-secondary)] font-sans">
+                  💸 Setelah semua komitmen dibayarkan, Anda memiliki{' '}
+                  <strong className="font-mono text-[var(--text-primary)]">
+                    {formatIDR(remaining)}
+                  </strong>/bln tersedia untuk belanja variabel, hiburan, dan keinginan.
+                </p>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Sisa Aman Hari Ini — Widget Tier 1 #1 */}
           {(() => {
