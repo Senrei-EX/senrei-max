@@ -30,7 +30,6 @@ async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-f
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
   console.log("GEMINI_PAYLOAD_URL:", url.replace(apiKey, "REDACTED"));
-  console.log("GEMINI_PAYLOAD_BODY:", body);
   const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -184,7 +183,7 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
       if (!Array.isArray(parsed.opportunities) || parsed.opportunities.length === 0) return { valid: false, reason: "opportunities harus array non-kosong" };
       for (const opp of parsed.opportunities) {
         if (!opp.saranSpesifik || typeof opp.saranSpesifik !== "string") return { valid: false, reason: "saranSpesifik tidak ditemukan" };
-        if (!/Rp[\d.,]+|%\d+/.test(opp.saranSpesifik)) return { valid: false, reason: `saranSpesifik tidak mengandung angka: "${opp.saranSpesifik}"` };
+        if (!/Rp\s?\d[\d.,]*|\d[\d.,]*\s*%/.test(opp.saranSpesifik)) return { valid: false, reason: `saranSpesifik tidak mengandung angka: "${opp.saranSpesifik}"` };
         if (opp.kategori == null || opp.baselineValue == null || opp.currentValue == null || opp.deltaPct == null || opp.estimasiDampakRupiah == null) {
           return { valid: false, reason: `opportunity "${opp.kategori}" tidak memiliki semua field wajib` };
         }

@@ -10,7 +10,6 @@ async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-f
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
   console.log("GEMINI_PAYLOAD_URL:", url.replace(apiKey, "REDACTED"));
-  console.log("GEMINI_PAYLOAD_BODY:", body);
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
