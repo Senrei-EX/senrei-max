@@ -678,12 +678,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                   </div>
                   <div className="flex flex-col p-2.5 rounded-xl bg-[var(--accent-light)]/10 border border-[var(--accent)]/30 space-y-0.5">
                     <span className="text-[9px] text-[var(--accent)] uppercase tracking-wider font-black block">
-                      Limit Harian (Variabel)
+                      Limit Harian
                     </span>
                     <p className="text-xs font-mono font-black text-[var(--accent)]">
-                      ≈{formatIDR(dailyLimit)}/hari
+                      {formatIDR(dailyLimit)}/hari
                     </p>
-                    <span className="text-[var(--text-muted)] text-[9px]">{remainingPct}% pendapatan</span>
                   </div>
                 </div>
 
