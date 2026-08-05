@@ -4,7 +4,8 @@ export type MerchantCategory =
   | "Kopi & Cemilan" | "Makanan Pokok" | "Transportasi" 
   | "Belanja Harian" | "Tagihan Bulanan" | "Investasi" 
   | "Pakaian & Fashion" | "Gaya Hidup" | "Kesehatan" 
-  | "Pendidikan" | "Layanan Digital" | "Umum";
+  | "Perawatan Pribadi" | "Pendidikan" | "Layanan Digital" 
+  | "Cicilan" | "Umum";
 
 export type MerchantChannel = 
   | "Offline Store" | "Online Store" | "Marketplace" 
@@ -137,7 +138,13 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "bibit", canonicalName: "Bibit", aliases: ["bibit", "reksadana bibit"], category: "Investasi", channel: "Online Store", priority: 95, source: "builtin" },
   { id: "bareksa", canonicalName: "Bareksa", aliases: ["bareksa"], category: "Investasi", channel: "Online Store", priority: 90, source: "builtin" },
   { id: "pluang", canonicalName: "Pluang", aliases: ["pluang"], category: "Investasi", channel: "Online Store", priority: 85, source: "builtin" },
-  { id: "stockbit", canonicalName: "Stockbit", aliases: ["stockbit"], category: "Investasi", channel: "Online Store", priority: 85, source: "builtin" }
+  { id: "stockbit", canonicalName: "Stockbit", aliases: ["stockbit"], category: "Investasi", channel: "Online Store", priority: 85, source: "builtin" },
+
+  // --- PERAWATAN PRIBADI ---
+  { id: "selsun", canonicalName: "Selsun", aliases: ["selsun", "selsun shampoo"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 85, source: "builtin" },
+  { id: "wardah", canonicalName: "Wardah", aliases: ["wardah"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 85, source: "builtin" },
+  { id: "somethinc", canonicalName: "Somethinc", aliases: ["somethinc"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 80, source: "builtin" },
+  { id: "eiger", canonicalName: "Eiger", aliases: ["eiger", "eiger adventure"], category: "Pakaian & Fashion", channel: "Offline Store", priority: 85, source: "builtin" }
 ];
 
 // O(1) Fast lookup index map

@@ -83,6 +83,13 @@ export const KESEHATAN_KW_DATA = [
   "halodoc", "alodokter", "kimia farma", "k24", "apotek", "klinik", "rumah sakit", "rs", "bpjs"
 ];
 
+export const PERAWATAN_PRIBADI_KW_DATA = [
+  "shampoo", "sampo", "selsun", "sabun", "sabun mandi", "body care", "bodycare", "skincare", "skin care",
+  "kosmetik", "makeup", "make up", "parfum", "deodoran", "pasta gigi", "odol", "sikat gigi",
+  "popok", "pampers", "pembalut", "sunscreen", "sunblock", "lotion", "pelembab", "serum", "lipstik",
+  "tisu", "facial", "wajah", "jerawat"
+];
+
 export const POKOK_NEGATIVES_DATA = ["jajan", "nongkrong", "cafe", "kafe", "thai tea", "boba", "starbucks", "nonton", "bioskop", "game"];
 export const JAJAN_NEGATIVES_DATA = ["bayar tagihan", "cicilan", "angsuran", "listrik", "pln", "pdam", "sewa", "kontrakan", "spp", "bpjs", "beras", "sembako"];
 export const TABUNGAN_NEGATIVES_DATA = ["beli", "makan", "minum", "jajan", "nongkrong", "nonton", "baju"];

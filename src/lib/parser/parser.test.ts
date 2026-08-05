@@ -1,6 +1,7 @@
 import { parseTransaction } from "./index";
 import { TransactionCategory } from "../../types";
 import { MERCHANT_GAZETTEER } from "../merchantGazetteer";
+import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_KEYWORDS } from "../categoryLabels";
 
 async function runParserTests() {
   console.log("==================================================");
@@ -180,6 +181,20 @@ async function runParserTests() {
 
   const t33 = parseTransaction("grabfood 30k");
   assert("SSOT 5: GrabFood merchant benar", t33.merchant.value === "GrabFood", `Got: ${t33.merchant.value}`);
+
+  const catIds = new Set(MERCHANT_CATEGORIES.map((c) => c.id));
+  const kwNotInList = Object.keys(MERCHANT_CATEGORY_KEYWORDS).filter((k) => !catIds.has(k));
+  assert("SSOT 6: Semua keyword key ada di MERCHANT_CATEGORIES", kwNotInList.length === 0, `Tanpa kategori: ${kwNotInList.join(", ")}`);
+  const gzNotInList = MERCHANT_GAZETTEER.filter((e) => !catIds.has(e.category)).map((e) => `${e.id}=${e.category}`);
+  assert("SSOT 7: Semua kategori gazetteer ada di MERCHANT_CATEGORIES", gzNotInList.length === 0, `Menyimpang: ${gzNotInList.join(", ")}`);
+
+  const t34 = parseTransaction("beli shampoo selsun 60ml 25rb");
+  assert("Perawatan 1: Kategori merchant Perawatan Pribadi", t34.merchantCategory.value === "Perawatan Pribadi", `Got: ${t34.merchantCategory.value}`);
+  assert("Perawatan 1: Kategori transaksi tetap kebutuhan", t34.category.value === TransactionCategory.Kebutuhan, `Got: ${t34.category.value}`);
+  assert("Perawatan 1: Merchant Selsun", t34.merchant.value === "Selsun", `Got: ${t34.merchant.value}`);
+
+  const t35 = parseTransaction("skincare the originote 90k");
+  assert("Perawatan 2: Skincare bukan Kopi & Cemilan", t35.merchantCategory.value === "Perawatan Pribadi", `Got: ${t35.merchantCategory.value}`);
 
   console.log("==================================================");
   console.log(`  TOTAL TEST RESULT: ${passed} / ${total} (${((passed / total) * 100).toFixed(1)}%) PASSED`);

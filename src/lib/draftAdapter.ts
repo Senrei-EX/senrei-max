@@ -64,12 +64,14 @@ export function mapParserResultToDraftPatch(
   if (mCatRaw.includes("makanan pokok")) merchantCategory = "Makanan Pokok";
   else if (mCatRaw.includes("kopi")) merchantCategory = "Kopi & Cemilan";
   else if (mCatRaw.includes("tagihan")) merchantCategory = "Tagihan Bulanan";
-  else if (mCatRaw.includes("investasi")) merchantCategory = "Investasi / Tabungan";
+  else if (mCatRaw.includes("investasi")) merchantCategory = "Investasi";
+  else if (mCatRaw.includes("cicilan")) merchantCategory = "Cicilan";
   else if (mCatRaw.includes("pakaian") || mCatRaw.includes("fashion")) merchantCategory = "Pakaian & Fashion";
   else if (mCatRaw.includes("belanja")) merchantCategory = "Belanja Harian";
-  else if (mCatRaw.includes("transportasi")) merchantCategory = "Transportasi / Ojek";
-  else if (mCatRaw.includes("gaya hidup") || mCatRaw.includes("hiburan")) merchantCategory = "Gaya Hidup / Hiburan";
+  else if (mCatRaw.includes("transportasi")) merchantCategory = "Transportasi";
+  else if (mCatRaw.includes("gaya hidup") || mCatRaw.includes("hiburan")) merchantCategory = "Gaya Hidup";
   else if (mCatRaw.includes("kesehatan")) merchantCategory = "Kesehatan";
+  else if (mCatRaw.includes("perawatan")) merchantCategory = "Perawatan Pribadi";
   else if (mCatRaw.includes("pendidikan")) merchantCategory = "Pendidikan";
   else if (mCatRaw.includes("digital")) merchantCategory = "Layanan Digital";
 

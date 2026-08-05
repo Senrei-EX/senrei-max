@@ -241,11 +241,13 @@ export const MERCHANT_CATEGORIES: MerchantOption[] = [
   { id: "Kopi & Cemilan", label: "Kopi & Cemilan", emoji: "☕" },
   { id: "Tagihan Bulanan", label: "Tagihan Bulanan", emoji: "🧾" },
   { id: "Investasi", label: "Investasi / Tabungan", emoji: "📈" },
+  { id: "Cicilan", label: "Cicilan / Kredit", emoji: "💳" },
   { id: "Pakaian & Fashion", label: "Pakaian & Fashion", emoji: "👗" },
   { id: "Belanja Harian", label: "Belanja Harian", emoji: "🛒" },
   { id: "Transportasi", label: "Transportasi / Ojek", emoji: "🚌" },
   { id: "Gaya Hidup", label: "Gaya Hidup / Hiburan", emoji: "✨" },
   { id: "Kesehatan", label: "Kesehatan", emoji: "💊" },
+  { id: "Perawatan Pribadi", label: "Perawatan Pribadi", emoji: "💇" },
   { id: "Pendidikan", label: "Pendidikan", emoji: "📚" },
   { id: "Layanan Digital", label: "Layanan Digital", emoji: "💡" },
   { id: "Umum", label: "Umum", emoji: "📦" },
@@ -253,17 +255,19 @@ export const MERCHANT_CATEGORIES: MerchantOption[] = [
 
 /** Mapping regex → merchant category id (dipakai parser/aggregasi/analytics). SSOT tunggal. */
 export const MERCHANT_CATEGORY_KEYWORDS: Record<string, RegExp> = {
-  "Makanan Pokok": /makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso/i,
-  "Kopi & Cemilan": /kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack/i,
-  "Transportasi": /transport|ojek|grab|gojek|bensin|uber/i,
-  "Tagihan Bulanan": /tagihan|listrik|air|wifi|utilitas|kos|sewa|kontrakan/i,
-  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro/i,
-  "Belanja Harian": /belanja|jajan|shop|supermarket|mart|alfa|indo/i,
-  "Gaya Hidup": /hiburan|cinema|bioskop|game|nonton/i,
-  "Kesehatan": /sehat|obat|dokter|klinik|apotek/i,
+  "Makanan Pokok": /makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso|beras|sembako|sayur|daging|telur|indomie|buah|susu|minyak|galon|aqua|groceries/i,
+  "Kopi & Cemilan": /kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack|es teh|thai tea|brown sugar|latte|matcha|ice cream/i,
+  "Transportasi": /transport|ojek|grab|gojek|bensin|uber|pertamax|pertalite|tol|parkir|krl|mrt|busway|transjakarta/i,
+  "Tagihan Bulanan": /tagihan|listrik|pdam|wifi|utilitas|kos|sewa|kontrakan|token|ipl|iuran|bpjs|spp|asuransi/i,
+  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro|hoodie/i,
+  "Belanja Harian": /belanja|jajan|shop|supermarket|mart|alfa|indo|pasar|warung/i,
+  "Gaya Hidup": /hiburan|cinema|bioskop|game|nonton|steam|hotel|liburan|konser|travel/i,
+  "Investasi": /invest|saham|reksadana|reksa dana|emas|deposito|bibit|logam mulia|crypto/i,
+  "Kesehatan": /sehat|obat|dokter|klinik|apotek|vitamin|rumah sakit|rs |bpjs/i,
+  "Perawatan Pribadi": /shampoo|sampo|selsun|sabun|body care|skincare|kosmetik|makeup|parfum|deodoran|pasta gigi|odol|sikat gigi|popok|pampers|pembalut|sunscreen|sunblock|lotion|pelembab|serum|lipstik|cukur|tisu|facial/i,
   "Pendidikan": /didik|buku|kursus|kuliah|sekolah/i,
-  "Layanan Digital": /langganan|spotify|netflix|youtube/i,
-  "Cicilan": /cicil|paylater|kredit/i,
+  "Layanan Digital": /langganan|spotify|netflix|youtube|streaming|subscription/i,
+  "Cicilan": /cicil|paylater|kredit|angsuran/i,
 };
 
 export function getMerchantChannelMeta(id?: string | null): MerchantOption {

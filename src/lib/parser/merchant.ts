@@ -10,7 +10,8 @@ import {
   BELANJA_HARIAN_KW_DATA,
   TRANSPORTASI_KW_DATA,
   GAYA_HIDUP_KW_DATA,
-  KESEHATAN_KW_DATA
+  KESEHATAN_KW_DATA,
+  PERAWATAN_PRIBADI_KW_DATA
 } from "../../data/keywords";
 
 export interface MerchantResult {
@@ -32,6 +33,7 @@ const BELANJA_HARIAN_KW = BELANJA_HARIAN_KW_DATA;
 const TRANSPORTASI_KW = TRANSPORTASI_KW_DATA;
 const GAYA_HIDUP_KW = GAYA_HIDUP_KW_DATA;
 const KESEHATAN_KW = KESEHATAN_KW_DATA;
+const PERAWATAN_KW = PERAWATAN_PRIBADI_KW_DATA;
 
 function hasMatch(textLower: string, kws: string[]): boolean {
   return kws.some(kw => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(textLower));
@@ -158,7 +160,8 @@ export function detectMerchant(
   // ======== Category Detection ========
   let merchantCategory: MerchantCategory = (gazetteerMatch?.category as MerchantCategory) || (patternCategory as MerchantCategory) || "Umum";
   if (!gazetteerMatch && !patternCategory) {
-    if (hasMatch(textLower, KOPI_CEMILAN_KW)) merchantCategory = "Kopi & Cemilan";
+    if (hasMatch(textLower, PERAWATAN_KW)) merchantCategory = "Perawatan Pribadi";
+    else if (hasMatch(textLower, KOPI_CEMILAN_KW)) merchantCategory = "Kopi & Cemilan";
     else if (hasMatch(textLower, MAKAN_POKOK_KW)) merchantCategory = "Makanan Pokok";
     else if (hasMatch(textLower, KESEHATAN_KW)) merchantCategory = "Kesehatan";
     else if (hasMatch(textLower, TAGIHAN_KW)) merchantCategory = "Tagihan Bulanan";
