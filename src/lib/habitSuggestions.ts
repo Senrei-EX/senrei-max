@@ -55,7 +55,36 @@ export function getMerchantHabit(
     .sort((a, b) => b.timestamp - a.timestamp);
 
   if (txs.length < minCount) return null;
+  return buildHabit(merchantKey, txs);
+}
 
+/**
+ * Peringkat kebiasaan semua merchant (untuk insight "Pola Kebiasaan"):
+ * diurutkan dari yang paling sering, hanya merchant yang memenuhi minCount.
+ */
+export function getMerchantHabits(
+  transactions: Transaction[],
+  windowDays: number = WINDOW_DAYS,
+  minCount: number = MIN_COUNT
+): MerchantHabit[] {
+  const cutoff = Date.now() - windowDays * 86400000;
+  const grouped = new Map<string, Transaction[]>();
+  for (const t of transactions) {
+    const k = merchantHabitKey(t);
+    if (!k || t.timestamp < cutoff || (t.amount || 0) <= 0) continue;
+    const arr = grouped.get(k);
+    if (arr) arr.push(t);
+    else grouped.set(k, [t]);
+  }
+  const habits: MerchantHabit[] = [];
+  for (const [key, txs] of grouped) {
+    if (txs.length < minCount) continue;
+    habits.push(buildHabit(key, txs.sort((a, b) => b.timestamp - a.timestamp)));
+  }
+  return habits.sort((a, b) => b.count - a.count || b.lastTimestamp - a.lastTimestamp);
+}
+
+function buildHabit(key: string, txs: Transaction[]): MerchantHabit {
   const rounded = (n: number) => Math.round(n / 100) * 100;
   const topGroup = modeValue(txs.map((t) => rounded(t.amount || 0)));
   const typicalAmount = txs.find((t) => rounded(t.amount || 0) === topGroup)?.amount || topGroup;
@@ -64,8 +93,8 @@ export function getMerchantHabit(
   const fundings = txs.map((t) => t.aiDetails?.fundingSource || "BCA").filter(Boolean);
 
   return {
-    merchant: txs[0].aiDetails?.merchant || txs[0].description || merchantKey,
-    key: merchantKey,
+    merchant: txs[0].aiDetails?.merchant || txs[0].description || key,
+    key,
     count: txs.length,
     typicalAmount,
     paymentMethodDetail: modeValue(details),

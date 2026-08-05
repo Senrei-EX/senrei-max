@@ -6,6 +6,7 @@ import { getCycleInfo, getEffectiveCycle, getDailyMaxForDate } from "../lib/dail
 import { db } from "../lib/db";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategory, resolveMerchantDisplayCategory } from "../lib/categoryLabels";
+import { getMerchantHabits } from "../lib/habitSuggestions";
 import { 
   TrendingUp, 
   Wallet, 
@@ -132,6 +133,9 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
     });
     return debt;
   }, [transactions]);
+
+  // Pola kebiasaan merchant (90 hari, min 2x) — jadi insight lokal, tanpa kirim data
+  const merchantHabits = useMemo(() => getMerchantHabits(transactions), [transactions]);
 
   const isCurrentMonth = useMemo(() => {
     return selectedMonth.getFullYear() === realToday.getFullYear() && 
@@ -760,6 +764,43 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                     </span>
                   </div>
                 </div>
+              </div>
+            );
+          })()}
+
+          {/* Pola Kebiasaan Merchant — insight lokal dari riwayat 90 hari */}
+          {merchantHabits.length > 0 && (() => {
+            const top = merchantHabits.slice(0, 5);
+            const maxCount = Math.max(...top.map(h => h.count), 1);
+            return (
+              <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 shadow-sm">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Pola Kebiasaan</span>
+                  <span className="text-[9px] text-[var(--text-muted)] font-sans">90 hari terakhir</span>
+                </div>
+                <div className="space-y-2.5">
+                  {top.map(h => (
+                    <div key={h.key}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">{h.merchant}</span>
+                        <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
+                          {h.count}× · ±{formatIDR(h.typicalAmount)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <div className="h-1.5 flex-1 bg-[var(--tab-bar)] rounded-full overflow-hidden">
+                          <div className="h-full bg-[var(--accent)]/70 rounded-full" style={{ width: `${(h.count / maxCount) * 100}%` }} />
+                        </div>
+                        <span className="text-[8px] text-[var(--text-muted)] shrink-0">
+                          {h.paymentMethodDetail} · {h.fundingSource}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[9px] text-[var(--text-secondary)] font-sans mt-3 pt-2 border-t border-[var(--border)]">
+                  Pola ini juga dipakai AI parser untuk saran saat kamu mengetik — semua dihitung lokal di perangkatmu.
+                </p>
               </div>
             );
           })()}
