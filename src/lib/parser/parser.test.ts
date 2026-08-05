@@ -1,5 +1,6 @@
 import { parseTransaction } from "./index";
 import { TransactionCategory } from "../../types";
+import { MERCHANT_GAZETTEER } from "../merchantGazetteer";
 
 async function runParserTests() {
   console.log("==================================================");
@@ -154,6 +155,31 @@ async function runParserTests() {
   const t31 = parseTransaction("sei sapi 20k tokopedia card");
   assert("User Case 2: Amount 20.000", t31.amount.value === 20000);
   assert("User Case 2: Merchant Sei Sapi Seindonesia", t31.merchant.value === "Sei Sapi Seindonesia");
+
+  // --- BATCH 10: GAZETTEER SSOT INTEGRITY ---
+  const ids = MERCHANT_GAZETTEER.map((e) => e.id);
+  const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert("SSOT 1: Tidak ada id duplikat di gazetteer", dupIds.length === 0, `Duplikat: ${dupIds.join(", ")}`);
+
+  const aliasOwner = new Map<string, string>();
+  let aliasCollision = "";
+  for (const entry of MERCHANT_GAZETTEER) {
+    for (const a of [entry.canonicalName.toLowerCase(), ...entry.aliases.map((x) => x.toLowerCase())]) {
+      if (aliasOwner.has(a) && aliasOwner.get(a) !== entry.id) {
+        aliasCollision += `"${a}" (${aliasOwner.get(a)} vs ${entry.id}) `;
+      } else {
+        aliasOwner.set(a, entry.id);
+      }
+    }
+  }
+  assert("SSOT 2: Tidak ada alias bentrok antar merchant", aliasCollision === "", aliasCollision);
+
+  const t32 = parseTransaction("gofood 40k qris");
+  assert("SSOT 3: GoFood tidak lagi dikategorikan Transportasi", t32.merchant.value === "GoFood", `Got: ${t32.merchant.value}`);
+  assert("SSOT 4: GoFood kategori Makanan Pokok", t32.merchantCategory.value === "Makanan Pokok", `Got: ${t32.merchantCategory.value}`);
+
+  const t33 = parseTransaction("grabfood 30k");
+  assert("SSOT 5: GrabFood merchant benar", t33.merchant.value === "GrabFood", `Got: ${t33.merchant.value}`);
 
   console.log("==================================================");
   console.log(`  TOTAL TEST RESULT: ${passed} / ${total} (${((passed / total) * 100).toFixed(1)}%) PASSED`);
