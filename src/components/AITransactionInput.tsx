@@ -67,9 +67,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const [showSuccess, setShowSuccess] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [debugInfo, setDebugInfo] = useState<any>(null);
-  const [habit, setHabit] = useState<MerchantHabit | null>(null);
-  const [pendingParsed, setPendingParsed] = useState<ParsedTransaction | null>(null);
-  const [pendingOverride, setPendingOverride] = useState<AiOverride | null>(null);
+  const [habitDecision, setHabitDecision] = useState<"apply" | "skip" | null>(null);
 
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
@@ -90,6 +88,27 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       return null;
     }
   }, [inputText, personalInstances, profile?.preferredFundingSources]);
+
+  const getHabitForText = (text: string): MerchantHabit | null => {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    try {
+      const p = parseTransaction(trimmed, {
+        userCards: personalInstances,
+        preferredFunding: profile?.preferredFundingSources,
+      });
+      const m = p.merchant.value?.trim().toLowerCase();
+      return m ? getMerchantHabit(transactions, m) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Deteksi kebiasaan LANGSUNG saat mengetik (banner muncul otomatis, tanpa klik)
+  const liveHabit = useMemo(() => {
+    const m = liveParsed?.merchant.value?.trim().toLowerCase();
+    return m ? getMerchantHabit(transactions, m) : null;
+  }, [liveParsed, transactions]);
 
   const DETAIL_TO_ENUM: Record<string, PaymentMethod> = {
     "Cash": PaymentMethod.Cash,
@@ -178,46 +197,30 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     };
   };
 
-  const handleParseText = async (textToParse: string) => {
-    const trimmed = textToParse.trim();
+  const handleSubmit = async (textToSubmit: string) => {
+    const trimmed = textToSubmit.trim();
     if (!trimmed) return;
 
     setIsLoading(true);
     setDebugInfo(null);
-    setHabit(null);
-    setPendingParsed(null);
-    setPendingOverride(null);
 
-    // 1. Stored AI override memory — HANYA hint field (kategori/nominal/dll), bukan pengganti parser
+    // Memori koreksi user — HANYA hint field, bukan pengganti parser
     let override: AiOverride | null = null;
     try {
       override = (await db.aiOverrides.get(trimmed)) || null;
     } catch (_) { /* ignore */ }
 
-    // 2. 100% Deterministic Local Parser Engine (selalu jalan; hasilnya SSOT)
     try {
       const parsed = parseTransaction(trimmed, {
         userCards: personalInstances,
         preferredFunding: profile?.preferredFundingSources,
       });
 
-      setDebugInfo({ ...parsed, overrideUsed: Boolean(override) });
+      const habitToUse = habitDecision === "apply" ? getHabitForText(trimmed) : null;
 
-      // 3. Deteksi kebiasaan: merchant yang sering dicatat (>= 2x / 90 hari)
-      const habitMatch = parsed.merchant.value
-        ? getMerchantHabit(transactions, parsed.merchant.value.trim().toLowerCase())
-        : null;
+      setDebugInfo({ ...parsed, overrideUsed: Boolean(override), habitUsed: Boolean(habitToUse) });
 
-      if (habitMatch) {
-        setHabit(habitMatch);
-        setPendingParsed(parsed);
-        setPendingOverride(override);
-        setIsLoading(false);
-        setInputText("");
-        return;
-      }
-
-      onParsedResult(buildParsedPayload(parsed, null, trimmed, override));
+      onParsedResult(buildParsedPayload(parsed, habitToUse, trimmed, override));
 
       if (override) {
         await db.aiOverrides.put({ ...override, hitCount: (override.hitCount || 0) + 1, updatedAt: Date.now() });
@@ -230,39 +233,23 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     } finally {
       setIsLoading(false);
       setInputText("");
+      setHabitDecision(null);
     }
-  };
-
-  const handleApplyHabit = () => {
-    if (!pendingParsed || !habit) return;
-    onParsedResult(buildParsedPayload(pendingParsed, habit, pendingParsed.rawInput, pendingOverride));
-    setHabit(null);
-    setPendingParsed(null);
-    setPendingOverride(null);
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 1500);
-  };
-
-  const handleSkipHabit = () => {
-    if (!pendingParsed) return;
-    onParsedResult(buildParsedPayload(pendingParsed, null, pendingParsed.rawInput, pendingOverride));
-    setHabit(null);
-    setPendingParsed(null);
-    setPendingOverride(null);
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 1500);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleParseText(inputText);
+      handleSubmit(inputText);
     }
   };
 
   const handleChipClick = (chipText: string) => {
+    setHabitDecision(null);
+    const h = getHabitForText(chipText);
     setInputText(chipText);
-    handleParseText(chipText);
+    // Ada habit? Biarkan banner muncul dulu. Tidak ada? Langsung kirim.
+    if (!h) handleSubmit(chipText);
   };
 
   return (
@@ -273,9 +260,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           value={inputText}
           onChange={(e) => {
             setInputText(e.target.value);
-            setHabit(null);
-            setPendingParsed(null);
-            setPendingOverride(null);
+            setHabitDecision(null);
           }}
           onKeyDown={handleKeyDown}
           placeholder="Ketik santai: misal 'jajan kopi susu 25rb di Kenangan via GoPay'"
@@ -284,7 +269,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           disabled={isLoading}
         />
         <button
-          onClick={() => handleParseText(inputText)}
+          onClick={() => handleSubmit(inputText)}
           disabled={isLoading || !inputText.trim()}
           className="absolute right-3 bottom-3 p-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md cursor-pointer flex items-center justify-center"
           title="Catat Transaksi"
@@ -344,28 +329,44 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         </div>
       )}
 
-      {/* 3.5 Kebiasaan merchant — tampil saat parse cocok dengan riwayat yang sering dicatat */}
-      {habit && pendingParsed && (
+      {/* 3.5 Kebiasaan merchant — muncul OTOMATIS saat mengetik, tanpa klik tombol */}
+      {liveHabit && habitDecision === null && (
         <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-[var(--border)] text-xs animate-fadeIn">
           <p className="min-w-0 text-[11px] text-[var(--text-secondary)] leading-tight">
-            <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {habit.merchant} · {habit.count}× · ±Rp {habit.typicalAmount.toLocaleString("id-ID")} · {habit.paymentMethodDetail} · {habit.fundingSource}
+            <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {liveHabit.merchant} · {liveHabit.count}× · ±Rp {liveHabit.typicalAmount.toLocaleString("id-ID")} · {liveHabit.paymentMethodDetail} · {liveHabit.fundingSource}
           </p>
           <span className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={handleSkipHabit}
+              onClick={() => setHabitDecision("skip")}
               className="px-2.5 py-1 rounded-lg bg-[var(--tab-bar)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border)] text-[10px] font-bold transition-colors cursor-pointer"
             >
               Nanti
             </button>
             <button
               type="button"
-              onClick={handleApplyHabit}
+              onClick={() => setHabitDecision("apply")}
               className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] text-[10px] font-bold transition-colors cursor-pointer"
             >
               Pakai
             </button>
           </span>
+        </div>
+      )}
+
+      {/* 3.6 Konfirmasi habit terpilih — tetap bisa dibatalkan sebelum kirim */}
+      {liveHabit && habitDecision === "apply" && (
+        <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] animate-fadeIn">
+          <p className="text-emerald-800 dark:text-emerald-300">
+            Akan pakai kebiasaan <strong>{liveHabit.merchant}</strong> (±Rp {liveHabit.typicalAmount.toLocaleString("id-ID")} · {liveHabit.paymentMethodDetail} · {liveHabit.fundingSource})
+          </p>
+          <button
+            type="button"
+            onClick={() => setHabitDecision(null)}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline text-[10px] font-bold cursor-pointer shrink-0"
+          >
+            Batalkan
+          </button>
         </div>
       )}
 
