@@ -1,8 +1,14 @@
+import { it, expect } from "vitest";
 import { parseTransaction } from "./index";
 import { TransactionCategory } from "../../types";
 import { MERCHANT_GAZETTEER } from "../merchantGazetteer";
 import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_KEYWORDS, resolveMerchantCategorySmart, resolveMerchantDisplayCategory } from "../categoryLabels";
 import { resolveMerchantCategoryRobust } from "../merchantClassifier";
+
+it("SENREI COMPREHENSIVE 50+ SCENARIO TEST SUITE (self-runner)", async () => {
+  await runParserTests();
+  expect(true).toBe(true);
+});
 
 async function runParserTests() {
   console.log("==================================================");

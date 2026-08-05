@@ -49,47 +49,6 @@ export const UTILITY_BILLS_DATA = [
   "pulsa", "paket data", "kuota", "bpjs", "askes", "asuransi", "sewa", "kos", "kost", "kontrakan"
 ];
 
-export const TAGIHAN_KW_DATA = [
-  "listrik", "pdam", "token", "pulsa", "wifi", "tagihan",
-  "indihome", "biznet", "first media", "myrepublic", "telkom",
-  "bpjs", "spp", "sekolah", "iuran", "ipl", "pbb", "sampah"
-];
-
-export const INVESTASI_KW_DATA = [
-  "bibit", "bareksa", "pluang", "pintu", "reksadana", "reksa dana",
-  "saham", "deposito", "sbn", "emas", "logam mulia", "crypto", "bitcoin"
-];
-
-export const FASHION_KW_DATA = [
-  "uniqlo", "zara", "h&m", "erigo", "shopee", "tokopedia", "lazada",
-  "baju", "sepatu", "tas", "kaos", "celana", "jaket", "hoodie", "pakaian"
-];
-
-export const BELANJA_HARIAN_KW_DATA = [
-  "indomaret", "alfamart", "superindo", "hypermart", "carrefour", "lottemart",
-  "pasar", "warung", "sembako", "groceries", "sayur", "buah"
-];
-
-export const TRANSPORTASI_KW_DATA = [
-  "gojek", "grab", "maxim", "bluebird", "mrt", "krl", "lrt", "busway", "transjakarta",
-  "bensin", "pertamax", "pertalite", "shell", "tol", "parkir"
-];
-
-export const GAYA_HIDUP_KW_DATA = [
-  "xxi", "cgv", "cinepolis", "steam", "playstation", "nintendo", "spotify", "netflix", "youtube"
-];
-
-export const KESEHATAN_KW_DATA = [
-  "halodoc", "alodokter", "kimia farma", "k24", "apotek", "klinik", "rumah sakit", "rs", "bpjs"
-];
-
-export const PERAWATAN_PRIBADI_KW_DATA = [
-  "shampoo", "sampo", "selsun", "sabun", "sabun mandi", "body care", "bodycare", "skincare", "skin care",
-  "kosmetik", "makeup", "make up", "parfum", "deodoran", "pasta gigi", "odol", "sikat gigi",
-  "popok", "pampers", "pembalut", "sunscreen", "sunblock", "lotion", "pelembab", "serum", "lipstik",
-  "tisu", "facial", "wajah", "jerawat"
-];
-
 export const POKOK_NEGATIVES_DATA = ["jajan", "nongkrong", "cafe", "kafe", "thai tea", "boba", "starbucks", "nonton", "bioskop", "game"];
 export const JAJAN_NEGATIVES_DATA = ["bayar tagihan", "cicilan", "angsuran", "listrik", "pln", "pdam", "sewa", "kontrakan", "spp", "bpjs", "beras", "sembako"];
 export const TABUNGAN_NEGATIVES_DATA = ["beli", "makan", "minum", "jajan", "nongkrong", "nonton", "baju"];

@@ -222,6 +222,7 @@ export function getJajanMicrocopy(
 // ─────────────────────────────────────────────────────────────
 
 import { findMerchant } from "./merchantGazetteer";
+import { MERCHANT_CATEGORY_DEFS, resolveMerchantCategoryFromKeywords } from "./merchantCategoryDefs";
 
 export interface MerchantOption {
   id: string;
@@ -237,55 +238,27 @@ export const MERCHANT_CHANNELS: MerchantOption[] = [
   { id: "Subscription", label: "Subscription", emoji: "🔁" },
 ];
 
-/** Kategori merchant (jenis barang/jasa). */
-export const MERCHANT_CATEGORIES: MerchantOption[] = [
-  { id: "Makanan Pokok", label: "Makanan Pokok", emoji: "🍚" },
-  { id: "Kopi & Cemilan", label: "Kopi & Cemilan", emoji: "☕" },
-  { id: "Tagihan Bulanan", label: "Tagihan Bulanan", emoji: "🧾" },
-  { id: "Investasi", label: "Investasi / Tabungan", emoji: "📈" },
-  { id: "Cicilan", label: "Cicilan / Kredit", emoji: "💳" },
-  { id: "Pakaian & Fashion", label: "Pakaian & Fashion", emoji: "👗" },
-  { id: "Belanja Harian", label: "Belanja Harian", emoji: "🛒" },
-  { id: "Transportasi", label: "Transportasi / Ojek", emoji: "🚌" },
-  { id: "Gaya Hidup", label: "Gaya Hidup / Hiburan", emoji: "✨" },
-  { id: "Kesehatan", label: "Kesehatan", emoji: "💊" },
-  { id: "Perawatan Pribadi", label: "Perawatan Pribadi", emoji: "💇" },
-  { id: "Pendidikan", label: "Pendidikan", emoji: "📚" },
-  { id: "Layanan Digital", label: "Layanan Digital", emoji: "💡" },
-  { id: "Umum", label: "Umum", emoji: "📦" },
-];
+/** Kategori merchant (jenis barang/jasa). Sumber: MERCHANT_CATEGORY_DEFS (SSOT tunggal). */
+export const MERCHANT_CATEGORIES: MerchantOption[] = MERCHANT_CATEGORY_DEFS.map((d) => ({
+  id: d.id,
+  label: d.label,
+  emoji: d.emoji,
+}));
 
-/** Mapping regex → merchant category id (dipakai parser/aggregasi/analytics). SSOT tunggal. */
-export const MERCHANT_CATEGORY_KEYWORDS: Record<string, RegExp> = {
-  "Makanan Pokok": /makan|minum|food|kuliner|padang|soto|resto|warteg|nasi|bakso|beras|sembako|sayur|daging|telur|indomie|buah|susu|minyak|galon|aqua|groceries/i,
-  "Kopi & Cemilan": /kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack|es teh|thai tea|brown sugar|latte|matcha|ice cream/i,
-  "Transportasi": /transport|ojek|grab|gojek|bensin|uber|pertamax|pertalite|tol|parkir|krl|mrt|busway|transjakarta/i,
-  "Tagihan Bulanan": /tagihan|listrik|pdam|wifi|utilitas|kos|sewa|kontrakan|token|ipl|iuran|bpjs|spp|asuransi/i,
-  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|hoodie|tote|ransel|sneakers|uniqlo|zara|h&m|distro/i,
-  "Belanja Harian": /belanja|jajan|shop|supermarket|mart|alfa|indo|pasar|warung/i,
-  "Gaya Hidup": /hiburan|cinema|bioskop|game|nonton|steam|hotel|liburan|konser|travel/i,
-  "Investasi": /invest|saham|reksadana|reksa dana|emas|deposito|bibit|logam mulia|crypto/i,
-  "Kesehatan": /sehat|obat|dokter|klinik|apotek|vitamin|rumah sakit|rs |bpjs/i,
-  "Perawatan Pribadi": /shampoo|sampo|selsun|sabun|body care|skincare|kosmetik|makeup|parfum|deodoran|pasta gigi|odol|sikat gigi|popok|pampers|pembalut|sunscreen|sunblock|lotion|pelembab|serum|lipstik|cukur|tisu|facial/i,
-  "Pendidikan": /didik|buku|kursus|kuliah|sekolah/i,
-  "Layanan Digital": /langganan|spotify|netflix|youtube|streaming|subscription/i,
-  "Cicilan": /cicil|paylater|kredit|angsuran/i,
-};
+/** Mapping regex → merchant category id (diturunkan otomatis dari SSOT defs). */
+export const MERCHANT_CATEGORY_KEYWORDS: Record<string, RegExp> = Object.fromEntries(
+  MERCHANT_CATEGORY_DEFS
+    .filter((d) => d.keywords.length > 0)
+    .map((d) => [d.id, new RegExp(d.keywords.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i")])
+);
 
 export function getMerchantChannelMeta(id?: string | null): MerchantOption {
   return MERCHANT_CHANNELS.find((c) => c.id === id) || { id: id || "Offline Store", label: id || "Offline Store", emoji: "🏪" };
 }
 
 export function resolveMerchantCategory(text: string): string {
-  for (const [cat, re] of Object.entries(MERCHANT_CATEGORY_KEYWORDS)) {
-    if (re.test(text)) return cat;
-  }
-  return "Umum";
+  return resolveMerchantCategoryFromKeywords(text);
 }
-
-/** Normalisasi teks sebelum pencocokan keyword: buang kata kerja belanja & satuan ukuran. */
-const MERCHANT_CATEGORY_CLEANUP_WORDS = /\b(?:beli|bayar|top ?up|isi|langganan|tambah|membeli|pembayaran|ongkir|biaya|fee|ppn|pajak|jajan|nongkrong|makan)\b/gi;
-const MERCHANT_CATEGORY_MEASURE_RE = /\b\d+(?:[.,]\d+)?\s*(?:ml|gr|g|kg|l|pcs|btl|box|strip|sachet|pack|ribu|rb|k|jt|juta)?\b/g;
 
 /** Resolusi kata-frasa: gazetteer (brand) dulu, lalu keyword pada teks yang dibersihkan. */
 export function resolveMerchantCategorySmart(text: string): string {
@@ -293,13 +266,7 @@ export function resolveMerchantCategorySmart(text: string): string {
   const t = text.trim();
   const entry = findMerchant(t);
   if (entry) return entry.category;
-  const cleaned = t
-    .toLowerCase()
-    .replace(MERCHANT_CATEGORY_CLEANUP_WORDS, " ")
-    .replace(MERCHANT_CATEGORY_MEASURE_RE, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return resolveMerchantCategory(cleaned || t);
+  return resolveMerchantCategoryFromKeywords(t);
 }
 
 export function resolveMerchantDisplayCategory(category: string, merchantCategory?: string | null): string {

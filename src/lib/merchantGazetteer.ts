@@ -5,7 +5,8 @@ export type MerchantCategory =
   | "Belanja Harian" | "Tagihan Bulanan" | "Investasi" 
   | "Pakaian & Fashion" | "Gaya Hidup" | "Kesehatan" 
   | "Perawatan Pribadi" | "Pendidikan" | "Layanan Digital" 
-  | "Cicilan" | "Umum";
+  | "Cicilan" | "Elektronik & Gadget" | "Olahraga & Fitness" 
+  | "Rumah Tangga & Kebersihan" | "Pulsa & Data" | "Umum";
 
 export type MerchantChannel = 
   | "Offline Store" | "Online Store" | "Marketplace" 
@@ -123,8 +124,9 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   { id: "cinema_xxi", canonicalName: "Cinema XXI", aliases: ["cinema xxi", "xxi", "bioskop xxi"], category: "Gaya Hidup", channel: "Offline Store", priority: 95, source: "builtin" },
 
   // --- TECH & GADGET ---
-  { id: "ibox", canonicalName: "iBox", aliases: ["ibox", "i box", "ibox store", "ibox indonesia"], category: "Gaya Hidup", channel: "Offline Store", priority: 95, source: "builtin" },
-  { id: "erafone", canonicalName: "Erafone", aliases: ["erafone", "era phone", "erafone store"], category: "Gaya Hidup", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "ibox", canonicalName: "iBox", aliases: ["ibox", "i box", "ibox store", "ibox indonesia"], category: "Elektronik & Gadget", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "erafone", canonicalName: "Erafone", aliases: ["erafone", "era phone", "erafone store"], category: "Elektronik & Gadget", channel: "Offline Store", priority: 95, source: "builtin" },
+  { id: "eiger", canonicalName: "Eiger", aliases: ["eiger", "eiger adventure"], category: "Pakaian & Fashion", channel: "Offline Store", priority: 85, source: "builtin" },
 
   // --- TAGIHAN & EDUCATION ---
   { id: "pertamina", canonicalName: "Pertamina", aliases: ["pertamina", "spbu", "pom bensin", "petramina", "isi bensin"], category: "Transportasi", channel: "Offline Store", priority: 95, source: "builtin" },
@@ -143,8 +145,7 @@ export const MERCHANT_GAZETTEER: MerchantEntry[] = [
   // --- PERAWATAN PRIBADI ---
   { id: "selsun", canonicalName: "Selsun", aliases: ["selsun", "selsun shampoo"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 85, source: "builtin" },
   { id: "wardah", canonicalName: "Wardah", aliases: ["wardah"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 85, source: "builtin" },
-  { id: "somethinc", canonicalName: "Somethinc", aliases: ["somethinc"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 80, source: "builtin" },
-  { id: "eiger", canonicalName: "Eiger", aliases: ["eiger", "eiger adventure"], category: "Pakaian & Fashion", channel: "Offline Store", priority: 85, source: "builtin" }
+  { id: "somethinc", canonicalName: "Somethinc", aliases: ["somethinc"], category: "Perawatan Pribadi", channel: "Offline Store", priority: 80, source: "builtin" }
 ];
 
 // O(1) Fast lookup index map

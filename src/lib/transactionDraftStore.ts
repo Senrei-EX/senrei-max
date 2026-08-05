@@ -66,6 +66,10 @@ export type MerchantCategoryDraft =
   | "Perawatan Pribadi"
   | "Pendidikan"
   | "Layanan Digital"
+  | "Elektronik & Gadget"
+  | "Olahraga & Fitness"
+  | "Rumah Tangga & Kebersihan"
+  | "Pulsa & Data"
   | "Umum"
   | null;
 

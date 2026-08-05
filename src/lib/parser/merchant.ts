@@ -1,18 +1,7 @@
 import { ReasonedField, MerchantChannel, MerchantResolution, ResolutionType } from "./types";
 import { findMerchant, canonicalizeMerchant, MerchantEntry, MerchantCategory } from "../merchantGazetteer";
 import { detectPatternMerchant, PatternMatchResult } from "./merchantPatterns";
-import { 
-  JAJAN_KEYWORDS_DATA, 
-  POKOK_KEYWORDS_DATA,
-  TAGIHAN_KW_DATA,
-  INVESTASI_KW_DATA,
-  FASHION_KW_DATA,
-  BELANJA_HARIAN_KW_DATA,
-  TRANSPORTASI_KW_DATA,
-  GAYA_HIDUP_KW_DATA,
-  KESEHATAN_KW_DATA,
-  PERAWATAN_PRIBADI_KW_DATA
-} from "../../data/keywords";
+import { resolveMerchantCategoryFromKeywords } from "../merchantCategoryDefs";
 
 export interface MerchantResult {
   merchant: ReasonedField<string | null>;
@@ -20,23 +9,6 @@ export interface MerchantResult {
   merchantCategory: ReasonedField<string>;
   location: ReasonedField<string | null>;
   merchantResolution?: MerchantResolution;
-}
-
-// ======================== KEYWORD LISTS (from SSOT keywords.ts) ========================
-
-const KOPI_CEMILAN_KW = JAJAN_KEYWORDS_DATA;
-const MAKAN_POKOK_KW = POKOK_KEYWORDS_DATA;
-const TAGIHAN_KW = TAGIHAN_KW_DATA;
-const INVESTASI_KW = INVESTASI_KW_DATA;
-const FASHION_KW = FASHION_KW_DATA;
-const BELANJA_HARIAN_KW = BELANJA_HARIAN_KW_DATA;
-const TRANSPORTASI_KW = TRANSPORTASI_KW_DATA;
-const GAYA_HIDUP_KW = GAYA_HIDUP_KW_DATA;
-const KESEHATAN_KW = KESEHATAN_KW_DATA;
-const PERAWATAN_KW = PERAWATAN_PRIBADI_KW_DATA;
-
-function hasMatch(textLower: string, kws: string[]): boolean {
-  return kws.some(kw => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(textLower));
 }
 
 // ======================== NEGATIVE MERCHANT GAZETTEER ========================
@@ -158,18 +130,10 @@ export function detectMerchant(
   }
 
   // ======== Category Detection ========
+  // SSOT: merchantCategoryDefs (urutan defs = prioritas; teks di-cleanup otomatis).
   let merchantCategory: MerchantCategory = (gazetteerMatch?.category as MerchantCategory) || (patternCategory as MerchantCategory) || "Umum";
   if (!gazetteerMatch && !patternCategory) {
-    if (hasMatch(textLower, PERAWATAN_KW)) merchantCategory = "Perawatan Pribadi";
-    else if (hasMatch(textLower, KOPI_CEMILAN_KW)) merchantCategory = "Kopi & Cemilan";
-    else if (hasMatch(textLower, MAKAN_POKOK_KW)) merchantCategory = "Makanan Pokok";
-    else if (hasMatch(textLower, KESEHATAN_KW)) merchantCategory = "Kesehatan";
-    else if (hasMatch(textLower, TAGIHAN_KW)) merchantCategory = "Tagihan Bulanan";
-    else if (hasMatch(textLower, INVESTASI_KW)) merchantCategory = "Investasi";
-    else if (hasMatch(textLower, FASHION_KW)) merchantCategory = "Pakaian & Fashion";
-    else if (hasMatch(textLower, BELANJA_HARIAN_KW)) merchantCategory = "Belanja Harian";
-    else if (hasMatch(textLower, TRANSPORTASI_KW)) merchantCategory = "Transportasi";
-    else if (hasMatch(textLower, GAYA_HIDUP_KW)) merchantCategory = "Gaya Hidup";
+    merchantCategory = resolveMerchantCategoryFromKeywords(textLower) as MerchantCategory;
   }
 
   // ======== Location extraction (Non-greedy & Payment Stripped) ========

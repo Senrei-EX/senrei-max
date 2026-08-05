@@ -98,6 +98,10 @@ export const MERCHANT_CATEGORIES = [
   { id: "Perawatan Pribadi", label: "Perawatan Pribadi", emoji: "💇" },
   { id: "Pendidikan", label: "Pendidikan", emoji: "📚" },
   { id: "Layanan Digital", label: "Layanan Digital", emoji: "💡" },
+  { id: "Elektronik & Gadget", label: "Elektronik & Gadget", emoji: "🔌" },
+  { id: "Olahraga & Fitness", label: "Olahraga & Fitness", emoji: "🏋️" },
+  { id: "Rumah Tangga & Kebersihan", label: "Rumah Tangga & Kebersihan", emoji: "🧺" },
+  { id: "Pulsa & Data", label: "Pulsa & Data", emoji: "📱" },
   { id: "Umum", label: "Umum", emoji: "📦" },
 ];
 

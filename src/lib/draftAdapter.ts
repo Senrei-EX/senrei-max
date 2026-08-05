@@ -74,6 +74,10 @@ export function mapParserResultToDraftPatch(
   else if (mCatRaw.includes("perawatan")) merchantCategory = "Perawatan Pribadi";
   else if (mCatRaw.includes("pendidikan")) merchantCategory = "Pendidikan";
   else if (mCatRaw.includes("digital")) merchantCategory = "Layanan Digital";
+  else if (mCatRaw.includes("elektronik") || mCatRaw.includes("gadget")) merchantCategory = "Elektronik & Gadget";
+  else if (mCatRaw.includes("olahraga") || mCatRaw.includes("fitness") || mCatRaw.includes("gym")) merchantCategory = "Olahraga & Fitness";
+  else if (mCatRaw.includes("rumah tangga") || mCatRaw.includes("kebersihan")) merchantCategory = "Rumah Tangga & Kebersihan";
+  else if (mCatRaw.includes("pulsa") || mCatRaw.includes("data") || mCatRaw.includes("kuota")) merchantCategory = "Pulsa & Data";
 
   // 5. Map Tenor
   let tenor: TenorDraft = null;
