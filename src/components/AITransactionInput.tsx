@@ -17,7 +17,10 @@ import {
 import { TransactionCategory, PaymentMethod } from "../types";
 import { db, getPersonalFundingInstances } from "../lib/db";
 import { parseTransaction } from "../lib/parser";
+import { ParsedTransaction } from "../lib/parser/types";
 import { applyParserResultToStore } from "../lib/draftAdapter";
+import { MerchantHabit, getMerchantHabit } from "../lib/habitSuggestions";
+import { AiOverride } from "../types";
 import { toastMessages, uiLabels } from "../design";
 
 interface AITransactionInputProps {
@@ -64,9 +67,13 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const [showSuccess, setShowSuccess] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [debugInfo, setDebugInfo] = useState<any>(null);
+  const [habit, setHabit] = useState<MerchantHabit | null>(null);
+  const [pendingParsed, setPendingParsed] = useState<ParsedTransaction | null>(null);
+  const [pendingOverride, setPendingOverride] = useState<AiOverride | null>(null);
 
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
+  const transactions = useLiveQuery(() => db.transactions.toArray(), []) || [];
 
   // Real-time live parse preview badges as user types
   const liveParsed = useMemo(() => {
@@ -84,17 +91,107 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     }
   }, [inputText, personalInstances, profile?.preferredFundingSources]);
 
+  const DETAIL_TO_ENUM: Record<string, PaymentMethod> = {
+    "Cash": PaymentMethod.Cash,
+    "QRIS": PaymentMethod.QRIS,
+    "Bank Transfer": PaymentMethod.Transfer,
+    "Debit Card": PaymentMethod.Transfer,
+    "Credit Card": PaymentMethod.Transfer,
+    "E-Wallet": PaymentMethod.EWallet,
+    "PayLater": PaymentMethod.BNPL,
+    "Voucher / Gift Card": PaymentMethod.EWallet,
+    "Balance": PaymentMethod.EWallet,
+    "Auto Debit": PaymentMethod.Transfer,
+    "Paid by Someone Else": PaymentMethod.Cash,
+    "Unpaid / Debt": PaymentMethod.Pinjol,
+  };
+
+  const hasExplicitAmount = (text: string) => /\d/.test(text);
+  const hasExplicitPayment = (text: string) =>
+    /\b(?:qris|\bqr\b|cash|tunai|kontan|gopay|ovo|\bdana\b|shopeepay|shopeepaylater|transfer|\btf\b|debit|kartu|paylater|spaylater|bnpl)\b/i.test(text);
+  const hasExplicitFunding = (text: string) =>
+    /\b(?:bca|mandiri|bri|\bbni\b|cimb|bca visa|bsi|jenius|jago|sea ?bank|permata|danamon)\b/i.test(text);
+
+  /**
+   * Bangun payload hasil parse. Prioritas nilai:
+   *  1) teks eksplisit (nominal/cara bayar/sumber dana yang ditulis)
+   *  2) habit merchant (jika dipakai) — hanya untuk field yang tidak eksplisit
+   *  3) hasil parser
+   * aiOverride memory tetap jadi hint untuk field yang disimpannya.
+   */
+  const buildParsedPayload = (
+    parsed: ParsedTransaction,
+    habitToUse: MerchantHabit | null,
+    text: string,
+    override?: AiOverride | null
+  ) => {
+    const o = override?.overrides;
+
+    let finalCategory = TransactionCategory.Keinginan;
+    const catStr = String(o?.category || parsed.category.value).toLowerCase();
+    if (catStr === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
+    else if (catStr === "tabungan") finalCategory = TransactionCategory.Tabungan;
+
+    const isTabungan = finalCategory === TransactionCategory.Tabungan;
+
+    const amount =
+      o?.amount ??
+      (hasExplicitAmount(text) ? parsed.amount.value : (habitToUse?.typicalAmount ?? parsed.amount.value));
+
+    const paymentMethodDetail =
+      hasExplicitPayment(text)
+        ? parsed.paymentMethodDetail.value
+        : (habitToUse?.paymentMethodDetail ?? parsed.paymentMethodDetail.value);
+
+    const fundingSource =
+      hasExplicitFunding(text)
+        ? parsed.fundingSource.value
+        : (habitToUse?.fundingSource ?? parsed.fundingSource.value);
+
+    return {
+      amount,
+      category: finalCategory,
+      subCategory: (o?.subCategory as any) || (parsed.subCategory.value as any) || (isTabungan ? "cash" : undefined),
+      investmentType: (o?.investmentType as any) || (parsed.investmentType.value as any) || undefined,
+      description: o?.description || parsed.description.value || "Transaksi Baru",
+      paymentMethod: DETAIL_TO_ENUM[paymentMethodDetail] || parsed.paymentMethod.value,
+      stageLink: o?.stageLink || parsed.stageLink.value || (isTabungan ? activeStageId : undefined),
+      isFixedExpense: o?.isFixedExpense ?? parsed.isFixedExpense.value,
+      isInstallment: parsed.isInstallment.value,
+      tenor: parsed.tenor.value,
+      isCcPayment: parsed.isCcPayment.value,
+      paidCardId: parsed.paidCardId.value,
+      source: "ai_parsed" as const,
+      rawInput: text,
+      aiDetails: {
+        activity: parsed.activity.value,
+        item: parsed.description.value,
+        location: parsed.location.value || undefined,
+        explanation: o ? "Berdasarkan koreksi memori pengguna" : parsed.category.reason,
+        paymentMethodDetail: isTabungan ? undefined : paymentMethodDetail,
+        fundingSource,
+        merchantChannel: isTabungan ? undefined : (parsed.merchantChannel.value || undefined),
+        merchant: isTabungan ? undefined : (parsed.merchant.value || undefined),
+        merchantCategory: isTabungan ? undefined : (parsed.merchantCategory.value || undefined),
+        resolvedBy: o ? "local-fallback" as const : "local-confident" as const,
+      },
+    };
+  };
+
   const handleParseText = async (textToParse: string) => {
     const trimmed = textToParse.trim();
     if (!trimmed) return;
 
     setIsLoading(true);
     setDebugInfo(null);
+    setHabit(null);
+    setPendingParsed(null);
+    setPendingOverride(null);
 
     // 1. Stored AI override memory — HANYA hint field (kategori/nominal/dll), bukan pengganti parser
-    let override = null;
+    let override: AiOverride | null = null;
     try {
-      override = await db.aiOverrides.get(trimmed);
+      override = (await db.aiOverrides.get(trimmed)) || null;
     } catch (_) { /* ignore */ }
 
     // 2. 100% Deterministic Local Parser Engine (selalu jalan; hasilnya SSOT)
@@ -104,49 +201,25 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         preferredFunding: profile?.preferredFundingSources,
       });
 
-      const o = override?.overrides;
+      setDebugInfo({ ...parsed, overrideUsed: Boolean(override) });
 
-      let finalCategory = TransactionCategory.Keinginan;
-      const catStr = String(o?.category || parsed.category.value).toLowerCase();
-      if (catStr === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
-      else if (catStr === "tabungan") finalCategory = TransactionCategory.Tabungan;
+      // 3. Deteksi kebiasaan: merchant yang sering dicatat (>= 2x / 90 hari)
+      const habitMatch = parsed.merchant.value
+        ? getMerchantHabit(transactions, parsed.merchant.value.trim().toLowerCase())
+        : null;
 
-      const isTabungan = finalCategory === TransactionCategory.Tabungan;
+      if (habitMatch) {
+        setHabit(habitMatch);
+        setPendingParsed(parsed);
+        setPendingOverride(override);
+        setIsLoading(false);
+        setInputText("");
+        return;
+      }
 
-      setDebugInfo({ ...parsed, overrideUsed: Boolean(o) });
+      onParsedResult(buildParsedPayload(parsed, null, trimmed, override));
 
-      onParsedResult({
-        amount: o?.amount ?? parsed.amount.value,
-        category: finalCategory,
-        subCategory: (o?.subCategory as any) || (parsed.subCategory.value as any) || (isTabungan ? "cash" : undefined),
-        investmentType: (o?.investmentType as any) || (parsed.investmentType.value as any) || undefined,
-        description: o?.description || parsed.description.value || "Transaksi Baru",
-        paymentMethod: o?.paymentMethod && Object.values(PaymentMethod).includes(o.paymentMethod)
-          ? (o.paymentMethod as PaymentMethod)
-          : parsed.paymentMethod.value,
-        stageLink: o?.stageLink || parsed.stageLink.value || (isTabungan ? activeStageId : undefined),
-        isFixedExpense: o?.isFixedExpense ?? parsed.isFixedExpense.value,
-        isInstallment: parsed.isInstallment.value,
-        tenor: parsed.tenor.value,
-        isCcPayment: parsed.isCcPayment.value,
-        paidCardId: parsed.paidCardId.value,
-        source: "ai_parsed",
-        rawInput: trimmed,
-        aiDetails: {
-          activity: parsed.activity.value,
-          item: parsed.description.value,
-          location: parsed.location.value || undefined,
-          explanation: o ? "Berdasarkan koreksi memori pengguna" : parsed.category.reason,
-          paymentMethodDetail: isTabungan ? undefined : parsed.paymentMethodDetail.value,
-          fundingSource: parsed.fundingSource.value,
-          merchantChannel: isTabungan ? undefined : (parsed.merchantChannel.value || undefined),
-          merchant: isTabungan ? undefined : (parsed.merchant.value || undefined),
-          merchantCategory: isTabungan ? undefined : (parsed.merchantCategory.value || undefined),
-          resolvedBy: o ? "local-fallback" : "local-confident",
-        },
-      });
-
-      if (o) {
+      if (override) {
         await db.aiOverrides.put({ ...override, hitCount: (override.hitCount || 0) + 1, updatedAt: Date.now() });
       }
 
@@ -158,6 +231,26 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       setIsLoading(false);
       setInputText("");
     }
+  };
+
+  const handleApplyHabit = () => {
+    if (!pendingParsed || !habit) return;
+    onParsedResult(buildParsedPayload(pendingParsed, habit, pendingParsed.rawInput, pendingOverride));
+    setHabit(null);
+    setPendingParsed(null);
+    setPendingOverride(null);
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 1500);
+  };
+
+  const handleSkipHabit = () => {
+    if (!pendingParsed) return;
+    onParsedResult(buildParsedPayload(pendingParsed, null, pendingParsed.rawInput, pendingOverride));
+    setHabit(null);
+    setPendingParsed(null);
+    setPendingOverride(null);
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 1500);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -178,7 +271,12 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       <div className="relative rounded-2xl bg-gradient-to-br from-emerald-500/10 via-slate-500/5 to-teal-500/10 p-0.5 border border-emerald-500/20 shadow-sm focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/30 transition-all">
         <textarea
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
+          onChange={(e) => {
+            setInputText(e.target.value);
+            setHabit(null);
+            setPendingParsed(null);
+            setPendingOverride(null);
+          }}
           onKeyDown={handleKeyDown}
           placeholder="Ketik santai: misal 'jajan kopi susu 25rb di Kenangan via GoPay'"
           rows={2}
@@ -243,6 +341,31 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
               <CreditCard className="h-3 w-3" /> {liveParsed.paymentMethodDetail.value} • {liveParsed.fundingSource.value}
             </span>
           )}
+        </div>
+      )}
+
+      {/* 3.5 Kebiasaan merchant — tampil saat parse cocok dengan riwayat yang sering dicatat */}
+      {habit && pendingParsed && (
+        <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-[var(--border)] text-xs animate-fadeIn">
+          <p className="min-w-0 text-[11px] text-[var(--text-secondary)] leading-tight">
+            <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {habit.merchant} · {habit.count}× · ±Rp {habit.typicalAmount.toLocaleString("id-ID")} · {habit.paymentMethodDetail} · {habit.fundingSource}
+          </p>
+          <span className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleSkipHabit}
+              className="px-2.5 py-1 rounded-lg bg-[var(--tab-bar)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border)] text-[10px] font-bold transition-colors cursor-pointer"
+            >
+              Nanti
+            </button>
+            <button
+              type="button"
+              onClick={handleApplyHabit}
+              className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] text-[10px] font-bold transition-colors cursor-pointer"
+            >
+              Pakai
+            </button>
+          </span>
         </div>
       )}
 
