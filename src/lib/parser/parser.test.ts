@@ -1,7 +1,8 @@
 import { parseTransaction } from "./index";
 import { TransactionCategory } from "../../types";
 import { MERCHANT_GAZETTEER } from "../merchantGazetteer";
-import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_KEYWORDS } from "../categoryLabels";
+import { MERCHANT_CATEGORIES, MERCHANT_CATEGORY_KEYWORDS, resolveMerchantCategorySmart, resolveMerchantDisplayCategory } from "../categoryLabels";
+import { resolveMerchantCategoryRobust } from "../merchantClassifier";
 
 async function runParserTests() {
   console.log("==================================================");
@@ -195,6 +196,14 @@ async function runParserTests() {
 
   const t35 = parseTransaction("skincare the originote 90k");
   assert("Perawatan 2: Skincare bukan Kopi & Cemilan", t35.merchantCategory.value === "Perawatan Pribadi", `Got: ${t35.merchantCategory.value}`);
+
+  // --- BATCH 11: PIPELINE TERPADU ---
+  assert("Pipeline 1: Shampoo ter-cleanup dari 'beli' & '60ml'", resolveMerchantCategorySmart("beli shampoo selsun 60ml") === "Perawatan Pribadi", `Got: ${resolveMerchantCategorySmart("beli shampoo selsun 60ml")}`);
+  assert("Pipeline 2: Robust juga Perawatan Pribadi", resolveMerchantCategoryRobust("beli shampoo selsun 60ml") === "Perawatan Pribadi", `Got: ${resolveMerchantCategoryRobust("beli shampoo selsun 60ml")}`);
+  assert("Pipeline 3: Gazetter dipakai (bioskop xxi)", resolveMerchantCategorySmart("nonton bioskop xxi") === "Gaya Hidup", `Got: ${resolveMerchantCategorySmart("nonton bioskop xxi")}`);
+  assert("Pipeline 4: Legacy label Investasi/Tabungan ter-resolve", resolveMerchantDisplayCategory("kebutuhan", "Investasi / Tabungan") === "Investasi", `Got: ${resolveMerchantDisplayCategory("kebutuhan", "Investasi / Tabungan")}`);
+  assert("Pipeline 5: Known id langsung dikenal", resolveMerchantDisplayCategory("kebutuhan", "Kesehatan") === "Kesehatan", `Got: ${resolveMerchantDisplayCategory("kebutuhan", "Kesehatan")}`);
+  assert("Pipeline 6: Makanan Pokok tetap display khusus", resolveMerchantDisplayCategory("jajan", "Makanan Pokok") === "Kuliner, Resto & Cafe", `Got: ${resolveMerchantDisplayCategory("jajan", "Makanan Pokok")}`);
 
   console.log("==================================================");
   console.log(`  TOTAL TEST RESULT: ${passed} / ${total} (${((passed / total) * 100).toFixed(1)}%) PASSED`);

@@ -6,7 +6,7 @@ import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "
 import { Transaction, UserProfile } from "../types";
 import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
 import { formatIDR } from "../lib/formatters";
-import { resolveMerchantCategory } from "../lib/categoryLabels";
+import { resolveMerchantCategoryRobust } from "../lib/merchantClassifier";
 import { useToast, confirmAsync } from "./ui/Toast";
 
 export function ReportTab() {
@@ -253,7 +253,7 @@ export function ReportTab() {
           isStable,
           amounts: c.amounts,
           count: c.count,
-          categoryHint: resolveMerchantCategory(c.descriptions[0] || c.name),
+          categoryHint: resolveMerchantCategoryRobust(c.descriptions[0] || c.name),
           riseCount,
           fallCount,
           volatility: avg > 0 ? Math.round(((maxAmt - minAmt) / avg) * 100) : 0,

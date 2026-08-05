@@ -221,6 +221,8 @@ export function getJajanMicrocopy(
 // MERCHANT CHANNEL & CATEGORY — SSOT (P1 prinsip global)
 // ─────────────────────────────────────────────────────────────
 
+import { findMerchant } from "./merchantGazetteer";
+
 export interface MerchantOption {
   id: string;
   label: string;
@@ -259,7 +261,7 @@ export const MERCHANT_CATEGORY_KEYWORDS: Record<string, RegExp> = {
   "Kopi & Cemilan": /kopi|cemilan|coffee|starbucks|kenangan|tuku|boba|mixue|donat|snack|es teh|thai tea|brown sugar|latte|matcha|ice cream/i,
   "Transportasi": /transport|ojek|grab|gojek|bensin|uber|pertamax|pertalite|tol|parkir|krl|mrt|busway|transjakarta/i,
   "Tagihan Bulanan": /tagihan|listrik|pdam|wifi|utilitas|kos|sewa|kontrakan|token|ipl|iuran|bpjs|spp|asuransi/i,
-  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|tas|sneakers|uniqlo|zara|h&m|distro|hoodie/i,
+  "Pakaian & Fashion": /fashion|baju|sepatu|pakaian|celana|kaos|jaket|hoodie|tote|ransel|sneakers|uniqlo|zara|h&m|distro/i,
   "Belanja Harian": /belanja|jajan|shop|supermarket|mart|alfa|indo|pasar|warung/i,
   "Gaya Hidup": /hiburan|cinema|bioskop|game|nonton|steam|hotel|liburan|konser|travel/i,
   "Investasi": /invest|saham|reksadana|reksa dana|emas|deposito|bibit|logam mulia|crypto/i,
@@ -281,8 +283,29 @@ export function resolveMerchantCategory(text: string): string {
   return "Umum";
 }
 
+/** Normalisasi teks sebelum pencocokan keyword: buang kata kerja belanja & satuan ukuran. */
+const MERCHANT_CATEGORY_CLEANUP_WORDS = /\b(?:beli|bayar|top ?up|isi|langganan|tambah|membeli|pembayaran|ongkir|biaya|fee|ppn|pajak|jajan|nongkrong|makan)\b/gi;
+const MERCHANT_CATEGORY_MEASURE_RE = /\b\d+(?:[.,]\d+)?\s*(?:ml|gr|g|kg|l|pcs|btl|box|strip|sachet|pack|ribu|rb|k|jt|juta)?\b/g;
+
+/** Resolusi kata-frasa: gazetteer (brand) dulu, lalu keyword pada teks yang dibersihkan. */
+export function resolveMerchantCategorySmart(text: string): string {
+  if (!text) return "Umum";
+  const t = text.trim();
+  const entry = findMerchant(t);
+  if (entry) return entry.category;
+  const cleaned = t
+    .toLowerCase()
+    .replace(MERCHANT_CATEGORY_CLEANUP_WORDS, " ")
+    .replace(MERCHANT_CATEGORY_MEASURE_RE, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return resolveMerchantCategory(cleaned || t);
+}
+
 export function resolveMerchantDisplayCategory(category: string, merchantCategory?: string | null): string {
-  const resolved = resolveMerchantCategory(merchantCategory || "Lainnya");
+  const raw = (merchantCategory || "").trim();
+  const known = MERCHANT_CATEGORIES.find((c) => c.id === raw);
+  const resolved = known ? known.id : resolveMerchantCategorySmart(raw || "Umum");
   if (resolved === "Makanan Pokok") {
     return category === "kebutuhan" ? "Makanan Pokok & Sembako" : "Kuliner, Resto & Cafe";
   }
