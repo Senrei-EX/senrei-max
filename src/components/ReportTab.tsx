@@ -403,6 +403,52 @@ export function ReportTab() {
         anomalies,
       };
 
+      // Per-category transaction patterns (anonymous — no merchant names)
+      const catMap: Record<string, string> = { kebutuhan: "pokok", keinginan: "jajan", tetap: "tetap", tabungan: "tabungan" };
+      const cycleStartMs = Date.now() - (Math.max(1, cycleInfo.cycleDay) - 1) * 86400000;
+      const isWeekend = (ts: number) => { const d = new Date(ts).getDay(); return d === 0 || d === 6; };
+      const catStats: Record<string, any> = {};
+      for (const cat of ["pokok", "jajan", "tetap", "tabungan"]) {
+        const txs = transactions.filter((t: any) => catMap[t.category] === cat);
+        if (txs.length === 0) { catStats[cat] = { count: 0 }; continue; }
+        const total = txs.reduce((s: number, t: any) => s + (t.amount || 0), 0);
+        const weekendVal = txs.filter((t: any) => isWeekend(t.timestamp)).reduce((s: number, t: any) => s + (t.amount || 0), 0);
+        const earlyVal = txs.filter((t: any) => t.timestamp >= cycleStartMs && t.timestamp - cycleStartMs < ((cycleInfo.totalDays / 2) * 86400000)).reduce((s: number, t: any) => s + (t.amount || 0), 0);
+        const sortedAmts = txs.map((t: any) => t.amount || 0).sort((a: number, b: number) => b - a);
+        catStats[cat] = {
+          count: txs.length,
+          avgAmt: Math.round(total / txs.length),
+          maxAmt: sortedAmts[0] || 0,
+          topTx: sortedAmts.slice(0, 3),
+          weekendShare: total > 0 ? Math.round((weekendVal / total) * 100) : 0,
+          earlyHalfShare: total > 0 ? Math.round((earlyVal / total) * 100) : 0,
+        };
+      }
+
+      // Multi-cycle series (last 4 cycles, numeric sort) — anonymous
+      const sortableCycleKey = (ts: number) => {
+        const d = new Date(ts);
+        let y = d.getFullYear();
+        let m = d.getMonth();
+        if (d.getDate() < cycleStartDay) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+        return y * 12 + m;
+      };
+      const seriesMap: Record<string, Record<string, number>> = {};
+      transactions.forEach((t: any) => {
+        const k = sortableCycleKey(t.timestamp);
+        const cat = catMap[t.category];
+        if (!cat) return;
+        if (!seriesMap[k]) seriesMap[k] = { pokok: 0, jajan: 0, tetap: 0, tabungan: 0 };
+        seriesMap[k][cat] = (seriesMap[k][cat] || 0) + (t.amount || 0);
+      });
+      const sortedCycleKeys = Object.keys(seriesMap).map(Number).sort((a, b) => a - b).slice(-4);
+      const cycleSeries: Record<string, number[]> = { pokok: [], jajan: [], tetap: [], tabungan: [] };
+      for (const k of sortedCycleKeys) {
+        for (const cat of ["pokok", "jajan", "tetap", "tabungan"]) {
+          cycleSeries[cat].push(seriesMap[k][cat] || 0);
+        }
+      }
+
       const dataPayload = {
         incomeMonthly: income,
         totalSpent,
@@ -418,6 +464,8 @@ export function ReportTab() {
         deltaPct: { pokok: deltaPokok, jajan: deltaJajan, tetap: deltaTetap },
         projection: { pokok: projectedPokok, jajan: projectedJajan, tetap: projectedTetap, total: projectedTotal },
         gapToTarget: { dailyMax: gapDaily, tabungan: gapTabungan },
+        catStats,
+        cycleSeries,
       };
 
       // Add AI endpoint config from profile

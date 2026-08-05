@@ -101,7 +101,38 @@ function computeDerivedInsights(data: any, signals: any) {
   if (income > 0 && (data.totalSpent || 0) > income * 0.7) keyDrivers.push(`Pengeluaran total mencapai ${Math.round(((data.totalSpent || 0) / income) * 100)}% dari income`);
   if (tabungan === 0 && income > 0) keyDrivers.push(`Belum ada alokasi tabungan sama sekali`);
 
-  return { trends, anomalies, projectionRisk, savingsPace, keyDrivers, sampleCaveat };
+  // --- Anonymous transaction pattern facts ---
+  const patterns: string[] = [];
+  const stats = data.catStats || {};
+  const series = data.cycleSeries || {};
+  for (const cat of ["pokok", "jajan", "tetap", "tabungan"] as const) {
+    const st = stats[cat];
+    if (!st || !st.count) continue;
+    const name = catNames[cat];
+    if (st.count >= 10 && st.avgAmt <= 100000) {
+      patterns.push(`${name}: ${st.count} transaksi kecil (rata-rata ${fmt(st.avgAmt)}) — kebocoran frekuensi yang menumpuk`);
+    } else if (st.count >= 2) {
+      patterns.push(`${name}: ${st.count} transaksi, rata-rata ${fmt(st.avgAmt)}, terbesar ${fmt(st.maxAmt)}`);
+    }
+    if (st.weekendShare >= 50) patterns.push(`${name}: ${st.weekendShare}% nilai terjadi di akhir pekan`);
+    if (st.earlyHalfShare >= 60 && st.count >= 2) patterns.push(`${name}: ${st.earlyHalfShare}% nilai terkonsentrasi di paruh pertama siklus`);
+    if (st.topTx?.[0] && (data[cat] || 0) > 0 && st.topTx[0] > data[cat] * 0.35 && st.count >= 3) {
+      patterns.push(`${name} didominasi transaksi besar ${fmt(st.topTx[0])} — kandidat pembelian musiman yang bisa dijadwalkan`);
+    }
+  }
+  const risingAcross = (arr: number[]) => {
+    if (!Array.isArray(arr) || arr.length < 3) return null;
+    let rises = 0;
+    for (let i = 1; i < arr.length; i++) if (arr[i] > arr[i - 1] * 1.05) rises++;
+    return rises;
+  };
+  const jajanRises = risingAcross(series.jajan);
+  if (jajanRises && jajanRises >= 2) patterns.push(`Keinginan/jajan naik di ${jajanRises} dari ${(series.jajan.length - 1)} perbandingan antar siklus — pola kenaikan berulang (${series.jajan.map(fmt).join(" → ")})`);
+  const pokokRises = risingAcross(series.pokok);
+  if (pokokRises && pokokRises >= 2) patterns.push(`Kebutuhan pokok naik di ${pokokRises} dari ${(series.pokok.length - 1)} perbandingan antar siklus — bukan kejadian satu kali (${series.pokok.map(fmt).join(" → ")})`);
+  if (data.currentDay && data.totalDaysInCycle) patterns.push(`Angka siklus terakhir masih berjalan (hari ke-${data.currentDay} dari ${data.totalDaysInCycle})`);
+
+  return { trends, anomalies, projectionRisk, savingsPace, keyDrivers, sampleCaveat, patterns };
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -124,18 +155,22 @@ ${derived.anomalies.length > 0 ? `- Anomali:\n${derived.anomalies.map((a: string
 ${derived.savingsPace ? `- Langkah kuantitatif terhitung: ${derived.savingsPace}` : ""}
 ${derived.sampleCaveat ? `- ⚠️ ${derived.sampleCaveat}` : ""}
 
+POLA TRANSAKSI (anonim, dari riwayat transaksi pengguna):
+${derived.patterns.length > 0 ? derived.patterns.map((p: string) => `- ${p}`).join("\n") : "- Belum ada pola transaksi yang terhitung"}
+
 TUGAS:
-1. Jelaskan MENGAPA pola ini terjadi, dengan menghubungkan antar kategori (mis. jajan naik sementara pokok stabil).
-2. Keluarkan 2-4 opportunity berisi saran kuantitatif. Setiap "saranSpesifik" WAJIB mengandung angka rupiah (format: "Rp 300.000") atau persentase, berdasarkan angka di FAKTA/data.
-3. "insightUtama" = tepat 1 kalimat kesimpulan terpenting.
+1. Jelaskan MENGAPA pola ini terjadi, dengan menghubungkan antar kategori DAN pola transaksi (frekuensi, ukuran, waktu). Jangan mengulang angka mentah.
+2. Keluarkan 2-4 opportunity. SETIAP "saranSpesifik" WAJIB berisi 3 lapis: (a) hipotesis penyebab berdasarkan pola transaksi, (b) aksi preskriptif kuantitatif (angka rupiah "Rp X.XXX" atau persen), (c) konsekuensi proyeksi di akhir siklus jika diabaikan. DILARANG menjadikan deltaPct/baselineValue sebagai isi saran — itu data mentah, bukan analisis.
+3. "insightUtama" = tepat 1 kalimat kesimpulan terpenting yang menyebut PENYEBAB, bukan sekadar angka.
 
 HANYA output JSON tanpa markdown, tanpa code block, tanpa teks lain:
 {"insightUtama":"...","opportunities":[{"kategori":"pokok|jajan|tetap|tabungan","baselineValue":0,"currentValue":0,"deltaPct":0,"saranSpesifik":"...","estimasiDampakRupiah":0}]}
 
-Contoh saranSpesifik yang BENAR: "alihkan Rp 300.000 dari jajan ke tabungan" atau "kurangi jajan 15% agar proyeksi akhir siklus tetap Rp 800.000 di bawah income".
+Contoh saranSpesifik yang DALAM:
+"Kebocoran jajan berasal dari frekuensi: 23 transaksi rata-rata Rp 30.000 dengan 68% di akhir pekan. Batasi jajan akhir pekan maksimal 2 transaksi (total Rp 50.000) — hemat ±Rp 250.000/siklus atau 35% dari gap tabungan. Jika diabaikan, proyeksi akhir siklus Rp 2.404.222 dan target tabungan gagal untuk siklus kedua beruntun."
 
 Data pendukung (angka mentah):
-${JSON.stringify({ incomeMonthly: data.incomeMonthly, totalSpent: data.totalSpent, pokok: data.pokok, jajan: data.jajan, tetap: data.tetap, tabungan: data.tabungan, targetTabunganPct: data.targetTabunganPct, targetDailyMax: data.targetDailyMax, historicalAvg: data.historicalAvg, deltaPct: data.deltaPct, projection: data.projection, gapToTarget: data.gapToTarget, ratioFlags: signals.ratioFlags || {} }, null, 2)}`;
+${JSON.stringify({ incomeMonthly: data.incomeMonthly, totalSpent: data.totalSpent, pokok: data.pokok, jajan: data.jajan, tetap: data.tetap, tabungan: data.tabungan, targetTabunganPct: data.targetTabunganPct, targetDailyMax: data.targetDailyMax, historicalAvg: data.historicalAvg, deltaPct: data.deltaPct, projection: data.projection, gapToTarget: data.gapToTarget, catStats: data.catStats || {}, cycleSeries: data.cycleSeries || {}, ratioFlags: signals.ratioFlags || {} }, null, 2)}`;
 
   function localFallback() {
     const d = data;
@@ -154,12 +189,16 @@ ${JSON.stringify({ incomeMonthly: data.incomeMonthly, totalSpent: data.totalSpen
     let insightLines = "";
     for (const t of derived.trends) insightLines += `- 📈 ${t}.\n`;
     for (const kd of derived.keyDrivers) insightLines += `- ⚠️ ${kd}.\n`;
-    for (const a of derived.anomalies) insightLines += `- ⚠️ ${a}.\n`;
+    for (const a of derived.anomalies) {
+      if (!derived.keyDrivers.some((k: string) => k === a || k.includes(a) || a.includes(k))) insightLines += `- ⚠️ ${a}.\n`;
+    }
+    for (const p of derived.patterns.slice(0, 4)) insightLines += `- 🔍 ${p}.\n`;
     if (derived.projectionRisk) insightLines += `- 🔮 ${derived.projectionRisk}.\n`;
     if (derived.savingsPace) insightLines += `- 🎯 ${derived.savingsPace}.\n`;
     if (derived.sampleCaveat) insightLines += `- ℹ️ ${derived.sampleCaveat}.\n`;
 
-    if (jajan <= pokok && !derived.keyDrivers.some((k: string) => k.includes("melebihi kebutuhan pokok"))) {
+    const pokokRising = derived.trends.some((t: string) => t.startsWith("Kebutuhan pokok") && t.includes("naik"));
+    if (jajan <= pokok && !derived.keyDrivers.some((k: string) => k.includes("melebihi kebutuhan pokok")) && !pokokRising) {
       insightLines += `- ✅ Kebutuhan pokok (${fmt(pokok)}) terkendali dengan baik.\n`;
     }
     insightLines += ratio > 70
