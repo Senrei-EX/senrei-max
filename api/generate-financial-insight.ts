@@ -107,7 +107,7 @@ function computeDerivedInsights(data: any, signals: any) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const { data, customAiEndpoint, customAiKey, customAiModel, aiMode, signals } = req.body;
+  const { data, customAiEndpoint, customAiKey, customAiModel, aiMode, signals, geminiApiKey } = req.body;
   if (!data) return res.status(400).json({ error: "No data provided" });
 
   const fmt = (n: number) => "Rp " + (n || 0).toLocaleString("id-ID");
@@ -258,17 +258,22 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
         else if (resData.response) replyText = resData.response;
         return { reply: replyText.trim(), mode: "custom" };
       } catch (e) {
+        console.error("Custom AI insight endpoint failed:", e instanceof Error ? e.message : String(e));
         return { reply: "", mode: "custom" };
       }
     }
 
-    const geminiKey = customAiKey?.trim() || getGeminiApiKey();
-    if (!geminiKey) return { reply: "", mode: "gemini" };
+    const geminiKey = customAiKey?.trim() || geminiApiKey?.trim() || getGeminiApiKey();
+    if (!geminiKey) {
+      console.warn("Gemini insight skipped: no API key (profile.geminiApiKey / customAiKey / env GEMINI_API_KEY semuanya kosong).");
+      return { reply: "", mode: "gemini" };
+    }
 
     try {
       const replyText = await geminiFetch(prompt, geminiKey);
       return { reply: replyText.trim(), mode: "gemini" };
     } catch (err) {
+      console.error("Gemini insight request failed:", err instanceof Error ? err.message : String(err));
       return { reply: "", mode: "gemini" };
     }
   }

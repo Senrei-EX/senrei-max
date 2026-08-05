@@ -263,6 +263,7 @@ export function ReportTab() {
           incomeMonthly: profile?.incomeMonthly || 0,
           monthlyCommitment,
           totalDebt: profile?.existing_debt_balance || 0,
+          geminiApiKey: profile?.geminiApiKey || undefined,
           clusters: processedClusters.map((c, i) => ({
             name: profile?.aiMode && profile.aiMode !== "local" ? `Biaya Tetap #${i + 1}` : c.name,
             averageAmount: c.avg,
@@ -423,6 +424,7 @@ export function ReportTab() {
       if (profile.customAiEndpoint) body.customAiEndpoint = profile.customAiEndpoint;
       if (profile.customAiKey) body.customAiKey = profile.customAiKey;
       if (profile.customAiModel) body.customAiModel = profile.customAiModel;
+      if (profile.geminiApiKey) body.geminiApiKey = profile.geminiApiKey;
       if (profile.aiMode) body.aiMode = profile.aiMode;
 
       const response = await fetch("/api/generate-financial-insight", {

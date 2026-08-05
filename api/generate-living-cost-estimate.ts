@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly, maritalStatus, city, customCityName, monthlyCommitment, totalDebt } = req.body;
+  const { clusters, customAiEndpoint, customAiKey, customAiModel, aiMode, incomeMonthly, maritalStatus, city, customCityName, monthlyCommitment, totalDebt, geminiApiKey } = req.body;
 
   if (!clusters || !Array.isArray(clusters) || clusters.length === 0) {
     return res.status(200).json({ narrative: "Belum ada data biaya tetap yang tercatat dari 3 siklus terakhir untuk dianalisis.", mode: "local" });
@@ -243,14 +243,17 @@ Aturan Penulisan:
     }
   }
 
-  const geminiKey = customAiKey?.trim() || getGeminiApiKey();
-  if (!geminiKey) return sendResponse(localFallback(), "local");
+  const geminiKey = customAiKey?.trim() || geminiApiKey?.trim() || getGeminiApiKey();
+  if (!geminiKey) {
+    console.warn("Gemini report skipped: no API key (profile.geminiApiKey / customAiKey / env GEMINI_API_KEY semuanya kosong).");
+    return sendResponse(localFallback(), "local");
+  }
 
   try {
     const replyText = await geminiFetch(systemPrompt, geminiKey);
     return sendResponse(replyText.trim() || localFallback(), "gemini");
   } catch (err) {
-    console.error("Gemini failed for Report. Using local fallback.");
+    console.error("Gemini report request failed:", err instanceof Error ? err.message : String(err));
     return sendResponse(localFallback(), "local");
   }
 }
