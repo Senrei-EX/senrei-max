@@ -91,79 +91,41 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     setIsLoading(true);
     setDebugInfo(null);
 
-    // 1. Check stored AI override memory
+    // 1. Stored AI override memory — HANYA hint field (kategori/nominal/dll), bukan pengganti parser
+    let override = null;
     try {
-      const override = await db.aiOverrides.get(trimmed);
-      if (override && override.overrides) {
-        const o = override.overrides;
-        let finalCategory = TransactionCategory.Keinginan;
-        if (o.category === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
-        else if (o.category === "tabungan") finalCategory = TransactionCategory.Tabungan;
-
-        let finalPayment = PaymentMethod.QRIS;
-        if (o.paymentMethod && Object.values(PaymentMethod).includes(o.paymentMethod)) {
-          finalPayment = o.paymentMethod as PaymentMethod;
-        }
-
-        onParsedResult({
-          amount: o.amount || 0,
-          category: finalCategory,
-          subCategory: o.subCategory as any || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
-          investmentType: o.investmentType as any || undefined,
-          description: o.description || "Transaksi Baru",
-          paymentMethod: finalPayment,
-          stageLink: o.stageLink || undefined,
-          isFixedExpense: o.isFixedExpense,
-          source: "ai_parsed",
-          rawInput: trimmed,
-          aiDetails: {
-            activity: finalCategory === TransactionCategory.Tabungan ? "Nabung" : "Beli",
-            item: o.description || "",
-            location: undefined,
-            explanation: "Berdasarkan koreksi memori pengguna",
-            paymentMethodDetail: "Override",
-            fundingSource: "BCA",
-            merchantChannel: undefined,
-            merchant: undefined,
-            merchantCategory: "Umum",
-          },
-        });
-
-        await db.aiOverrides.put({ ...override, hitCount: (override.hitCount || 0) + 1, updatedAt: Date.now() });
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 1500);
-        setIsLoading(false);
-        setInputText("");
-        return;
-      }
+      override = await db.aiOverrides.get(trimmed);
     } catch (_) { /* ignore */ }
 
-    // 2. 100% Deterministic Local Parser Engine
+    // 2. 100% Deterministic Local Parser Engine (selalu jalan; hasilnya SSOT)
     try {
       const parsed = parseTransaction(trimmed, {
         userCards: personalInstances,
         preferredFunding: profile?.preferredFundingSources,
       });
 
-      let finalCategory = TransactionCategory.Keinginan;
-      const catStr = String(parsed.category.value).toLowerCase();
-      if (catStr === "kebutuhan") {
-        finalCategory = TransactionCategory.Kebutuhan;
-      } else if (catStr === "tabungan") {
-        finalCategory = TransactionCategory.Tabungan;
-      }
+      const o = override?.overrides;
 
-      setDebugInfo({ ...parsed });
+      let finalCategory = TransactionCategory.Keinginan;
+      const catStr = String(o?.category || parsed.category.value).toLowerCase();
+      if (catStr === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
+      else if (catStr === "tabungan") finalCategory = TransactionCategory.Tabungan;
+
+      const isTabungan = finalCategory === TransactionCategory.Tabungan;
+
+      setDebugInfo({ ...parsed, overrideUsed: Boolean(o) });
 
       onParsedResult({
-        amount: parsed.amount.value,
+        amount: o?.amount ?? parsed.amount.value,
         category: finalCategory,
-        subCategory: (parsed.subCategory.value as any) || (finalCategory === TransactionCategory.Tabungan ? "cash" : undefined),
-        investmentType: (parsed.investmentType.value as any) || undefined,
-        description: parsed.description.value || "Transaksi Baru",
-        paymentMethod: parsed.paymentMethod.value,
-        stageLink: parsed.stageLink.value || (finalCategory === TransactionCategory.Tabungan ? activeStageId : undefined),
-        isFixedExpense: parsed.isFixedExpense.value,
+        subCategory: (o?.subCategory as any) || (parsed.subCategory.value as any) || (isTabungan ? "cash" : undefined),
+        investmentType: (o?.investmentType as any) || (parsed.investmentType.value as any) || undefined,
+        description: o?.description || parsed.description.value || "Transaksi Baru",
+        paymentMethod: o?.paymentMethod && Object.values(PaymentMethod).includes(o.paymentMethod)
+          ? (o.paymentMethod as PaymentMethod)
+          : parsed.paymentMethod.value,
+        stageLink: o?.stageLink || parsed.stageLink.value || (isTabungan ? activeStageId : undefined),
+        isFixedExpense: o?.isFixedExpense ?? parsed.isFixedExpense.value,
         isInstallment: parsed.isInstallment.value,
         tenor: parsed.tenor.value,
         isCcPayment: parsed.isCcPayment.value,
@@ -174,15 +136,19 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
           activity: parsed.activity.value,
           item: parsed.description.value,
           location: parsed.location.value || undefined,
-          explanation: parsed.category.reason,
-          paymentMethodDetail: finalCategory === TransactionCategory.Tabungan ? undefined : parsed.paymentMethodDetail.value,
+          explanation: o ? "Berdasarkan koreksi memori pengguna" : parsed.category.reason,
+          paymentMethodDetail: isTabungan ? undefined : parsed.paymentMethodDetail.value,
           fundingSource: parsed.fundingSource.value,
-          merchantChannel: finalCategory === TransactionCategory.Tabungan ? undefined : (parsed.merchantChannel.value || undefined),
-          merchant: finalCategory === TransactionCategory.Tabungan ? undefined : (parsed.merchant.value || undefined),
-          merchantCategory: finalCategory === TransactionCategory.Tabungan ? undefined : (parsed.merchantCategory.value || undefined),
-          resolvedBy: "local-confident" as const,
+          merchantChannel: isTabungan ? undefined : (parsed.merchantChannel.value || undefined),
+          merchant: isTabungan ? undefined : (parsed.merchant.value || undefined),
+          merchantCategory: isTabungan ? undefined : (parsed.merchantCategory.value || undefined),
+          resolvedBy: o ? "local-fallback" : "local-confident",
         },
       });
+
+      if (o) {
+        await db.aiOverrides.put({ ...override, hitCount: (override.hitCount || 0) + 1, updatedAt: Date.now() });
+      }
 
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 1500);
