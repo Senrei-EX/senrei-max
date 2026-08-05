@@ -74,6 +74,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // lowFrequencyHighCost: avg > 10% income but appears ≤2 times
     const lowFrequencyHighCost = avg > income * 0.1 && count <= 2;
 
+    let riseCount = 0;
+    let fallCount = 0;
+    for (let i = 1; i < amounts.length; i++) {
+      if (amounts[i] > amounts[i - 1]) riseCount++;
+      else if (amounts[i] < amounts[i - 1]) fallCount++;
+    }
+    const volatility = avg > 0 && amounts.length >= 2 ? Math.round((Math.max(...amounts) - Math.min(...amounts)) / avg * 100) : 0;
+
     return {
       ...c,
       avgAmount: avg,
@@ -81,6 +89,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       trendDirection,
       incomeRatio,
       lowFrequencyHighCost,
+      riseCount,
+      fallCount,
+      volatility,
     };
   });
 
@@ -114,9 +125,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (lfhcClusters.length > 0) {
     factLines.push(`Biaya besar tapi jarang muncul (kandidat langganan bernilai rendah): ${lfhcClusters.map((c: any) => `${c.name} (${fmtRp(c.avgAmount)})`).join(", ")}.`);
   }
-  const heavyClusters = enrichedClusters.filter((c: any) => c.incomeRatio >= 25);
-  if (heavyClusters.length > 0) {
-    factLines.push(`Porsi terbesar dari income: ${heavyClusters.map((c: any) => `${c.name} (${c.incomeRatio}%)`).join(", ")}.`);
+  for (const c of enrichedClusters) {
+    const cName = c.name || "Biaya";
+    const cHint = c.categoryHint && c.categoryHint !== "Umum" ? ` (${c.categoryHint})` : "";
+    if (c.riseCount >= 2 && (c.amounts || []).length >= 3) {
+      factLines.push(`${cName}${cHint} naik ${c.riseCount} dari ${(c.amounts || []).length - 1} perbandingan antar siklus — kenaikan berulang, bukan sekali (${(c.amounts || []).map((a: number) => fmtRp(a)).join(" → ")}).`);
+    } else if (c.volatility >= 30 && (c.amounts || []).length >= 3) {
+      factLines.push(`${cName}${cHint} fluktuatif tidak menentu (variasi ±${c.volatility}% antar siklus).`);
+    }
+    if (c.incomeRatio > 20) {
+      const isHousing = c.categoryHint === "Tagihan Bulanan";
+      factLines.push(`${cName}${cHint} menguasai ${c.incomeRatio}% dari income${isHousing ? " — di atas patokan umum 30% untuk sewa/utilitas" : ""}.`);
+    }
   }
   factLines.push(income > 0 && totalEstimate > income * 0.5
     ? `Biaya tetap total melebihi ambang sehat 50% income — ruang fleksibel bulanan menipis.`
@@ -124,6 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const compactClusters = enrichedClusters.map((c: any) => ({
     name: c.name,
+    categoryHint: c.categoryHint,
     avgAmount: c.avgAmount,
     amounts: c.amounts,
     frequency: c.count,
@@ -132,6 +153,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     incomeRatio: c.incomeRatio,
     lowFrequencyHighCost: c.lowFrequencyHighCost,
     isDuplicateCategory: c.isDuplicateCategory,
+    riseCount: c.riseCount,
+    fallCount: c.fallCount,
+    volatility: c.volatility,
   }));
 
   const systemPrompt = `Kamu adalah Senrei, analis keuangan pribadi yang ramah. Tugasmu: analisis pengeluaran tetap (kategori "Tetap") yang telah di-cluster, lalu buat narasi markdown ringkas.
@@ -149,10 +173,11 @@ Aturan Penulisan:
 1. Sapa pengguna dengan hangat; sebutkan jumlah item cluster yang dianalisis.
 2. Buat estimasi total biaya hidup rutin di baris pertama/kedua.
 3. Berikan rincian bullet-point per item (sertakan tren/flags relevan).
-4. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang paling berdampak, diurutkan dari dampak rupiah terbesar. SETIAP peluang WAJIB mengandung angka rupiah spesifik (mis. "hemat Rp 150.000/bulan") atau persen, berdasarkan fakta di atas.
-5. Komentar penyemangat atau tip keuangan singkat (1-2 kalimat) di akhir.
-6. Bahasa Indonesia santai tapi profesional.
-7. HANYA kembalikan teks markdown hasil narasi, tanpa teks lain.`;
+4. **Wajib** sertakan bagian "💰 Opportunity Terdeteksi" berisi 1-3 peluang paling berdampak, diurutkan dari dampak rupiah terbesar. SETIAP peluang WAJIB 3 lapis: (a) hipotesis PENYEBAB dari pola yang terlihat (kenaikan berulang antar siklus, fluktuatif, jarang muncul, porsi income besar), (b) AKSI spesifik dengan angka rupiah (mis. "downgrade paket", "negosiasi ulang", "kunci harga", target hemat Rp X/bulan), dan (c) KONSEKUENSI dalam 1-2 siklus ke depan jika dibiarkan. DILARANG hanya mengulang angka.
+5. Gunakan field \`categoryHint\` (jenis biaya generik, bukan nama asli) untuk benchmark wajar — mis. sewa/utilitas di atas 30% income berarti membebani, biaya hidup rutin total di atas 50% income berarti ruang fleksibel menipis. JANGAN pernah menyebut atau mengira nama asli layanan yang telah disamarkan.
+6. Komentar penyemangat atau tip keuangan singkat (1-2 kalimat) di akhir.
+7. Bahasa Indonesia santai tapi profesional.
+8. HANYA kembalikan teks markdown hasil narasi, tanpa teks lain.`;
 
   function localFallback(): string {
     let totalEstimate = 0;
@@ -184,8 +209,21 @@ Aturan Penulisan:
       const dupSavings = Math.round(dupClusters.reduce((s: number, c: any) => s + (c.avgAmount || 0), 0));
       oppLines.push(`Kategori redundan terdeteksi (${dupClusters.map((c: any) => c.name).join(", ")}) — cek kontrak/langganan, potensi hemat ±${fmtRp(dupSavings)}/bulan.`);
     }
+    for (const c of enrichedClusters) {
+      if (c.incomeRatio > 20 && c.categoryHint === "Tagihan Bulanan") {
+        oppLines.push(`"${c.name}" (${c.categoryHint}) menguasai ${c.incomeRatio}% dari income — di atas patokan umum 30% untuk sewa/utilitas; negosiasi kontrak atau cari alternatif.`);
+      }
+    }
     for (const c of enrichedClusters.filter((cl: any) => cl.lowFrequencyHighCost)) {
       oppLines.push(`"${c.name}" rata-rata ${fmtRp(c.avgAmount)}/bulan tapi jarang muncul — pertimbangkan downgrade atau paket yang lebih kecil.`);
+    }
+    for (const c of enrichedClusters) {
+      const amountsArr = c.amounts || [];
+      if (c.riseCount >= 2 && amountsArr.length >= 3 && amountsArr[amountsArr.length - 1] > amountsArr[0]) {
+        const lastToFirst = amountsArr[amountsArr.length - 1] - amountsArr[0];
+        const projected2Cycles = Math.round(lastToFirst * 2);
+        oppLines.push(`"${c.name}" naik ${c.riseCount} dari ${amountsArr.length - 1} perbandingan antar siklus (${amountsArr.map((a: number) => fmt(a)).join(" → ")}) — cek tarif/perpanjangan; jika dibiarkan, ±${fmt(projected2Cycles)} tambahan dalam 2 siklus ke depan.`);
+      }
     }
     const sortedByImpact = [...enrichedClusters].sort((a, b) => b.incomeRatio - a.incomeRatio);
     const topOpps = sortedByImpact.filter((c: any) => c.incomeRatio > 15 || c.priceChangePct > 10);

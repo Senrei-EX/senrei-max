@@ -6,6 +6,7 @@ import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "
 import { Transaction, UserProfile } from "../types";
 import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
 import { formatIDR } from "../lib/formatters";
+import { resolveMerchantCategory } from "../lib/categoryLabels";
 import { useToast, confirmAsync } from "./ui/Toast";
 
 export function ReportTab() {
@@ -237,6 +238,12 @@ export function ReportTab() {
         const minAmt = Math.min(...c.amounts);
         const maxAmt = Math.max(...c.amounts);
         const isStable = ((maxAmt - minAmt) / Math.max(maxAmt, 1)) <= 0.02;
+        let riseCount = 0;
+        let fallCount = 0;
+        for (let i = 1; i < c.amounts.length; i++) {
+          if (c.amounts[i] > c.amounts[i - 1]) riseCount++;
+          else if (c.amounts[i] < c.amounts[i - 1]) fallCount++;
+        }
 
         return {
           name: c.name,
@@ -245,7 +252,11 @@ export function ReportTab() {
           maxAmt,
           isStable,
           amounts: c.amounts,
-          count: c.count
+          count: c.count,
+          categoryHint: resolveMerchantCategory(c.descriptions[0] || c.name),
+          riseCount,
+          fallCount,
+          volatility: avg > 0 ? Math.round(((maxAmt - minAmt) / avg) * 100) : 0,
         };
       });
 
@@ -266,9 +277,13 @@ export function ReportTab() {
           geminiApiKey: profile?.geminiApiKey || undefined,
           clusters: processedClusters.map((c, i) => ({
             name: profile?.aiMode && profile.aiMode !== "local" ? `Biaya Tetap #${i + 1}` : c.name,
+            categoryHint: c.categoryHint,
             averageAmount: c.avg,
             amounts: c.amounts,
-            frequency: c.count
+            frequency: c.count,
+            riseCount: c.riseCount,
+            fallCount: c.fallCount,
+            volatility: c.volatility,
           }))
         })
       });
