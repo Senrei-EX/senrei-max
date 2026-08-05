@@ -541,10 +541,6 @@ export default function App() {
     await deleteTransaction(id);
   };
 
-  const handleUpdateTransaction = async (updatedTx: Transaction) => {
-    await updateTransaction(updatedTx);
-  };
-
   const handleToggleDisplayMode = async (mode: "locked_visible" | "locked_collapsed") => {
     if (profile) {
       await db.userProfile.put({ ...profile, staircaseDisplayModeOverride: mode });
@@ -1308,7 +1304,12 @@ export default function App() {
               <TransactionList 
                 transactions={transactions || []} 
                 onDeleteTransaction={handleDeleteTransaction} 
-                onUpdateTransaction={handleUpdateTransaction}
+                onEditTransaction={(tx) => {
+                  setEditingTransaction(tx);
+                  setSelectedTimestampForAdd(null);
+                  setShowAddModal(true);
+                  setModalInputTab("manual");
+                }}
                 selectedDay={selectedDay ?? undefined}
                 onResetToToday={() => setSelectedDay(null)}
                 onQuickDeposit={handleTriggerQuickDeposit}

@@ -114,7 +114,7 @@ export interface TransactionDraft {
   revision: number;
   inputMode: InputMode;
 
-  transactionDate: string; // YYYY-MM-DD
+  transactionDate: string; // YYYY-MM-DDTHH:MM (datetime-local)
 
   isCcPayment: boolean;
 
@@ -170,7 +170,9 @@ export function formatDateForDraft(timestamp: number = Date.now()): string {
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   const year = d.getFullYear();
-  return `${year}-${month}-${day}`;
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 export function createInitialDraft(seed?: Partial<TransactionDraft>): TransactionDraft {

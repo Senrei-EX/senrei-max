@@ -161,7 +161,9 @@ export default function TransactionForm({
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     const year = d.getFullYear();
-    return `${year}-${month}-${day}`;
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
   useEffect(() => {
@@ -289,13 +291,6 @@ export default function TransactionForm({
     const activity = getDynamicActivityFromCategory(snapshot.merchantCategory || "Umum", (snapshot.category as any) || TransactionCategory.Kebutuhan, snapshot.isCcPayment);
 
     const selectedDate = new Date(snapshot.transactionDate || formatDateForInput(Date.now()));
-    const now = new Date();
-    if (initialData && initialData.timestamp) {
-      const origDate = new Date(initialData.timestamp);
-      selectedDate.setHours(origDate.getHours(), origDate.getMinutes(), origDate.getSeconds(), origDate.getMilliseconds());
-    } else {
-      selectedDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
-    }
 
     onSubmit({
       id: initialData?.id,
@@ -432,9 +427,9 @@ export default function TransactionForm({
         {/* Basic Information section */}
         <div className="grid grid-cols-2 gap-3.5">
           <div className="space-y-1 col-span-2">
-            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Tanggal</label>
+            <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">Tanggal & Waktu</label>
             <input
-              type="date"
+              type="datetime-local"
               required
               aria-required="true"
               value={transactionDate}
