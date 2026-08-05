@@ -12,6 +12,7 @@ import {
   type FundingSourceInstance,
 } from "../lib/paymentRegistry";
 import { MERCHANT_CHANNELS, MERCHANT_CATEGORIES, getDynamicActivityFromCategory } from "../lib/categoryLabels";
+import { resolveMerchantCategoryRobust } from "../lib/merchantClassifier";
 import { learnMerchant } from "../lib/learnedMerchants";
 import { validateTransactionForm } from "../hooks/useTransactionFormValidation";
 import { InstallmentPreview } from "./InstallmentPreview";
@@ -230,6 +231,14 @@ export default function TransactionForm({
   const setMerchantChannel = (v: any) => transactionDraftStore.setField("merchantChannel", v, "MANUAL");
   const setMerchant = (v: string) => transactionDraftStore.setField("merchant", v || null, "MANUAL");
   const setMerchantCategory = (v: any) => transactionDraftStore.setField("merchantCategory", v, "MANUAL");
+
+  const suggestedMerchantCategory = (() => {
+    const raw = (merchant || description || "").trim();
+    if (raw.length < 3) return null;
+    const guess = resolveMerchantCategoryRobust(raw);
+    if (guess === "Umum" || guess === merchantCategory) return null;
+    return guess;
+  })();
   const setIsInstallment = (v: boolean) => transactionDraftStore.setField("isInstallment", v, "MANUAL");
   const setTenor = (v: number) => transactionDraftStore.setField("tenor", `${v} Bulan` as any, "MANUAL");
   const setPaidCardId = (v: string) => transactionDraftStore.setField("paidCardId", v, "MANUAL");
@@ -820,6 +829,15 @@ export default function TransactionForm({
                     <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
                   ))}
                 </CustomSelect>
+                {suggestedMerchantCategory && (
+                  <button
+                    type="button"
+                    onClick={() => setMerchantCategory(suggestedMerchantCategory)}
+                    className="w-full text-left text-[10px] px-2 py-1.5 rounded-lg bg-emerald-850/10 border border-emerald-850/30 text-emerald-850 font-medium hover:bg-emerald-850/20 active:scale-[0.98] transition"
+                  >
+                    💡 Saran: {MERCHANT_CATEGORIES.find((c) => c.id === suggestedMerchantCategory)?.emoji} {MERCHANT_CATEGORIES.find((c) => c.id === suggestedMerchantCategory)?.label} — ketuk untuk pakai
+                  </button>
+                )}
               </div>
 
               {/* 5. merchant (Nama Merchant) */}
