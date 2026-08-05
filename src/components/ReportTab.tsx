@@ -281,7 +281,8 @@ export function ReportTab() {
 
       // Show toast on automatic fallback
       if (data.mode === "local" && profile?.aiMode && profile.aiMode !== "local") {
-        showToast("Endpoint AI tidak merespons — menampilkan analisis dasar (mode lokal).", "info");
+        const reason = typeof data.error === "string" && data.error ? ` Alasan: ${data.error.slice(0, 160)}` : "";
+        showToast(`Endpoint AI tidak merespons — menampilkan analisis dasar (mode lokal).${reason}`, "info");
       }
 
       // Write results to IndexedDB cache
@@ -438,7 +439,8 @@ export function ReportTab() {
 
       // Show toast on automatic fallback
       if (data.mode === "local" && profile?.aiMode && profile.aiMode !== "local") {
-        showToast("AI Insight tidak merespons — menampilkan analisis dasar (mode lokal).", "info");
+        const reason = typeof data.error === "string" && data.error ? ` Alasan: ${data.error.slice(0, 160)}` : "";
+        showToast(`AI Insight tidak merespons — menampilkan analisis dasar (mode lokal).${reason}`, "info");
       }
 
       let narrative = data.narrative || "";
