@@ -6,15 +6,26 @@ function getGeminiApiKey(): string | null {
   return null;
 }
 
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 async function geminiFetch(prompt: string, apiKey: string, model = "gemini-3.5-flash"): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
   console.log("GEMINI_PAYLOAD_URL:", url.replace(apiKey, "REDACTED"));
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
-  });
+  }, 60000);
   if (!res.ok) {
     const errBody = await res.text();
     throw new Error(`Gemini API returned ${res.status}: ${errBody}`);
@@ -193,7 +204,8 @@ Aturan Penulisan:
     return `Biaya hidup rutin kamu bulan ini diperkirakan sekitar **${fmtRp(totalEstimate)}** (${incomeRatio}% dari pendapatan):\n${itemsText}${riskLine}${opportunities}\n\n*Tip Senrei: Pertahankan pencatatan rutin ini agar estimasi pengeluaran wajibmu semakin akurat!*`;
   }
 
-  const sendResponse = (narrative: string, mode: string) => res.status(200).json({ narrative, mode });
+  const sendResponse = (narrative: string, mode: string, error?: string) =>
+    res.status(200).json(error ? { narrative, mode, error } : { narrative, mode });
 
   if (aiMode === "local" || (aiMode === "custom" && (!customAiEndpoint || customAiEndpoint.trim() === ""))) {
     return sendResponse(localFallback(), "local");
@@ -208,18 +220,7 @@ Aturan Penulisan:
     }
   }
 
-  async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      return res;
-    } finally {
-      clearTimeout(id);
-    }
-  }
-
-  if (customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
+  if (aiMode === "custom" && customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
     try {
       let url = customAiEndpoint.trim();
       if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
@@ -229,31 +230,40 @@ Aturan Penulisan:
       if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
       const response = await fetchWithTimeout(url, {
         method: "POST", headers,
-        body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: systemPrompt }] }),
-      }, 30000);
-      if (!response.ok) throw new Error("Status failed");
+        body: JSON.stringify({
+          model: customAiModel || "gpt-4o-mini",
+          messages: [{ role: "user", content: systemPrompt }],
+          max_tokens: 2048,
+        }),
+      }, 60000);
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        throw new Error(`HTTP ${response.status}${errBody ? `: ${errBody.slice(0, 300)}` : ""}`);
+      }
       const resData = await response.json() as any;
       let replyText = "";
       if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
       else if (resData.response) replyText = resData.response;
       return sendResponse(replyText.trim() || localFallback(), "custom");
     } catch (e) {
-      console.log("Custom AI endpoint failed for Report. Using local fallback.");
-      return sendResponse(localFallback(), "local");
+      const msg = e instanceof Error ? e.message : String(e);
+      console.log("Custom AI endpoint failed for Report. Using local fallback.", msg);
+      return sendResponse(localFallback(), "local", msg);
     }
   }
 
-  const geminiKey = customAiKey?.trim() || geminiApiKey?.trim() || getGeminiApiKey();
+  const geminiKey = geminiApiKey?.trim() || getGeminiApiKey();
   if (!geminiKey) {
-    console.warn("Gemini report skipped: no API key (profile.geminiApiKey / customAiKey / env GEMINI_API_KEY semuanya kosong).");
-    return sendResponse(localFallback(), "local");
+    console.warn("Gemini report skipped: no API key (profile.geminiApiKey / env GEMINI_API_KEY kosong).");
+    return sendResponse(localFallback(), "local", "Gemini API key tidak dikonfigurasi");
   }
 
   try {
     const replyText = await geminiFetch(systemPrompt, geminiKey);
     return sendResponse(replyText.trim() || localFallback(), "gemini");
   } catch (err) {
-    console.error("Gemini report request failed:", err instanceof Error ? err.message : String(err));
-    return sendResponse(localFallback(), "local");
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("Gemini report request failed:", msg);
+    return sendResponse(localFallback(), "local", msg);
   }
 }

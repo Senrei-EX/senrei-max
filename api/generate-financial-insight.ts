@@ -201,7 +201,8 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
 - Review pengeluaran tetap bulanan dan evaluasi mana yang bisa di-nego atau diganti.`;
   }
 
-  const sendResponse = (narrative: string, mode: string) => res.status(200).json({ narrative, mode });
+  const sendResponse = (narrative: string, mode: string, error?: string) =>
+    res.status(200).json(error ? { narrative, mode, error } : { narrative, mode });
 
   // Quality gate
   function validateQualityGate(jsonStr: string): { valid: boolean; parsed?: any; reason?: string } {
@@ -238,8 +239,8 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
     return sendResponse(localFallback(), "local");
   }
 
-  async function callAI(prompt: string): Promise<{ reply: string; mode: string }> {
-    if (customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
+  async function callAI(prompt: string): Promise<{ reply: string; mode: string; error?: string }> {
+    if (aiMode === "custom" && customAiEndpoint?.trim() && isValidCustomEndpoint(customAiEndpoint.trim())) {
       try {
         let url = customAiEndpoint.trim();
         if (!url.includes("/chat/completions") && !url.includes("/generate") && !url.includes("/completions")) {
@@ -249,48 +250,61 @@ ${jajan > pokok ? `- Coba kurangi jajan non-esensial dan alihkan ke tabungan ata
         if (customAiKey?.trim()) headers["Authorization"] = `Bearer ${customAiKey.trim()}`;
         const response = await fetchWithTimeout(url, {
           method: "POST", headers,
-          body: JSON.stringify({ model: customAiModel || "gpt-4o-mini", messages: [{ role: "user", content: prompt }] }),
-        }, 30000);
-        if (!response.ok) throw new Error("Status failed");
+          body: JSON.stringify({
+            model: customAiModel || "gpt-4o-mini",
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: 2048,
+          }),
+        }, 60000);
+        if (!response.ok) {
+          const errBody = await response.text().catch(() => "");
+          throw new Error(`HTTP ${response.status}${errBody ? `: ${errBody.slice(0, 300)}` : ""}`);
+        }
         const resData = await response.json() as any;
         let replyText = "";
         if (resData.choices?.[0]?.message) replyText = resData.choices[0].message.content || "";
         else if (resData.response) replyText = resData.response;
         return { reply: replyText.trim(), mode: "custom" };
       } catch (e) {
-        console.error("Custom AI insight endpoint failed:", e instanceof Error ? e.message : String(e));
-        return { reply: "", mode: "custom" };
+        const msg = e instanceof Error ? e.message : String(e);
+        console.error("Custom AI insight endpoint failed:", msg);
+        return { reply: "", mode: "custom", error: msg };
       }
     }
 
-    const geminiKey = customAiKey?.trim() || geminiApiKey?.trim() || getGeminiApiKey();
+    const geminiKey = geminiApiKey?.trim() || getGeminiApiKey();
     if (!geminiKey) {
       console.warn("Gemini insight skipped: no API key (profile.geminiApiKey / customAiKey / env GEMINI_API_KEY semuanya kosong).");
-      return { reply: "", mode: "gemini" };
+      return { reply: "", mode: "gemini", error: "Gemini API key tidak dikonfigurasi" };
     }
 
     try {
       const replyText = await geminiFetch(prompt, geminiKey);
       return { reply: replyText.trim(), mode: "gemini" };
     } catch (err) {
-      console.error("Gemini insight request failed:", err instanceof Error ? err.message : String(err));
-      return { reply: "", mode: "gemini" };
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("Gemini insight request failed:", msg);
+      return { reply: "", mode: "gemini", error: msg };
     }
   }
 
   const first = await callAI(systemPrompt);
   let processed = processAIReply(first.reply);
+  let processedMode = first.reply ? first.mode : "";
+  let lastError = first.error;
 
-  if (!processed) {
+  if (!processed && !lastError) {
     const retryPrompt = systemPrompt + `\n\nPERINGATAN: Jawaban sebelumnya terlalu generik atau tidak mengikuti format JSON yang diminta. Setiap saranSpesifik WAJIB mengandung angka rupiah (Rp X.XXX) atau persentase (%). Keluarkan HANYA JSON valid sesuai skema yang diberikan.`;
     const second = await callAI(retryPrompt);
     processed = processAIReply(second.reply);
+    if (processed) processedMode = second.mode;
+    lastError = second.error;
   }
 
   if (processed) {
-    return sendResponse(processed, first.reply ? first.mode : "local");
+    return sendResponse(processed, processedMode || "local");
   } else {
-    console.log("AI Insight gagal quality gate. Menggunakan fallback lokal.");
-    return sendResponse(localFallback(), "local");
+    console.log("AI Insight gagal. Menggunakan fallback lokal.", lastError || "(quality gate)");
+    return sendResponse(localFallback(), "local", lastError || "Output AI ditolak quality gate");
   }
 }
