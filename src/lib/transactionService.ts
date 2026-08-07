@@ -9,7 +9,7 @@
  * Di sini atomicity sudah dijamin untuk tx + subscriptions + aiOverrides + stages.
  */
 
-import { db, syncStagesProgress, createInstallmentPlan } from "./db";
+import { db, syncStagesProgress, createInstallmentPlan, learnMerchantCorrection } from "./db";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
 
 interface SaveTxInput {
@@ -43,7 +43,7 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
   }
 
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals, db.installmentPlans], async () => {
+  await db.transaction("rw", [db.transactions, db.subscriptions, db.aiOverrides, db.userProfile, db.stages, db.goals, db.installmentPlans, db.merchantCorrections], async () => {
     const newTx: Transaction = {
       ...txData,
       timestamp: finalTimestamp,
@@ -99,6 +99,11 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
     } catch (e) {
       console.warn("Save AI override failed:", e);
     }
+    try {
+      await learnHabitMemory(txData);
+    } catch (e) {
+      console.warn("Learn habit memory failed:", e);
+    }
     await syncStagesProgress();
   });
 }
@@ -114,7 +119,7 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
   }
 
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
+  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     if (tenor > 1) {
       // Precise division: Math.floor base monthly + remainder to final cycle
       const baseMonthly = Math.floor(txData.amount / tenor);
@@ -162,6 +167,11 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
     } catch (e) {
       console.warn("Save AI override failed:", e);
     }
+    try {
+      await learnHabitMemory(txData);
+    } catch (e) {
+      console.warn("Learn habit memory failed:", e);
+    }
     await syncStagesProgress();
   });
 }
@@ -176,7 +186,7 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
   }
 
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     await db.transactions.add({
       ...txData,
       timestamp: finalTimestamp,
@@ -187,6 +197,11 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
     } catch (e) {
       console.warn("Save AI override failed:", e);
     }
+    try {
+      await learnHabitMemory(txData);
+    } catch (e) {
+      console.warn("Learn habit memory failed:", e);
+    }
     await syncStagesProgress();
   });
 }
@@ -196,15 +211,20 @@ export async function updateTransaction(updatedTx: Transaction): Promise<void> {
   if (updatedTx.id === undefined) {
     throw new Error("ID transaksi tidak ditemukan untuk melakukan pembaruan.");
   }
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     await db.transactions.put(updatedTx);
+    try {
+      await learnHabitMemory(updatedTx);
+    } catch (e) {
+      console.warn("Learn habit memory failed:", e);
+    }
     await syncStagesProgress();
   });
 }
 
 /** Hapus transaksi + rollback efek (stages). Atomic. */
 export async function deleteTransaction(id: number): Promise<void> {
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals], async () => {
+  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     await db.transactions.delete(id);
     await syncStagesProgress();
   });
@@ -231,4 +251,17 @@ async function saveAiOverride(txData: SaveTxInput): Promise<void> {
       updatedAt: Date.now(),
     });
   }
+}
+
+/** Belajar memori kebiasaan merchant dari nilai yang dikonfirmasi user saat menyimpan. */
+async function learnHabitMemory(txData: SaveTxInput): Promise<void> {
+  const merchant = (txData.aiDetails?.merchant || "").trim();
+  if (!merchant || txData.isCcPayment || txData.category === TransactionCategory.Tabungan) return;
+  await learnMerchantCorrection({
+    key: merchant.toLowerCase(),
+    item: (txData.aiDetails?.item || txData.description || "").trim() || undefined,
+    amount: txData.amount,
+    paymentMethodDetail: (txData.aiDetails?.paymentMethodDetail || "").trim() || undefined,
+    fundingSource: (txData.aiDetails?.fundingSource || "").trim() || undefined,
+  });
 }

@@ -1,5 +1,20 @@
 import { Transaction, TransactionCategory } from "../types";
 
+/** Memori koreksi merchant (struktural, kompatibel dengan row db.HabitCorrections). */
+export interface HabitCorrection {
+  key?: string;
+  item?: string;
+  itemCount?: number;
+  amount?: number;
+  amountCount?: number;
+  paymentMethodDetail?: string;
+  pmCount?: number;
+  fundingSource?: string;
+  fundingCount?: number;
+  correctedCount?: number;
+  updatedAt?: number;
+}
+
 export interface MerchantHabit {
   merchant: string;
   key: string;
@@ -9,6 +24,7 @@ export interface MerchantHabit {
   paymentMethodDetail: string;
   fundingSource: string;
   lastTimestamp: number;
+  correctionCount: number;
 }
 
 const WINDOW_DAYS = 90;
@@ -39,12 +55,15 @@ function modeValue<T>(items: T[]): T {
 /**
  * Habit untuk satu merchant: frekuensi 90 hari, nominal paling sering
  * (dikelompokkan per Rp 100), serta cara bayar & sumber dana paling sering.
+ * Memori koreksi user (learnMerchantCorrection) MENIMPA nilai riwayat —
+ * itulah self-learning: nilai yang dikonfirmasi user selalu jadi saran.
  */
 export function getMerchantHabit(
   transactions: Transaction[],
   merchantKey: string,
   windowDays: number = WINDOW_DAYS,
-  minCount: number = MIN_COUNT
+  minCount: number = MIN_COUNT,
+  corrections: Map<string, HabitCorrection> = new Map()
 ): MerchantHabit | null {
   const cutoff = Date.now() - windowDays * 86400000;
   const txs = transactions
@@ -56,7 +75,7 @@ export function getMerchantHabit(
     .sort((a, b) => b.timestamp - a.timestamp);
 
   if (txs.length < minCount) return null;
-  return buildHabit(merchantKey, txs);
+  return buildHabit(merchantKey, txs, corrections.get(merchantKey));
 }
 
 /**
@@ -66,7 +85,8 @@ export function getMerchantHabit(
 export function getMerchantHabits(
   transactions: Transaction[],
   windowDays: number = WINDOW_DAYS,
-  minCount: number = MIN_COUNT
+  minCount: number = MIN_COUNT,
+  corrections: Map<string, HabitCorrection> = new Map()
 ): MerchantHabit[] {
   const cutoff = Date.now() - windowDays * 86400000;
   const grouped = new Map<string, Transaction[]>();
@@ -80,12 +100,16 @@ export function getMerchantHabits(
   const habits: MerchantHabit[] = [];
   for (const [key, txs] of grouped) {
     if (txs.length < minCount) continue;
-    habits.push(buildHabit(key, txs.sort((a, b) => b.timestamp - a.timestamp)));
+    habits.push(buildHabit(key, txs.sort((a, b) => b.timestamp - a.timestamp), corrections.get(key)));
   }
   return habits.sort((a, b) => b.count - a.count || b.lastTimestamp - a.lastTimestamp);
 }
 
-function buildHabit(key: string, txs: Transaction[]): MerchantHabit {
+function buildHabit(
+  key: string,
+  txs: Transaction[],
+  correction?: HabitCorrection
+): MerchantHabit {
   const rounded = (n: number) => Math.round(n / 100) * 100;
   const topGroup = modeValue(txs.map((t) => rounded(t.amount || 0)));
   const typicalAmount = txs.find((t) => rounded(t.amount || 0) === topGroup)?.amount || topGroup;
@@ -101,15 +125,21 @@ function buildHabit(key: string, txs: Transaction[]): MerchantHabit {
     .filter(Boolean);
   const typicalItem = items.length > 0 ? modeValue(items) : undefined;
 
+  // Self-learning: nilai yang dikonfirmasi user menimpa mode riwayat
+  const amount = correction?.amount !== undefined ? correction.amount : typicalAmount;
+  const paymentMethodDetail = correction?.paymentMethodDetail ? correction.paymentMethodDetail : modeValue(details);
+  const fundingSource = correction?.fundingSource ? correction.fundingSource : modeValue(fundings);
+
   return {
     merchant: txs[0].aiDetails?.merchant || txs[0].description || key,
     key,
     count: txs.length,
-    typicalAmount,
-    typicalItem,
-    paymentMethodDetail: modeValue(details),
-    fundingSource: modeValue(fundings),
+    typicalAmount: amount,
+    typicalItem: correction?.item ? correction.item : typicalItem,
+    paymentMethodDetail,
+    fundingSource,
     lastTimestamp: txs[0].timestamp,
+    correctionCount: correction?.correctedCount || 0,
   };
 }
 

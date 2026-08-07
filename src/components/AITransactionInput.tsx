@@ -71,6 +71,13 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   const profile = useLiveQuery(() => db.userProfile.get("current"));
   const personalInstances = useLiveQuery(() => getPersonalFundingInstances(), []) || [];
   const transactions = useLiveQuery(() => db.transactions.toArray(), []) || [];
+  const corrections = useLiveQuery(() => db.merchantCorrections.toArray(), []) || [];
+
+  const correctionMap = useMemo(() => {
+    const m = new Map<string, any>();
+    for (const c of corrections) m.set(c.key, c);
+    return m;
+  }, [corrections]);
 
   // Real-time live parse preview badges as user types
   const liveParsed = useMemo(() => {
@@ -97,7 +104,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         preferredFunding: profile?.preferredFundingSources,
       });
       const m = p.merchant.value?.trim().toLowerCase();
-      return m ? getMerchantHabit(transactions, m) : null;
+      return m ? getMerchantHabit(transactions, m, undefined, undefined, correctionMap) : null;
     } catch {
       return null;
     }
@@ -106,8 +113,8 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   // Deteksi kebiasaan LANGSUNG saat mengetik (banner muncul otomatis, tanpa klik)
   const liveHabit = useMemo(() => {
     const m = liveParsed?.merchant.value?.trim().toLowerCase();
-    return m ? getMerchantHabit(transactions, m) : null;
-  }, [liveParsed, transactions]);
+    return m ? getMerchantHabit(transactions, m, undefined, undefined, correctionMap) : null;
+  }, [liveParsed, transactions, correctionMap]);
 
   const DETAIL_TO_ENUM: Record<string, PaymentMethod> = {
     "Cash": PaymentMethod.Cash,

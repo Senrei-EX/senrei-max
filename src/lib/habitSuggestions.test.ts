@@ -92,3 +92,34 @@ describe("resolveDescriptionWithHabit", () => {
     expect(resolveDescriptionWithHabit("Jajan", null, "Kopi Susu")).toBe("Jajan");
   });
 });
+
+describe("self-learning dari koreksi (memori merchant)", () => {
+  const corr = (partial: any) => ({
+    key: "bloom",
+    correctedCount: 1,
+    updatedAt: now,
+    ...partial,
+  });
+
+  it("nilai koreksi user menimpa mode riwayat (menu, nominal, cara bayar, funding)", () => {
+    const corrections = new Map([["bloom", corr({ item: "Kopi Susu Besar", amount: 25000, paymentMethodDetail: "Cash", fundingSource: "Cash Wallet" })]]);
+    const habit = getMerchantHabit(bloomTxs, "bloom", 90, 2, corrections);
+    expect(habit!.typicalItem).toBe("Kopi Susu Besar");
+    expect(habit!.typicalAmount).toBe(25000);
+    expect(habit!.paymentMethodDetail).toBe("Cash");
+    expect(habit!.fundingSource).toBe("Cash Wallet");
+    expect(habit!.correctionCount).toBe(1);
+  });
+
+  it("tanpa koreksi → tetap mode riwayat", () => {
+    const habit = getMerchantHabit(bloomTxs, "bloom", 90, 2, new Map());
+    expect(habit!.typicalItem).toBe("kopi susu bloom");
+    expect(habit!.typicalAmount).toBe(18000);
+    expect(habit!.paymentMethodDetail).toBe("QRIS");
+  });
+
+  it("koreksi hanya mempengaruhi merchant yang bersangkutan", () => {
+    const corrections = new Map([["bloom", corr({ item: "Kopi Susu Besar" })]]);
+    expect(getMerchantHabit(bloomTxs, "family mart", 90, 2, corrections)).toBeNull();
+  });
+});

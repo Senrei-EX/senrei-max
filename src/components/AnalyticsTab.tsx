@@ -134,8 +134,15 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
     return debt;
   }, [transactions]);
 
-  // Pola kebiasaan merchant (90 hari, min 2x) — jadi insight lokal, tanpa kirim data
-  const merchantHabits = useMemo(() => getMerchantHabits(transactions), [transactions]);
+  // Pola kebiasaan merchant (90 hari, min 2x) — jadi insight lokal, tanpa kirim data.
+  // Memori koreksi user ikut menimpa nilai, sehingga kartu mencerminkan perilaku terkini.
+  const corrections = useLiveQuery(() => db.merchantCorrections.toArray(), []) || [];
+  const correctionMap = useMemo(() => {
+    const m = new Map<string, any>();
+    for (const c of corrections) m.set(c.key, c);
+    return m;
+  }, [corrections]);
+  const merchantHabits = useMemo(() => getMerchantHabits(transactions, undefined, undefined, correctionMap), [transactions, correctionMap]);
 
   const isCurrentMonth = useMemo(() => {
     return selectedMonth.getFullYear() === realToday.getFullYear() && 

@@ -19,6 +19,7 @@ class SenreiDatabase extends Dexie {
   paymentMethods!: Table<PaymentMethodInstanceRow, string>;
   installmentPlans!: Table<InstallmentPlan, number>;
   learnedMerchants!: Table<LearnedMerchant, string>;
+  merchantCorrections!: Table<MerchantCorrection, string>;
 
   constructor() {
     super("SenreiFinanceDB");
@@ -67,7 +68,78 @@ class SenreiDatabase extends Dexie {
       installmentPlans: "++id, cardId, status, startDate",
       learnedMerchants: "token"
     });
+    // v11: memori kebiasaan per merchant (self-learning dari simpanan/koreksi user)
+    this.version(11).stores({
+      transactions: "++id, category, stageLink, goalLink, timestamp",
+      stages: "id, order, status",
+      userProfile: "id",
+      goals: "++id, status",
+      livingCostEstimateCache: "id",
+      subscriptions: "++id, name, isActive, lastPostedMonth",
+      aiOverrides: "inputText",
+      paymentMethods: "id, category, isActive",
+      installmentPlans: "++id, cardId, status, startDate",
+      learnedMerchants: "token",
+      merchantCorrections: "key"
+    });
   }
+}
+
+/** Memori kebiasaan per merchant: nilai terakhir yang dikonfirmasi user saat menyimpan. */
+export interface MerchantCorrection {
+  key: string;                  // merchant key (lowercase canonical)
+  item?: string;                // menu/item terakhir yang dikonfirmasi
+  itemCount?: number;           // berapa kali item saat ini dipertahankan
+  amount?: number;              // nominal terakhir yang dikonfirmasi
+  amountCount?: number;
+  paymentMethodDetail?: string;
+  pmCount?: number;
+  fundingSource?: string;
+  fundingCount?: number;
+  correctedCount: number;       // total koreksi/simpanan untuk merchant ini
+  updatedAt: number;
+}
+
+/** Belajar dari simpanan/koreksi user: nilai sama → perkuat; nilai beda → ganti (reset hitungan). */
+export async function learnMerchantCorrection(input: {
+  key: string;
+  item?: string;
+  amount?: number;
+  paymentMethodDetail?: string;
+  fundingSource?: string;
+}): Promise<void> {
+  const existing = await db.merchantCorrections.get(input.key);
+  const same = (a?: string, b?: string) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+  const amountSame = (a?: number, b?: number) => Math.round((a || 0) / 100) === Math.round((b || 0) / 100);
+
+  const base = existing
+    ? {
+        item: same(input.item, existing.item) ? existing.item : input.item,
+        itemCount: same(input.item, existing.item) ? (existing.itemCount || 1) + 1 : 1,
+        amount: amountSame(input.amount, existing.amount) ? existing.amount : input.amount,
+        amountCount: amountSame(input.amount, existing.amount) ? (existing.amountCount || 1) + 1 : 1,
+        paymentMethodDetail: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? existing.paymentMethodDetail : input.paymentMethodDetail,
+        pmCount: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? (existing.pmCount || 1) + 1 : 1,
+        fundingSource: same(input.fundingSource, existing.fundingSource) ? existing.fundingSource : input.fundingSource,
+        fundingCount: same(input.fundingSource, existing.fundingSource) ? (existing.fundingCount || 1) + 1 : 1,
+      }
+    : {
+        item: input.item,
+        itemCount: input.item ? 1 : undefined,
+        amount: input.amount,
+        amountCount: input.amount ? 1 : undefined,
+        paymentMethodDetail: input.paymentMethodDetail,
+        pmCount: input.paymentMethodDetail ? 1 : undefined,
+        fundingSource: input.fundingSource,
+        fundingCount: input.fundingSource ? 1 : undefined,
+      };
+
+  await db.merchantCorrections.put({
+    key: input.key,
+    correctedCount: (existing?.correctedCount || 0) + 1,
+    updatedAt: Date.now(),
+    ...base,
+  });
 }
 
 /** Self-learning merchant: token -> nama merchant (dari AI atau koreksi user). */
