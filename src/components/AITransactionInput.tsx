@@ -234,18 +234,13 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
   };
 
   const handleSubmit = (textToSubmit: string) => {
-    // Banner kebiasaan tampil? Rekomendasi ikut terpakai saat kirim (default pakai).
-    sendParsed(textToSubmit, liveHabit ?? null);
+    // Kirim hasil parse apa adanya (tanpa nilai kebiasaan)
+    sendParsed(textToSubmit, null);
   };
 
   const handleApplyHabit = () => {
     // "Pakai" → langsung mapping ke form transaksi dengan nilai kebiasaan
     sendParsed(inputText, liveHabit);
-  };
-
-  const handleSkipHabit = () => {
-    // "Nanti" → langsung mapping tanpa nilai kebiasaan
-    sendParsed(inputText, null);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -345,13 +340,6 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
             <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {liveHabit.merchant} · {liveHabit.count}× · ±Rp {liveHabit.typicalAmount.toLocaleString("id-ID")} · {liveHabit.paymentMethodDetail} · {liveHabit.fundingSource}
           </p>
           <span className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleSkipHabit}
-              className="px-2.5 py-1 rounded-lg bg-[var(--tab-bar)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border)] text-[10px] font-bold transition-colors cursor-pointer"
-            >
-              Nanti
-            </button>
             <button
               type="button"
               onClick={handleApplyHabit}
