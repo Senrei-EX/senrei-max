@@ -19,7 +19,7 @@ import { db, getPersonalFundingInstances } from "../lib/db";
 import { parseTransaction } from "../lib/parser";
 import { ParsedTransaction } from "../lib/parser/types";
 import { applyParserResultToStore } from "../lib/draftAdapter";
-import { MerchantHabit, getMerchantHabit } from "../lib/habitSuggestions";
+import { MerchantHabit, getMerchantHabit, resolveDescriptionWithHabit } from "../lib/habitSuggestions";
 import { AiOverride } from "../types";
 import { toastMessages, uiLabels } from "../design";
 
@@ -166,12 +166,18 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
         ? parsed.fundingSource.value
         : (habitToUse?.fundingSource ?? parsed.fundingSource.value);
 
+    // Deskripsi: koreksi user > menu tipikal kebiasaan (jika parse cuma nama merchant) > hasil parse
+    const description =
+      o?.description ||
+      resolveDescriptionWithHabit(parsed.description.value, parsed.merchant.value, habitToUse?.typicalItem) ||
+      "Transaksi Baru";
+
     return {
       amount,
       category: finalCategory,
       subCategory: (o?.subCategory as any) || (parsed.subCategory.value as any) || (isTabungan ? "cash" : undefined),
       investmentType: (o?.investmentType as any) || (parsed.investmentType.value as any) || undefined,
-      description: o?.description || parsed.description.value || "Transaksi Baru",
+      description,
       paymentMethod: DETAIL_TO_ENUM[paymentMethodDetail] || parsed.paymentMethod.value,
       stageLink: o?.stageLink || parsed.stageLink.value || (isTabungan ? activeStageId : undefined),
       isFixedExpense: o?.isFixedExpense ?? parsed.isFixedExpense.value,
@@ -183,7 +189,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       rawInput: text,
       aiDetails: {
         activity: parsed.activity.value,
-        item: parsed.description.value,
+        item: description,
         location: parsed.location.value || undefined,
         explanation: o ? "Berdasarkan koreksi memori pengguna" : parsed.category.reason,
         paymentMethodDetail: isTabungan ? undefined : paymentMethodDetail,
@@ -337,7 +343,7 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       {liveHabit && (
         <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-[var(--border)] text-xs animate-fadeIn">
           <p className="min-w-0 text-[11px] text-[var(--text-secondary)] leading-tight">
-            <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {liveHabit.merchant} · {liveHabit.count}× · ±Rp {liveHabit.typicalAmount.toLocaleString("id-ID")} · {liveHabit.paymentMethodDetail} · {liveHabit.fundingSource}
+            <span className="font-bold text-[var(--text-primary)]">Kebiasaan:</span> {liveHabit.typicalItem ? `${liveHabit.typicalItem} di ` : ""}{liveHabit.merchant} · {liveHabit.count}× · ±Rp {liveHabit.typicalAmount.toLocaleString("id-ID")} · {liveHabit.paymentMethodDetail} · {liveHabit.fundingSource}
           </p>
           <span className="flex items-center gap-1.5 shrink-0">
             <button

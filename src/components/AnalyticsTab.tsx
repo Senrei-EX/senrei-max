@@ -782,7 +782,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
                   {top.map(h => (
                     <div key={h.key}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">{h.merchant}</span>
+                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">{h.typicalItem ? `${h.typicalItem} · ` : ""}{h.merchant}</span>
                         <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
                           {h.count}× · ±{formatIDR(h.typicalAmount)}
                         </span>

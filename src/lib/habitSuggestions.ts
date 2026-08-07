@@ -5,6 +5,7 @@ export interface MerchantHabit {
   key: string;
   count: number;
   typicalAmount: number;
+  typicalItem?: string;
   paymentMethodDetail: string;
   fundingSource: string;
   lastTimestamp: number;
@@ -92,13 +93,40 @@ function buildHabit(key: string, txs: Transaction[]): MerchantHabit {
   const details = txs.map((t) => t.aiDetails?.paymentMethodDetail || "QRIS").filter(Boolean);
   const fundings = txs.map((t) => t.aiDetails?.fundingSource || "BCA").filter(Boolean);
 
+  // Menu kebiasaan (beli APA): item paling sering untuk merchant ini.
+  // Item tersimpan di aiDetails.item (tanpa nama merchant/lokasi);
+  // fallback ke deskripsi untuk transaksi lama yang belum punya item.
+  const items = txs
+    .map((t) => ((t.aiDetails?.item || "").trim() || (t.description || "").trim()))
+    .filter(Boolean);
+  const typicalItem = items.length > 0 ? modeValue(items) : undefined;
+
   return {
     merchant: txs[0].aiDetails?.merchant || txs[0].description || key,
     key,
     count: txs.length,
     typicalAmount,
+    typicalItem,
     paymentMethodDetail: modeValue(details),
     fundingSource: modeValue(fundings),
     lastTimestamp: txs[0].timestamp,
   };
+}
+
+/**
+ * Keputusan deskripsi saat habit dipakai:
+ * jika hasil parse cuma nama merchant (user tidak menulis menu),
+ * ganti dengan menu tipikal kebiasaan (mis. "Kopi Susu").
+ */
+export function resolveDescriptionWithHabit(
+  parsedDescription: string,
+  merchantName: string | null,
+  habitItem: string | undefined
+): string {
+  const desc = (parsedDescription || "").trim();
+  const merchant = (merchantName || "").trim();
+  if (habitItem && merchant && desc.toLowerCase() === merchant.toLowerCase()) {
+    return habitItem;
+  }
+  return desc;
 }

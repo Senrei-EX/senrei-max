@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Transaction, TransactionCategory, PaymentMethod } from "../types";
-import { merchantHabitKey, getMerchantHabit } from "./habitSuggestions";
+import { merchantHabitKey, getMerchantHabit, resolveDescriptionWithHabit } from "./habitSuggestions";
 
 function tx(partial: Partial<Transaction> & { timestamp: number }): Transaction {
   return {
@@ -55,5 +55,40 @@ describe("habitSuggestions", () => {
 
   it("merchant berbeda tidak match", () => {
     expect(getMerchantHabit(bloomTxs, "family mart")).toBeNull();
+  });
+
+  it("typicalItem = menu paling sering dari aiDetails.item", () => {
+    const txs = [
+      tx({ timestamp: now - 1 * day, amount: 18000, aiDetails: { merchant: "Bloom", item: "Kopi Susu" } }),
+      tx({ timestamp: now - 2 * day, amount: 18000, aiDetails: { merchant: "Bloom", item: "Kopi Susu" } }),
+      tx({ timestamp: now - 3 * day, amount: 22000, aiDetails: { merchant: "Bloom", item: "Kopi Susu Besar" } }),
+    ];
+    const habit = getMerchantHabit(txs, "bloom");
+    expect(habit!.typicalItem).toBe("Kopi Susu");
+  });
+
+  it("typicalItem fallback ke deskripsi bila aiDetails.item kosong", () => {
+    const txs = [
+      tx({ timestamp: now - 1 * day, amount: 18000, description: "kopi susu bloom", aiDetails: { merchant: "Bloom" } }),
+      tx({ timestamp: now - 2 * day, amount: 18000, description: "kopi susu bloom", aiDetails: { merchant: "Bloom" } }),
+    ];
+    expect(getMerchantHabit(txs, "bloom")!.typicalItem).toBe("kopi susu bloom");
+  });
+});
+
+describe("resolveDescriptionWithHabit", () => {
+  it("deskripsi parse cuma nama merchant → ganti dengan menu tipikal", () => {
+    expect(resolveDescriptionWithHabit("Bloom", "Bloom", "Kopi Susu")).toBe("Kopi Susu");
+    expect(resolveDescriptionWithHabit("bloom", "Bloom", "Kopi Susu")).toBe("Kopi Susu");
+  });
+
+  it("deskripsi parse sudah menu eksplisit → tetap dipakai", () => {
+    expect(resolveDescriptionWithHabit("Kopi Susu", "Bloom", "Kopi Susu Besar")).toBe("Kopi Susu");
+    expect(resolveDescriptionWithHabit("Kopi Susu Besar", "Bloom", "Kopi Susu")).toBe("Kopi Susu Besar");
+  });
+
+  it("tanpa merchant atau tanpa menu tipikal → deskripsi parse", () => {
+    expect(resolveDescriptionWithHabit("Bloom", "Bloom", undefined)).toBe("Bloom");
+    expect(resolveDescriptionWithHabit("Jajan", null, "Kopi Susu")).toBe("Jajan");
   });
 });
