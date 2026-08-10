@@ -164,6 +164,24 @@ async function runParserTests() {
   assert("User Case 2: Amount 20.000", t31.amount.value === 20000);
   assert("User Case 2: Merchant Sei Sapi Seindonesia", t31.merchant.value === "Sei Sapi Seindonesia");
 
+  // --- BATCH 9B: TOKOPEDIA CARD (OPSI 2: bare card + amount = pelunasan CC) ---
+  const t36 = parseTransaction("tokopedia card 500k");
+  assert("TokpedCard 1: isCcPayment = true", t36.isCcPayment.value === true, `Got: ${t36.isCcPayment.value}`);
+  assert("TokpedCard 1: Category Kebutuhan", t36.category.value === TransactionCategory.Kebutuhan, `Got: ${t36.category.value}`);
+  assert("TokpedCard 1: Amount 500.000", t36.amount.value === 500000, `Got: ${t36.amount.value}`);
+  assert("TokpedCard 1: Desc Bayar Tagihan", t36.description.value.toLowerCase().includes("bayar tagihan"), `Got: ${t36.description.value}`);
+
+  const t37 = parseTransaction("bayar tokopedia card 500k");
+  assert("TokpedCard 2: isCcPayment = true", t37.isCcPayment.value === true, `Got: ${t37.isCcPayment.value}`);
+  assert("TokpedCard 2: Amount 500.000", t37.amount.value === 500000, `Got: ${t37.amount.value}`);
+
+  const t38 = parseTransaction("bayar tokopedia card");
+  assert("TokpedCard 3: bayar langsung = CC", t38.isCcPayment.value === true, `Got: ${t38.isCcPayment.value}`);
+
+  const t39 = parseTransaction("beli baju 150k pakai tokopedia card");
+  assert("TokpedCard 4: Belanja tetap bukan CC", t39.isCcPayment.value === false, `Got: ${t39.isCcPayment.value}`);
+  assert("TokpedCard 4: Funding Tokped Card", t39.fundingSource.value === "BRI Tokopedia Card", `Got: ${t39.fundingSource.value}`);
+
   // --- BATCH 10: GAZETTEER SSOT INTEGRITY ---
   const ids = MERCHANT_GAZETTEER.map((e) => e.id);
   const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);

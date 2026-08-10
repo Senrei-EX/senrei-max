@@ -23,6 +23,10 @@ const UTILITY_BILL_KEYWORDS = UTILITY_BILLS_DATA;
  * Nama PayLater/CC memiliki 2 peran:
  * 1. Sebagai fundingSource untuk pembelian baru (isCcPayment: false)
  * 2. Sebagai paidCardId untuk pelunasan tagihan (isCcPayment: true)
+ * 
+ * ATURAN TAMBAHAN (Opsi 2):
+ * - "tokopedia card 500k" (nama kartu langsung diikuti nominal, tanpa verba pembelian) -> pelunasan
+ * - "bayar tokopedia card" (bayar langsung diikuti nama kartu, tanpa objek produk) -> pelunasan
  */
 export function detectCCPayment(
   textLower: string,
@@ -81,8 +85,23 @@ export function detectCCPayment(
     return defaultResult;
   }
 
-  // If there is NO explicit repayment phrase and NO obligation keyword, default to isCcPayment = false!
-  if (!isExplicitRepaymentPhrase) {
+  // 3b. Opsi 2: "tokopedia card 500k" / "bayar tokopedia card 500k" tanpa objek belanja
+  // Nama kartu langsung diikuti nominal, ATAU "bayar" langsung diikuti nama kartu
+  // -> dianggap pelunasan CC, bukan pembelian baru.
+  const CARD_NAME_PATTERN = "(?:cc|kartu\\s+kredit|visa|mastercard|jcb|amex|spaylater|gopay\\s*later|gopaylater|kredivo|akulaku|indodana|shopee\\s+paylater|traveloka\\s+paylater|ovo\\s+paylater|tokopedia\\s+card)";
+  const isBareCardWithAmount =
+    new RegExp(`\\b${CARD_NAME_PATTERN}\\s+(?:\\d+(?:[.,]\\d+)?\\s*(?:jt|juta|rb|ribu|k)\\b|\\d{3,})\\b`, "i").test(textLower) &&
+    !hasPurchaseVerb &&
+    !isBayarProduct &&
+    !isUtility;
+  const isBayarCardDirect =
+    new RegExp(`\\bbayar\\s+${CARD_NAME_PATTERN}\\b`, "i").test(textLower) &&
+    !hasPurchaseVerb &&
+    !isBayarProduct &&
+    !isUtility;
+
+  // If there is NO explicit repayment phrase and NO bare card+amount signal, default to isCcPayment = false!
+  if (!isExplicitRepaymentPhrase && !isBareCardWithAmount && !isBayarCardDirect) {
     return defaultResult;
   }
 
@@ -130,7 +149,7 @@ export function detectCCPayment(
   } else {
     // Check if user mentioned explicit amount in text (e.g. "bayar tagihan gopaylater 500rb")
     const amountMatch = textLower.match(/\b(\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k))\b/i);
-    if (amountMatch && (hasObligationKeyword || isExplicitRepaymentPhrase)) {
+    if (amountMatch && (hasObligationKeyword || isExplicitRepaymentPhrase || isBareCardWithAmount)) {
       paymentAmountIntent = "USER_SPECIFIED";
     }
   }
