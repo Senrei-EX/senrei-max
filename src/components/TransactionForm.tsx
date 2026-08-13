@@ -125,6 +125,7 @@ export default function TransactionForm({
   const [investmentType, setInvestmentType] = useState<"reksadana" | "saham" | "obligasi" | "emas">("reksadana");
   const [billResolution, setBillResolution] = useState<BillResolutionResult | null>(null);
   const [isLoadingBill, setIsLoadingBill] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false); // T12: cegah double-submit
 
   const loadResolvedBill = async (cardId: string, intent: PaymentAmountIntent = (draft.paymentAmountIntent as any) || "FULL_OUTSTANDING") => {
     setIsLoadingBill(true);
@@ -256,6 +257,7 @@ export default function TransactionForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return; // T12: guard double-submit (klik ganda / Enter berulang)
     const snapshot = transactionDraftStore.getSnapshot();
     const finalDesc = snapshot.isCcPayment 
       ? (snapshot.description || `Pelunasan ${snapshot.paidCardId}`) 
@@ -295,6 +297,8 @@ export default function TransactionForm({
     const activity = getDynamicActivityFromCategory(snapshot.merchantCategory || "Umum", normalizedCategory, snapshot.isCcPayment);
 
     const selectedDate = new Date(snapshot.transactionDate || formatDateForInput(Date.now()));
+
+    setIsSubmitting(true);
 
     onSubmit({
       id: initialData?.id,
@@ -340,6 +344,7 @@ export default function TransactionForm({
     }
 
     transactionDraftStore.resetDraft();
+    setIsSubmitting(false);
   };
 
   const safeStages = stages || [];
@@ -964,17 +969,23 @@ export default function TransactionForm({
           )}
           <button
             type="submit"
-            disabled={!validation.isValid}
+            disabled={!validation.isValid || isSubmitting}
             className="w-full h-11 flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer border border-[var(--accent)]/10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
           >
-            {category === TransactionCategory.Kebutuhan ? (
-              <Wallet className="h-4 w-4 text-[var(--warning-text)]" />
-            ) : category === TransactionCategory.Keinginan ? (
-              <ShoppingBag className="h-4 w-4 text-[var(--danger-text)]" />
+            {isSubmitting ? (
+              <span className="text-xs animate-pulse">Menyimpan...</span>
             ) : (
-              <PiggyBank className="h-4 w-4 text-white" />
+              <>
+                {category === TransactionCategory.Kebutuhan ? (
+                  <Wallet className="h-4 w-4 text-[var(--warning-text)]" />
+                ) : category === TransactionCategory.Keinginan ? (
+                  <ShoppingBag className="h-4 w-4 text-[var(--danger-text)]" />
+                ) : (
+                  <PiggyBank className="h-4 w-4 text-white" />
+                )}
+                Simpan Transaksi Manual
+              </>
             )}
-            Simpan Transaksi Manual
           </button>
         </div>
       </form>

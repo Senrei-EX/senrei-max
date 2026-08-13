@@ -284,6 +284,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  // T13: PIN/pertanyaan keamanan hanya divalidasi & di-hash ulang jika BENAR-BENAR diubah
+  // (state awal berisi hash tersimpan dari DB, bukan PIN mentah).
+  const [pinDirty, setPinDirty] = useState(false);
+  const [pinAnswerDirty, setPinAnswerDirty] = useState(false);
 
   // Sync state if profile prop changes
   useEffect(() => {
@@ -317,6 +321,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
     setPinLockCode(profile.pinLockCode || "");
     setPinSecurityQuestion(profile.pinSecurityQuestion || "");
     setPinSecurityAnswer(profile.pinSecurityAnswer || "");
+    setPinDirty(false);
+    setPinAnswerDirty(false);
     setCustomAiEndpoint(profile.customAiEndpoint || "");
     setCustomAiKey(profile.customAiKey || "");
     setGeminiApiKey(profile.geminiApiKey || "");
@@ -431,7 +437,8 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
 
   const handleSaveProfile = async () => {
     if (isSavingProfile) return;
-    if (pinLockEnabled && (pinLockCode.length < 4 || pinLockCode.length > 6)) {
+    // T13: validasi PIN hanya jika user mengetik PIN baru; state awal berisi hash tersimpan (panjang != 4-6)
+    if (pinLockEnabled && pinDirty && (pinLockCode.length < 4 || pinLockCode.length > 6)) {
       alert("PIN harus berupa 4, 5, atau 6 digit angka!");
       return;
     }
@@ -462,10 +469,17 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
         customFundingSources,
         avatarUrl,
         pinLockEnabled,
-        pinLockCode: pinLockEnabled ? await hashPin(pinLockCode) : undefined,
-        pinLength: pinLockEnabled ? pinLockCode.length : undefined,
+        // T13: hash baru hanya jika PIN diubah; jika tidak, pertahankan hash tersimpan (hindari hash ganda)
+        pinLockCode: pinLockEnabled ? (pinDirty ? await hashPin(pinLockCode) : profile.pinLockCode) : undefined,
+        pinLength: pinLockEnabled ? (pinDirty ? pinLockCode.length : profile.pinLength) : undefined,
         pinSecurityQuestion: pinLockEnabled ? pinSecurityQuestion : undefined,
-        pinSecurityAnswer: pinLockEnabled && pinSecurityAnswer ? await hashPin(pinSecurityAnswer.toLowerCase().trim()) : undefined,
+        pinSecurityAnswer: pinLockEnabled
+          ? pinAnswerDirty
+            ? pinSecurityAnswer
+              ? await hashPin(pinSecurityAnswer.toLowerCase().trim())
+              : undefined
+            : profile.pinSecurityAnswer
+          : undefined,
         geminiApiKey: geminiApiKey.trim() || undefined,
         customAiEndpoint: customAiEndpoint.trim() || undefined,
         customAiKey: customAiKey.trim() || undefined,
@@ -1435,6 +1449,9 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                     setPinLockEnabled(!pinLockEnabled);
                     if (pinLockEnabled) {
                       setPinLockCode("");
+                      setPinDirty(false);
+                    } else {
+                      setPinDirty(true);
                     }
                   }}
                   className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer transition-all ${
@@ -1467,6 +1484,7 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       onChange={(e) => {
                         const val = e.target.value.replace(/[^0-9]/g, "");
                         setPinLockCode(val);
+                        setPinDirty(true);
                       }}
                       className="w-full text-center text-lg tracking-widest rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] font-mono"
                     />
@@ -1489,7 +1507,10 @@ export default function ProfileTab({ profile, onResetApp, initialSection = "prof
                       type="text"
                       placeholder="Jawaban Anda (tidak case-sensitive)"
                       value={pinSecurityAnswer}
-                      onChange={(e) => setPinSecurityAnswer(e.target.value)}
+                      onChange={(e) => {
+                        setPinSecurityAnswer(e.target.value);
+                        setPinAnswerDirty(true);
+                      }}
                       className="w-full text-sm rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                     />
 

@@ -342,7 +342,11 @@ export function ReportTab() {
       const income = profile.incomeMonthly || 0;
       totalSpent = 0; pokok = 0; jajan = 0; tetap = 0; tabungan = 0;
 
+      // T14: hanya transaksi pada SIKLUS BERJALAN yang dihitung (bukan akumulasi all-time),
+      // sehingga proyeksi/gap/rasio vs income bulanan konsisten dengan siklus aktif.
+      const currentCycleKey = getCycleKey(Date.now(), cycleStartDay);
       transactions.forEach(t => {
+        if (getCycleKey(t.timestamp || Date.now(), cycleStartDay) !== currentCycleKey) return;
         const amt = t.amount || 0;
         totalSpent += amt;
         if (t.category === "kebutuhan") pokok += amt;
@@ -358,7 +362,6 @@ export function ReportTab() {
       const targetTabunganPct = income > 0 ? Math.round((targetTabunganNominal / income) * 100) : 20;
       const targetDailyMax = effectiveCycle.dailyMax;
 
-      const currentCycleKey = getCycleKey(Date.now(), cycleStartDay);
       const historicalCycles = cycleBreakdowns.filter((cb: any) => cb.cycle !== currentCycleKey);
       const avgPokok = historicalCycles.length > 0
         ? Math.round(historicalCycles.reduce((s: number, cb: any) => s + (cb.pokok || 0), 0) / historicalCycles.length)
@@ -424,7 +427,7 @@ export function ReportTab() {
       const isWeekend = (ts: number) => { const d = new Date(ts).getDay(); return d === 0 || d === 6; };
       const catStats: Record<string, any> = {};
       for (const cat of ["pokok", "jajan", "tetap", "tabungan"]) {
-        const txs = transactions.filter((t: any) => catMap[t.category] === cat);
+        const txs = transactions.filter((t: any) => catMap[t.category] === cat && getCycleKey(t.timestamp || Date.now(), cycleStartDay) === currentCycleKey);
         if (txs.length === 0) { catStats[cat] = { count: 0 }; continue; }
         const total = txs.reduce((s: number, t: any) => s + (t.amount || 0), 0);
         const weekendVal = txs.filter((t: any) => isWeekend(t.timestamp)).reduce((s: number, t: any) => s + (t.amount || 0), 0);
