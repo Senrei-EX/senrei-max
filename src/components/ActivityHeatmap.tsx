@@ -5,7 +5,7 @@ import { Calendar, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 interface ActivityHeatmapProps {
   transactions: Transaction[];
   dailyBudget?: number;
-  onSelectDayTransactions?: (dayNum: number) => void;
+  onSelectDayTransactions?: (timestamp: number) => void;
   onAddTransactionAtTimestamp?: (timestamp: number) => void;
   onEditTransaction?: (tx: Transaction) => void;
   onDeleteTransaction?: (txId: number) => void;
@@ -85,7 +85,8 @@ export default function ActivityHeatmap({
   ];
 
   const handleDayClick = (dayNum: number) => {
-    onSelectDayTransactions?.(dayNum);
+    const ts = new Date(year, month, dayNum, 12, 0, 0, 0).getTime();
+    onSelectDayTransactions?.(ts);
   };
 
   return (

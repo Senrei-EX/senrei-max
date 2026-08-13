@@ -11,13 +11,13 @@ interface TransactionListProps {
   transactions: Transaction[];
   onDeleteTransaction: (id: number) => void;
   onEditTransaction?: (transaction: Transaction) => void;
-  selectedDay?: number;
+  selectedDate?: number;
   onResetToToday?: () => void;
   onAddTransaction?: (timestamp: number) => void;
   onQuickDeposit?: (stageId: string) => void;
 }
 
-export default function TransactionList({ transactions, onDeleteTransaction, onEditTransaction, selectedDay, onResetToToday, onAddTransaction, onQuickDeposit }: TransactionListProps) {
+export default function TransactionList({ transactions, onDeleteTransaction, onEditTransaction, selectedDate, onResetToToday, onAddTransaction, onQuickDeposit }: TransactionListProps) {
   const [expandedTxId, setExpandedTxId] = useState<number | null>(null);
 
   const getMetadataText = (tx: Transaction): string => {
@@ -57,21 +57,21 @@ export default function TransactionList({ transactions, onDeleteTransaction, onE
   yesterday.setDate(today.getDate() - 1);
   const yesterdayLocal = yesterday.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-  const effectiveDay = selectedDay ?? today.getDate();
+  const selectedDateObj = selectedDate != null ? new Date(selectedDate) : null;
+  const effectiveDate = selectedDateObj ?? today;
   const filteredTxs = transactions
     .filter(tx => {
       const d = new Date(tx.timestamp);
-      return d.getDate() === effectiveDay && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
+      return d.getFullYear() === effectiveDate.getFullYear() && d.getMonth() === effectiveDate.getMonth() && d.getDate() === effectiveDate.getDate();
     })
     .sort((a, b) => b.timestamp - a.timestamp);
 
-  const isCustomDay = selectedDay != null;
+  const isCustomDay = selectedDate != null;
 
   const dayTotal = filteredTxs.reduce((sum, tx) => sum + (tx.amount || 0), 0);
 
   let dateLabel: string;
-  const targetDate = new Date(today.getFullYear(), today.getMonth(), effectiveDay);
-  const targetLocal = targetDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const targetLocal = effectiveDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
   if (targetLocal === todayLocal) dateLabel = "Hari Ini";
   else if (targetLocal === yesterdayLocal) dateLabel = "Kemarin";
   else dateLabel = targetLocal;
@@ -90,7 +90,7 @@ export default function TransactionList({ transactions, onDeleteTransaction, onE
             <span className="flex gap-2 shrink-0">
               <button
                 onClick={() => {
-                  const ts = new Date(today.getFullYear(), today.getMonth(), effectiveDay, 12, 0, 0, 0).getTime();
+                  const ts = new Date(effectiveDate.getFullYear(), effectiveDate.getMonth(), effectiveDate.getDate(), 12, 0, 0, 0).getTime();
                   onAddTransaction?.(ts);
                 }}
                 className="h-7 px-3 text-[10px] font-bold text-white bg-[var(--warning-text)] hover:bg-[var(--warning-text)]/100 rounded-lg transition-all active:scale-95 cursor-pointer"

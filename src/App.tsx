@@ -99,7 +99,7 @@ export default function App() {
   
   const [selectedTimestampForAdd, setSelectedTimestampForAdd] = useState<number | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedDate, setSelectedDate] = useState<number | null>(null);
   const [quickDepositStageId, setQuickDepositStageId] = useState<string | null>(null);
   
   // Install PWA Prompt State
@@ -1282,7 +1282,7 @@ export default function App() {
               <ActivityHeatmap 
                 transactions={transactions || []} 
                 dailyBudget={dailyBudget}
-                onSelectDayTransactions={(day) => setSelectedDay(day)}
+                onSelectDayTransactions={(ts) => setSelectedDate(ts)}
                 onAddTransactionAtTimestamp={(ts) => {
                   setSelectedTimestampForAdd(ts);
                   setEditingTransaction(null);
@@ -1310,8 +1310,8 @@ export default function App() {
                   setShowAddModal(true);
                   setModalInputTab("manual");
                 }}
-                selectedDay={selectedDay ?? undefined}
-                onResetToToday={() => setSelectedDay(null)}
+                selectedDate={selectedDate ?? undefined}
+                onResetToToday={() => setSelectedDate(null)}
                 onQuickDeposit={handleTriggerQuickDeposit}
                 onAddTransaction={(ts) => {
                   setSelectedTimestampForAdd(ts);
