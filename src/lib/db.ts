@@ -674,7 +674,7 @@ export async function getDashboardStats() {
 
 export async function processAutoSubscriptions() {
   try {
-    const activeSubs = await db.subscriptions.where("isActive").equals(1).toArray();
+    const activeSubs = (await db.subscriptions.toArray()).filter((s) => Boolean(s.isActive));
     const today = new Date();
     const currentYear = today.getFullYear();
     const currentMonthStr = String(today.getMonth() + 1).padStart(2, "0");
