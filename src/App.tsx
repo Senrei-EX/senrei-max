@@ -543,14 +543,24 @@ export default function App() {
 
   const handleToggleDisplayMode = async (mode: "locked_visible" | "locked_collapsed") => {
     if (profile) {
-      await db.userProfile.put({ ...profile, staircaseDisplayModeOverride: mode });
+      // S6: partial update — put() snapshot stale bisa menghapus field profil lain (lost-update)
+      await db.userProfile.update("current", { staircaseDisplayModeOverride: mode });
     }
   };
 
   const handleResetApp = async () => {
     if (await confirmAsync("Yakin ingin menghapus seluruh data & mengulang dari awal?")) {
+      // S6: bersihkan SEMUA tabel agar tidak ada sisa memori/tagihan/langganan lama
       await db.transactions.clear();
+      await db.subscriptions.clear();
       await db.stages.clear();
+      await db.goals.clear();
+      await db.installmentPlans.clear();
+      await db.learnedMerchants.clear();
+      await db.merchantCorrections.clear();
+      await db.aiOverrides.clear();
+      await db.paymentMethods.clear();
+      await db.livingCostEstimateCache.clear();
       await db.userProfile.clear();
       setPreviousStagesState({});
     }

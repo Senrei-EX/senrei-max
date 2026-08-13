@@ -109,8 +109,10 @@ export async function addInstallmentPlan(txData: SaveTxInput): Promise<void> {
       const baseDate = new Date(finalTimestamp);
 
       for (let i = 0; i < tenor; i++) {
-        const t = new Date(baseDate.getTime());
-        t.setMonth(baseDate.getMonth() + i);
+        // S3: clamp hari agar 31 Jan + 1 bulan = 28/29 Feb, bukan 3 Mar
+        const targetMonth = baseDate.getMonth() + i;
+        const lastDayOfTarget = new Date(baseDate.getFullYear(), targetMonth + 1, 0).getDate();
+        const t = new Date(baseDate.getFullYear(), targetMonth, Math.min(baseDate.getDate(), lastDayOfTarget));
         const cycleAmount = i === tenor - 1 ? baseMonthly + remainder : baseMonthly;
         const newTx: Transaction = {
           ...txData,
@@ -248,7 +250,9 @@ export async function updateTransaction(updatedTx: Transaction): Promise<void> {
   }
   await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     const oldTx = await db.transactions.get(updatedTx.id);
-    await db.transactions.put(updatedTx);
+    // S2: merge di atas record lama — metadata (billType, isBillPayment,
+    // merchantResolution, merchantId, aiDetails, dst.) tidak boleh hilang.
+    await db.transactions.put({ ...oldTx, ...updatedTx } as Transaction);
     // S9: rollback/rekomputasi progress cicilan jika pelunasan CC berubah/dihapus
     if (oldTx?.isCcPayment) await recomputeInstallmentProgress(oldTx.paidCardId);
     if (updatedTx.isCcPayment) await recomputeInstallmentProgress(updatedTx.paidCardId);

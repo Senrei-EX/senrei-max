@@ -489,8 +489,11 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
     let csMonth = realToday.getDate() >= cycleStartDay ? realToday.getMonth() : realToday.getMonth() - 1;
     let csYear = realToday.getFullYear();
     if (csMonth < 0) { csMonth = 11; csYear--; }
-    const cycleStartDate = new Date(csYear, csMonth, cycleStartDay, 0, 0, 0, 0).getTime();
-    const cycleEndDate = new Date(csYear, csMonth + 1, cycleStartDay, 0, 0, 0, 0).getTime();
+    // S3: cycleStartDay 31 di bulan 30 hari → clamp ke akhir bulan
+    const startDayClamped = Math.min(cycleStartDay, new Date(csYear, csMonth + 1, 0).getDate());
+    const endDayClamped = Math.min(cycleStartDay, new Date(csYear, csMonth + 2, 0).getDate());
+    const cycleStartDate = new Date(csYear, csMonth, startDayClamped, 0, 0, 0, 0).getTime();
+    const cycleEndDate = new Date(csYear, csMonth + 1, endDayClamped, 0, 0, 0, 0).getTime();
 
     return (subscriptions || [])
       .filter((s) => s.isActive)

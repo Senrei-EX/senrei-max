@@ -114,27 +114,49 @@ export async function learnMerchantCorrection(input: {
     const same = (a?: string, b?: string) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
     const amountSame = (a?: number, b?: number) => Math.round((a || 0) / 100) === Math.round((b || 0) / 100);
 
-    const base = existing
-      ? {
-          item: same(input.item, existing.item) ? existing.item : input.item,
-          itemCount: same(input.item, existing.item) ? (existing.itemCount || 1) + 1 : 1,
-          amount: amountSame(input.amount, existing.amount) ? existing.amount : input.amount,
-          amountCount: amountSame(input.amount, existing.amount) ? (existing.amountCount || 1) + 1 : 1,
-          paymentMethodDetail: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? existing.paymentMethodDetail : input.paymentMethodDetail,
-          pmCount: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? (existing.pmCount || 1) + 1 : 1,
-          fundingSource: same(input.fundingSource, existing.fundingSource) ? existing.fundingSource : input.fundingSource,
-          fundingCount: same(input.fundingSource, existing.fundingSource) ? (existing.fundingCount || 1) + 1 : 1,
-        }
-      : {
-          item: input.item,
-          itemCount: input.item ? 1 : undefined,
-          amount: input.amount,
-          amountCount: input.amount ? 1 : undefined,
-          paymentMethodDetail: input.paymentMethodDetail,
-          pmCount: input.paymentMethodDetail ? 1 : undefined,
-          fundingSource: input.fundingSource,
-          fundingCount: input.fundingSource ? 1 : undefined,
-        };
+// S4: field yang TIDAK diberikan (undefined) tidak menimpa nilai terkonfirmasi,
+  // dan count hanya di-reset saat nilainya BENAR-BENAR berubah (bukan saat undefined).
+  const mergeString = (
+    given: string | undefined,
+    existingVal: string | undefined,
+    existingCount: number | undefined
+  ): { value?: string; count?: number } => {
+    if (given === undefined) {
+      return existingVal !== undefined ? { value: existingVal, count: existingCount } : {};
+    }
+    const isSame = existingVal !== undefined && same(given, existingVal);
+    return {
+      value: isSame ? existingVal : given,
+      count: isSame ? (existingCount || 1) + 1 : 1,
+    };
+  };
+
+  const item = mergeString(input.item, existing?.item, existing?.itemCount);
+  const pm = mergeString(input.paymentMethodDetail, existing?.paymentMethodDetail, existing?.pmCount);
+  const fund = mergeString(input.fundingSource, existing?.fundingSource, existing?.fundingCount);
+
+  const amountMerge = (): { value?: number; count?: number } => {
+    if (input.amount === undefined) {
+      return existing?.amount !== undefined ? { value: existing.amount, count: existing.amountCount } : {};
+    }
+    const isSame = existing?.amount !== undefined && amountSame(input.amount, existing.amount);
+    return {
+      value: isSame ? existing.amount : input.amount,
+      count: isSame ? (existing.amountCount || 1) + 1 : 1,
+    };
+  };
+  const amt = amountMerge();
+
+  const base = {
+    item: item.value,
+    itemCount: item.count,
+    amount: amt.value,
+    amountCount: amt.count,
+    paymentMethodDetail: pm.value,
+    pmCount: pm.count,
+    fundingSource: fund.value,
+    fundingCount: fund.count,
+  };
 
     await db.merchantCorrections.put({
       key: input.key,
@@ -240,8 +262,9 @@ function getStatementWindow(
   const month = n.getMonth();
 
   if (!cycle || cycle.statementDay === 0) {
-    // 1 bulan terakhir s.d. hari ini
-    const start = new Date(year, month - 1, n.getDate());
+    // 1 bulan terakhir s.d. hari ini — S3: clamp hari ke akhir bulan sebelumnya
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
+    const start = new Date(year, month - 1, Math.min(n.getDate(), prevMonthLastDay));
     start.setHours(0, 0, 0, 0);
     return { start: start.getTime(), end: n.getTime() };
   }
@@ -257,10 +280,13 @@ function getStatementWindow(
     stmtMonth = 11;
     stmtYear -= 1;
   }
-  const start = new Date(stmtYear, stmtMonth, sd);
+  // S3: statementDay 31 di bulan 30 hari → clamp ke hari terakhir bulan tsb
+  const stmtStartDay = Math.min(sd, new Date(stmtYear, stmtMonth + 1, 0).getDate());
+  const stmtEndDay = Math.min(sd, new Date(year, month + 1, 0).getDate());
+  const start = new Date(stmtYear, stmtMonth, stmtStartDay);
   start.setHours(0, 0, 0, 0);
   // End = statementDay bulan ini (exclusive, periode sudah tutup)
-  const end = new Date(year, month, sd).getTime();
+  const end = new Date(year, month, stmtEndDay).getTime();
   return { start: start.getTime(), end };
 }
 
@@ -521,14 +547,13 @@ export async function syncStagesProgress() {
 
   transactions.forEach((tx) => {
     if (tx.stageLink) {
-      if (tx.stageLink === "dana_darurat") {
-        savingsCashByStage.dana_darurat += tx.amount;
-      } else if (tx.stageLink === "dana_anak") {
-        savingsCashByStage.dana_anak += tx.amount;
-      } else {
-        if (tx.subCategory === "investasi") {
+      // S5: semua stage (termasuk dana_darurat & dana_anak) memisahkan cash vs investasi
+      if (tx.subCategory === "investasi") {
+        if (savingsInvestByStage[tx.stageLink] !== undefined) {
           savingsInvestByStage[tx.stageLink] += tx.amount;
-        } else {
+        }
+      } else {
+        if (savingsCashByStage[tx.stageLink] !== undefined) {
           savingsCashByStage[tx.stageLink] += tx.amount;
         }
       }
@@ -654,7 +679,9 @@ export async function processAutoSubscriptions() {
 
       // 2. Jika tanggal hari ini sudah mencapai/melewati tanggal billing day
       if (today.getDate() >= sub.billingDay) {
-        const txDate = new Date(currentYear, today.getMonth(), sub.billingDay, 8, 0, 0, 0);
+        // S3: billingDay 31 di bulan 30 hari → clamp ke akhir bulan
+        const billingDayClamped = Math.min(sub.billingDay, new Date(currentYear, today.getMonth() + 1, 0).getDate());
+        const txDate = new Date(currentYear, today.getMonth(), billingDayClamped, 8, 0, 0, 0);
 
         const newTx: Transaction = {
           amount: sub.amount,

@@ -312,9 +312,10 @@ export function getDueDate(
   const month = d.getMonth();
   const date = d.getDate();
 
-  // Kredivo / Same date next month (0)
+  // Kredivo / Same date next month (0) — S3: clamp ke akhir bulan target
   if (statementDay === 0 || dueDay === 0) {
-    return new Date(year, month + 1, date);
+    const nextMonthLastDay = new Date(year, month + 2, 0).getDate();
+    return new Date(year, month + 1, Math.min(date, nextMonthLastDay));
   }
 
   // Cari kapan statement bulan ini/depan terbit

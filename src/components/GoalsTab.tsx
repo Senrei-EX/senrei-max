@@ -96,6 +96,21 @@ export default function GoalsTab({ goals = [], incomeMonthly, stages = [], month
     };
 
     await db.goals.add(newGoal);
+    // S1: simpanan awal dicatat sebagai transaksi tabungan (goalLink) agar
+    // syncStagesProgress (SSOT dari transaksi) tidak menimpanya jadi 0.
+    if (currentNum > 0 && newGoal.id !== undefined) {
+      await db.transactions.add({
+        amount: currentNum,
+        category: TransactionCategory.Tabungan,
+        subCategory: newGoalSubCategory,
+        investmentType: newGoalSubCategory === "investasi" ? "reksadana" : undefined,
+        description: `Nabung awal: ${newGoal.name}`,
+        goalLink: newGoal.id,
+        timestamp: Date.now(),
+        paymentMethod: PaymentMethod.Transfer,
+        source: "manual",
+      });
+    }
     await syncStagesProgress();
 
     // Reset Form
