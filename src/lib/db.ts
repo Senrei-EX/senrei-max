@@ -674,7 +674,13 @@ export async function getDashboardStats() {
   };
 }
 
+// T10: guard reentrancy — jangan pernah ada dua run processAutoSubscriptions tumpang tindih
+// (React StrictMode double-mount, atau trigger dari perubahan transactions saat run pertama jalan).
+let autoSubProcessing = false;
+
 export async function processAutoSubscriptions() {
+  if (autoSubProcessing) return;
+  autoSubProcessing = true;
   try {
     const activeSubs = (await db.subscriptions.toArray()).filter((s) => Boolean(s.isActive));
     const today = new Date();
@@ -720,8 +726,18 @@ export async function processAutoSubscriptions() {
           }
         };
 
-        // Atomically post transaction & update subscription status
+        // T10: check-then-act ATOMIK — cek otoritatif lastPostedMonth dilakukan di dalam
+        // transaksi (baca ulang sub). Dexie menserialkan transaksi rw, sehingga pemanggilan
+        // konkuren tidak akan pernah me-post dobel.
         await db.transaction("rw", [db.transactions, db.subscriptions], async () => {
+          const freshSub = await db.subscriptions.get(sub.id!);
+          if (!freshSub || !Boolean(freshSub.isActive)) return;
+          if (freshSub.lastPostedMonth === currentYearMonth) return;
+          if (freshSub.lastPostedMonth) {
+            const [freshLastYear, freshLastMonth] = freshSub.lastPostedMonth.split("-").map(Number);
+            const freshMonthsDiff = (currentYear - freshLastYear) * 12 + ((today.getMonth() + 1) - freshLastMonth);
+            if (freshMonthsDiff < (freshSub.billingIntervalMonths || 1)) return;
+          }
           await db.transactions.add(newTx);
           await db.subscriptions.update(sub.id!, {
             lastPostedMonth: currentYearMonth
@@ -736,6 +752,8 @@ export async function processAutoSubscriptions() {
     await syncStagesProgress();
   } catch (error) {
     console.error("[Subscription Auto-Post] Error processing subscriptions:", error);
+  } finally {
+    autoSubProcessing = false;
   }
 }
 

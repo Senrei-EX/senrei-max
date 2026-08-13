@@ -127,33 +127,37 @@ export async function learnMerchant(
   }
 
   // 2. Persist to Dexie IndexedDB SSOT
+  // T11: baca-tulis ATOMIK dalam satu transaksi rw agar pemanggilan konkuren
+  // tidak kehilangan increment (lost-update) pada confirmedCount/hitCount.
   try {
-    const existingDb = await db.learnedMerchants.get(key);
-    if (existingDb) {
-      await db.learnedMerchants.update(key, {
-        merchant: canonicalClean,
-        confirmedCount: (existingDb.confirmedCount || 1) + 1,
-        lastUsed: Date.now(),
-        canonical: canonicalClean,
-        category,
-        channel,
-        hitCount: (existingDb.hitCount || 1) + 1,
-        updatedAt: Date.now(),
-      });
-    } else {
-      await db.learnedMerchants.put({
-        token: key,
-        merchant: canonicalClean,
-        confirmedCount: 1,
-        lastUsed: Date.now(),
-        raw: key,
-        canonical: canonicalClean,
-        category,
-        channel,
-        hitCount: 1,
-        updatedAt: Date.now(),
-      });
-    }
+    await db.transaction("rw", [db.learnedMerchants], async () => {
+      const existingDb = await db.learnedMerchants.get(key);
+      if (existingDb) {
+        await db.learnedMerchants.update(key, {
+          merchant: canonicalClean,
+          confirmedCount: (existingDb.confirmedCount || 0) + 1,
+          lastUsed: Date.now(),
+          canonical: canonicalClean,
+          category,
+          channel,
+          hitCount: (existingDb.hitCount || 0) + 1,
+          updatedAt: Date.now(),
+        });
+      } else {
+        await db.learnedMerchants.put({
+          token: key,
+          merchant: canonicalClean,
+          confirmedCount: 1,
+          lastUsed: Date.now(),
+          raw: key,
+          canonical: canonicalClean,
+          category,
+          channel,
+          hitCount: 1,
+          updatedAt: Date.now(),
+        });
+      }
+    });
   } catch (err) {
     console.error("[LearnedMerchants SSOT] Failed to persist merchant to IndexedDB:", err);
   }
