@@ -4,7 +4,7 @@ import { db, getMonthlyInstallmentCommitment } from "../lib/db";
 import ReactMarkdown from "react-markdown";
 import { FileText, TrendingUp, Sparkles, AlertCircle, Layers, RefreshCw } from "lucide-react";
 import { Transaction, UserProfile } from "../types";
-import { getCycleInfo, getEffectiveCycle } from "../lib/dailyBudget";
+import { getCycleInfo, getEffectiveCycle, getCycleStartDate } from "../lib/dailyBudget";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategoryRobust } from "../lib/merchantClassifier";
 import { useToast, confirmAsync } from "./ui/Toast";
@@ -108,28 +108,33 @@ export function ReportTab() {
     const cycleStartDay = profile.cycleStartDay || 25;
 
     // Group all transactions by cycle for the composition breakdown
-    const cyclesMap: Record<string, { pokok: number; jajan: number; tetap: number }> = {};
+    // S14: kunci siklus = timestamp mulai siklus (numerik) agar urutan kronologis,
+    // bukan urutan insert di IndexedDB.
+    const cyclesMap: Record<string, { pokok: number; jajan: number; tetap: number; label: string; start: number }> = {};
     
     transactions.forEach(t => {
-      const cycleKey = getCycleKey(t.timestamp || Date.now(), cycleStartDay);
-      if (!cyclesMap[cycleKey]) {
-        cyclesMap[cycleKey] = { pokok: 0, jajan: 0, tetap: 0 };
+      const ts = t.timestamp || Date.now();
+      const cycleStart = getCycleStartDate(new Date(ts), cycleStartDay).getTime();
+      const key = String(cycleStart);
+      if (!cyclesMap[key]) {
+        cyclesMap[key] = { pokok: 0, jajan: 0, tetap: 0, label: getCycleKey(ts, cycleStartDay), start: cycleStart };
       }
       
       const amt = t.amount || 0;
       if (t.category === "kebutuhan") {
-        cyclesMap[cycleKey].pokok += amt;
+        cyclesMap[key].pokok += amt;
       } else if (t.category === "keinginan") {
-        cyclesMap[cycleKey].jajan += amt;
+        cyclesMap[key].jajan += amt;
       } else if (t.category === "tetap") {
-        cyclesMap[cycleKey].tetap += amt;
+        cyclesMap[key].tetap += amt;
       }
     });
 
-    // Convert cycle breakdowns to sorted array (last 3 cycles)
-    const sortedCycles = Object.entries(cyclesMap)
-      .map(([key, vals]) => ({
-        cycle: key,
+    // Convert cycle breakdowns to sorted array (last 3 cycles — kronologis)
+    const sortedCycles = Object.values(cyclesMap)
+      .sort((a, b) => a.start - b.start)
+      .map(({ label, start, ...vals }) => ({
+        cycle: label,
         ...vals,
         total: vals.pokok + vals.jajan + vals.tetap
       }))
@@ -145,17 +150,14 @@ export function ReportTab() {
   const clusterPriceChanges = useMemo(() => {
     if (!transactions || clusters.length === 0 || !profile) return new Map<number, { pct: number; prevAvg: number; direction: "up" | "down" | "stable" }>();
     const cycleStartDay = profile.cycleStartDay || 25;
-    // Determine current cycle key prefix (first 2 chars = startDay)
-    const sampleTx = transactions.find(t => t.category === "tetap");
-    if (!sampleTx) return new Map();
-    const currentKey = getCycleKey(sampleTx.timestamp || Date.now(), cycleStartDay);
-    // Derive prev cycle start timestamp: subtract ~30 days
-    const prevCycleEnd = new Date(sampleTx.timestamp || Date.now()).getTime() - 1;
-    const prevCycleStart = prevCycleEnd - 35 * 24 * 60 * 60 * 1000;
+    // S14: window perbandingan = SATU siklus penuh SEBELUMNYA (sejajar siklus),
+    // bukan 35 hari mundur dari transaksi tetap terakhir.
+    const currentStart = getCycleStartDate(new Date(), cycleStartDay).getTime();
+    const prevStart = getCycleStartDate(new Date(currentStart - 1), cycleStartDay).getTime();
     const prevTetap = transactions.filter(t =>
       t.category === "tetap" &&
-      (t.timestamp || 0) >= prevCycleStart &&
-      (t.timestamp || 0) <= prevCycleEnd
+      (t.timestamp || 0) >= prevStart &&
+      (t.timestamp || 0) < currentStart
     );
     const cleanDesc = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
     const changes = new Map<number, { pct: number; prevAvg: number; direction: "up" | "down" | "stable" }>();

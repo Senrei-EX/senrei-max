@@ -212,6 +212,19 @@ export default function TransactionForm({
           transactionDate: formatDateForInput(initialData.timestamp || Date.now()),
         });
       }
+      // S11: edit tabungan — seed target alokasi dari data asli agar tidak
+      // terkunci ("Pilih target alokasi") dan link stage/goal tidak hilang.
+      setAllocationLink(
+        initialData.stageLink
+          ? `stage:${initialData.stageLink}`
+          : initialData.goalLink !== undefined
+            ? `goal:${initialData.goalLink}`
+            : ""
+      );
+      if (initialData.stageLink && initialData.subCategory === "investasi") {
+        setSubCategory("investasi");
+        if (initialData.investmentType) setInvestmentType(initialData.investmentType as any);
+      }
     } else {
       transactionDraftStore.initializeDraft({
         transactionDate: formatDateForInput(initialTimestamp || Date.now()),

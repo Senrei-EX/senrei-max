@@ -2,7 +2,7 @@ import { CC_PAYLATER_IDS, CC_PAYLATER_CONFIG } from "./lib/paymentRegistry";
 import { triggerHaptic } from "./lib/haptics";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, verifyPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
+import { db, syncStagesProgress, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, verifyPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal, computeNonInstallmentBalance } from "./lib/db";
 import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, deleteTransaction } from "./lib/transactionService";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";
@@ -1996,16 +1996,9 @@ function UnifiedDebtAndInstallmentWidget({
   });
 
   const cardDebts = activeCards.map(card => {
-    (transactions || []).forEach(tx => {
-      if (tx.timestamp > today.getTime()) return;
-      if (tx.isInstallment) return;
-      if (tx.aiDetails?.fundingSource !== card.id) return;
-      if (tx.isCcPayment === true && tx.paidCardId === card.id) {
-        nonInstallmentDebt[card.id] -= tx.amount;
-      } else if (tx.isCcPayment !== true) {
-        nonInstallmentDebt[card.id] += tx.amount;
-      }
-    });
+    // S8: pakai sumber kebenaran yang sama dengan getCardOutstanding (window statement)
+    const nonInstallment = computeNonInstallmentBalance(card.id, billingCycles || {}, transactions || [], today);
+    nonInstallmentDebt[card.id] += nonInstallment;
 
     const outstanding = Math.max(0, nonInstallmentDebt[card.id] + (installmentDebt[card.id] || 0));
     const due = getDueDate(today, card.id, billingCycles);

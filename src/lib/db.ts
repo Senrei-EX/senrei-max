@@ -291,11 +291,34 @@ function getStatementWindow(
 }
 
 /**
- * Hitung sisa utang (outstanding) satu kartu CC/PayLater untuk PERIODE statement
- * yang sedang berjalan (menghormati billingCycles user):
- * - Hanya belanja di dalam window statement → +amount
- * - Hanya pembayaran tagihan di dalam window → -amount
- * - Cicilan aktif (installment_plan) → totalAmount - paidCycles*monthlyAmount
+ * S8: SATU sumber kebenaran untuk outstanding non-cicilan sebuah kartu.
+ * Belanja di dalam window statement → +amount; pembayaran tagihan → -amount.
+ * Dipakai oleh getCardOutstanding (async, dari IndexedDB) DAN widget kartu
+ * di App.tsx (sync, dari props) agar angka selalu sama di semua menu.
+ */
+export function computeNonInstallmentBalance(
+  cardId: string,
+  billingCycles: Record<string, { statementDay: number; dueDay: number }> = {},
+  transactions: Transaction[],
+  now: Date = new Date()
+): number {
+  const { start, end } = getStatementWindow(cardId, billingCycles, now);
+  let debt = 0;
+  transactions.forEach((tx) => {
+    if (tx.isInstallment) return; // cicilan di-handle dari installment_plan
+    if (tx.isCcPayment === true && tx.paidCardId === cardId) {
+      debt -= tx.amount;
+      return;
+    }
+    if (tx.aiDetails?.fundingSource !== cardId) return;
+    if (tx.timestamp < start || tx.timestamp >= end) return;
+    debt += tx.amount;
+  });
+  return debt;
+}
+
+/**
+ * Outstanding kartu = saldo non-cicilan window statement berjalan + sisa cicilan aktif.
  * Dipakai untuk auto-fill nominal saat user mencatat "Pembayaran Tagihan".
  */
 export async function getCardOutstanding(cardId: string): Promise<number> {
@@ -304,7 +327,6 @@ export async function getCardOutstanding(cardId: string): Promise<number> {
 
   const profile = await db.userProfile.get("current");
   const billingCycles = profile?.billingCycles || {};
-  const { start, end } = getStatementWindow(cardId, billingCycles, today);
 
   const txs = await db.transactions
     .filter((tx) => {
@@ -312,19 +334,11 @@ export async function getCardOutstanding(cardId: string): Promise<number> {
       // Pembayaran tagihan kartu ini wajib lolos filter agar bisa mengurangi outstanding
       if (tx.isCcPayment === true && tx.paidCardId === cardId) return true;
       if (tx.aiDetails?.fundingSource !== cardId) return false;
-      if (tx.timestamp < start || tx.timestamp >= end) return false;
       return true;
     })
     .toArray();
 
-  let debt = 0;
-  txs.forEach((tx) => {
-    if (tx.isCcPayment === true && tx.paidCardId === cardId) {
-      debt -= tx.amount;
-    } else if (tx.isCcPayment !== true) {
-      debt += tx.amount;
-    }
-  });
+  let debt = computeNonInstallmentBalance(cardId, billingCycles, txs, today);
 
   const plans = await getActiveInstallmentPlans();
   plans.forEach((p) => {

@@ -40,8 +40,9 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
   const handleSubmit = async () => {
     if (cleanAmount <= 0) return;
     setSaving(true);
+    let txId: number | undefined;
     try {
-      await db.transactions.add({
+      txId = await db.transactions.add({
         amount: cleanAmount,
         category: TransactionCategory.Tabungan,
         subCategory: "cash",
@@ -62,8 +63,17 @@ export default function QuickDepositModal({ stageId, stageName, profile, onClose
           merchantCategory: undefined,
         },
       });
-      onDepositComplete();
+      await onDepositComplete();
     } catch (err: any) {
+      // S12: transaksi sudah masuk tapi sync gagal → rollback, agar pesan "gagal"
+      // jujur dan user tidak menekan ulang (yang membuat duplikat).
+      if (txId !== undefined) {
+        try {
+          await db.transactions.delete(txId);
+        } catch {
+          // abaikan — rollback best-effort
+        }
+      }
       console.error("Quick deposit failed:", err);
       showToast(err.message || "Gagal menyimpan setoran tabungan.", "error");
     } finally {

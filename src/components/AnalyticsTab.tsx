@@ -1,9 +1,9 @@
-import { isCcOrPaylaterSource } from "../lib/paymentRegistry";
+import { isCcOrPaylaterSource, CC_PAYLATER_CONFIG } from "../lib/paymentRegistry";
 import React, { useState, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Transaction, TransactionCategory, PaymentMethod, UserProfile } from "../types";
 import { getCycleInfo, getEffectiveCycle, getDailyMaxForDate } from "../lib/dailyBudget";
-import { db } from "../lib/db";
+import { db, computeNonInstallmentBalance } from "../lib/db";
 import { formatIDR } from "../lib/formatters";
 import { resolveMerchantCategory, resolveMerchantDisplayCategory } from "../lib/categoryLabels";
 import { getMerchantHabits } from "../lib/habitSuggestions";
@@ -104,35 +104,28 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
 
   // no internal useLiveQuery — all data from props
 
+  // S13: cicilan aktif untuk outstandingDebt (SSOT sama dengan widget kartu)
+  const activePlans = useLiveQuery(() => db.installmentPlans.filter((p) => p.status === "active").toArray(), []) || [];
+
   const outstandingDebt = useMemo(() => {
+    // S13: satu sumber kebenaran (SSOT) — sama dengan getCardOutstanding & widget kartu:
+    // computeNonInstallmentBalance per kartu aktif (window statement) + sisa cicilan aktif.
+    const billingCycles = profile?.billingCycles || {};
+    const preferred = profile?.preferredFundingSources || [];
     let debt = 0;
 
-    // Heuristic: auto-detect CC payments even without isCcPayment flag
-    const ccPaymentKeywords = [
-      "kartu kredit", "tagihan cc", "bayar cc", "pembayaran cc",
-      "credit card", "bc(a|a )visi?", "mandiri (visa|master)",
-      "tagihan", "cicilan", "paylater payment", "spaylater bayar",
-      "kredivo payment", "akulaku bayar", "indodana bayar"
-    ];
-    const isLikelyCcPayment = (tx: Transaction): boolean => {
-      const desc = (tx.description || "").toLowerCase();
-      if (tx.isCcPayment) return true;
-      if (ccPaymentKeywords.some(k => desc.includes(k))) return true;
-      return false;
-    };
-
-    transactions.forEach(tx => {
-      const isCardFunding = isCcOrPaylaterSource(tx.aiDetails?.fundingSource);
-      const isCcOrPaylater = tx.paymentMethod === "BNPL" || 
-                             tx.aiDetails?.paymentMethodDetail === "Credit Card" || 
-                             tx.aiDetails?.paymentMethodDetail === "PayLater" ||
-                             isCardFunding;
-      if (isCcOrPaylater && !isLikelyCcPayment(tx)) {
-        debt += tx.amount;
-      }
+    CC_PAYLATER_CONFIG.forEach((card) => {
+      if (!preferred.includes(card.id)) return;
+      debt += Math.max(0, computeNonInstallmentBalance(card.id, billingCycles, transactions, realToday));
     });
+
+    activePlans.forEach((p) => {
+      if (!preferred.includes(p.cardId)) return;
+      debt += Math.max(0, (p.totalAmount || 0) - (p.paidCycles || 0) * (p.monthlyAmount || 0));
+    });
+
     return debt;
-  }, [transactions]);
+  }, [transactions, profile, realToday, activePlans]);
 
   // Pola kebiasaan merchant (90 hari, min 2x) — jadi insight lokal, tanpa kirim data.
   // Memori koreksi user ikut menimpa nilai, sehingga kartu mencerminkan perilaku terkini.
@@ -313,14 +306,33 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
   }, [transactions, dailyLimit, selectedMonth, isCurrentMonth, realToday, totalDaysInMonth]);
 
   // 3. SIKLUS BERJALAN REPORT CALCULATION
+  // S13: window siklus berjalan — spent harus sejajar budget yang berbasis siklus
+  // (sebelumnya memakai bulan kalender → angka tidak konsisten di menu lain).
+  const currentCycleWindow = useMemo(() => {
+    const cycleStartDay = profile?.cycleStartDay || 1;
+    let csMonth = realToday.getDate() >= cycleStartDay ? realToday.getMonth() : realToday.getMonth() - 1;
+    let csYear = realToday.getFullYear();
+    if (csMonth < 0) { csMonth = 11; csYear--; }
+    // S3: cycleStartDay 31 di bulan 30 hari → clamp ke akhir bulan
+    const startDayClamped = Math.min(cycleStartDay, new Date(csYear, csMonth + 1, 0).getDate());
+    const endDayClamped = Math.min(cycleStartDay, new Date(csYear, csMonth + 2, 0).getDate());
+    return {
+      start: new Date(csYear, csMonth, startDayClamped, 0, 0, 0, 0).getTime(),
+      end: new Date(csYear, csMonth + 1, endDayClamped, 0, 0, 0, 0).getTime(),
+    };
+  }, [profile, realToday]);
+
   const siklusStats = useMemo(() => {
     const eff = getEffectiveCycle(profile, realToday);
     const cycleBudget = eff.cycleBudget;
 
     // Partial: only count spending since onboarding
     const spendStartConstraint = eff.isPartial ? (profile?.onboardedAt || 0) : 0;
-    const cycleSpent = currentMonthTransactions
-      .filter(tx => tx.category !== TransactionCategory.Tabungan && tx.timestamp >= spendStartConstraint)
+    const cycleSpent = transactions
+      .filter(tx => tx.category !== TransactionCategory.Tabungan
+        && tx.timestamp >= spendStartConstraint
+        && tx.timestamp >= currentCycleWindow.start
+        && tx.timestamp < currentCycleWindow.end)
       .reduce((sum, tx) => sum + tx.amount, 0);
     const cycleRemaining = Math.max(0, cycleBudget - cycleSpent);
 
@@ -351,7 +363,7 @@ export default function AnalyticsTab({ transactions, monthlyIncome, profile, sub
       isProjectedOverBudget,
       daysLeft
     };
-  }, [currentMonthTransactions, monthlyIncome, dailyLimit, totalDaysInMonth, currentDay, profile, realToday]);
+  }, [transactions, currentCycleWindow, profile, realToday, totalDaysInMonth, currentDay]);
 
   // 4. KEPATUHAN TERHADAP BATAS HARIAN CALCULATION
   const kepatuhanStats = useMemo(() => {
