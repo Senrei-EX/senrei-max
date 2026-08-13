@@ -86,7 +86,7 @@ export function classifyCategory(
   }
 
   // 1. Tagihan Rutin / Utility Bills (Tetap)
-  if (/\b(?:tagihan\s+air|tagihan\s+listrik|tagihan\s+wifi|tagihan\s+internet|token\s+listrik|air\s+pdam|air\s+bulanan|pln|pdam|indihome|biznet|firstmedia|myrepublic|wifi|laundry\s+bulanan|ipl|iuran|kos|sewa|kontrakan|spp)\b/i.test(textLower)) {
+  if (/\b(?:tagihan\s+air|tagihan\s+listrik|tagihan\s+wifi|tagihan\s+internet|tagihan\s+telepon|token\s+listrik|air\s+pdam|air\s+bulanan|pln|pdam|pbb|indihome|biznet|firstmedia|myrepublic|wifi|internet|laundry\s+bulanan|ipl|iuran|keamanan|sampah|rt|kos|sewa|kontrakan|spp|bpjs|askes|asuransi|pulsa|paket\s+data|kuota)\b/i.test(textLower)) {
     return {
       category: {
         value: TransactionCategory.Tetap,

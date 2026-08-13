@@ -109,11 +109,7 @@ export function detectCCPayment(
   const detectedCard = matchFundingSourceFromText(textLower, userCards);
   const isCcCardMatch = detectedCard && detectedCard !== "Cash Wallet" && userCards.some(c => c.id === detectedCard);
 
-  const paidCardId = isCcCardMatch 
-    ? detectedCard 
-    : (userCards.find(c => c.category === "Kartu Kredit" || c.category === "PayLater / Limit Kredit")?.id || "SPayLater");
-
-  // Extract paidCardQuery with canonical casing
+  // Extract named card from text with canonical casing
   const queryMatch = textLower.match(/\b(?:tokopedia\s+card|bca\s+visa|mandiri\s+mastercard|spaylater|gopay\s*later|gopaylater|kredivo|akulaku|indodana|shopee\s+paylater|traveloka\s+paylater|ovo\s+paylater|visa|mastercard|paylater|cc)\b/i);
   let paidCardQuery: string | null = null;
   if (queryMatch) {
@@ -126,7 +122,21 @@ export function detectCCPayment(
     else if (q.includes("traveloka")) paidCardQuery = "Traveloka PayLater";
     else if (q.includes("tokopedia")) paidCardQuery = "Tokopedia Card";
     else paidCardQuery = queryMatch[0];
+  }
+
+  // T2: Nama kartu eksplisit dalam teks tetap dipakai walau belum terdaftar di userCards.
+  // Hanya istilah generik polos (cc/visa/mastercard/paylater) yang jatuh ke kartu CC/PL pertama user.
+  const GENERIC_CARD_TERMS = new Set(["cc", "visa", "mastercard", "paylater", "kartu kredit", "credit card"]);
+  let paidCardId: string;
+  if (isCcCardMatch) {
+    paidCardId = detectedCard;
+  } else if (paidCardQuery && !GENERIC_CARD_TERMS.has(paidCardQuery.toLowerCase())) {
+    paidCardId = paidCardQuery;
   } else {
+    paidCardId = userCards.find(c => c.category === "Kartu Kredit" || c.category === "PayLater / Limit Kredit")?.id || "SPayLater";
+  }
+
+  if (!queryMatch) {
     paidCardQuery = paidCardId;
   }
 

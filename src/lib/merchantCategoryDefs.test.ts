@@ -84,4 +84,9 @@ describe("merchantCategoryDefs SSOT", () => {
     expect(resolveMerchantCategoryFromKeywords("jajan kopi susu 1kg")).toBe("Kopi & Cemilan");
     expect(resolveMerchantCategoryFromKeywords("bayar minyak goreng 2l")).toBe("Makanan Pokok");
   });
+
+  it("substring pendek tidak menghasilkan false-positive merchant", () => {
+    expect(resolveMerchantCategoryFromKeywords("workshop soft skills")).toBe("Umum");
+    expect(resolveMerchantCategoryFromKeywords("shopping online")).toBe("Belanja Harian");
+  });
 });

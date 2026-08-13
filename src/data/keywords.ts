@@ -40,7 +40,7 @@ export const JAJAN_KEYWORDS_DATA = [
 export const TABUNGAN_KEYWORDS_DATA = [
   "tabung", "simpan", "invest", "saham", "reksadana", "reksa dana", "emas", "sbn", "deposito", "bibit",
   "bareksa", "pluang", "pintu", "crypto", "bitcoin", "celengan", "dana darurat", "pensiun", "tua",
-  "tabungan", "logam mulia", "topup", "top up", "isi saldo", "isi gopay", "isi ovo", "isi dana", "isi shopeepay"
+  "tabungan", "logam mulia"
 ];
 
 export const UTILITY_BILLS_DATA = [

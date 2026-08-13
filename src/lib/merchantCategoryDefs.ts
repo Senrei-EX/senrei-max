@@ -9,8 +9,10 @@
  *  - Cicilan dini agar "cicilan iphone" tidak jatuh ke Elektronik.
  *  - Kopi & Cemilan sebelum Makanan Pokok agar "kopi susu" tidak jatuh ke "susu".
  *  - Pakaian sebelum Belanja agar "toko baju di pasar" tidak jatuh ke "pasar".
- * Keyword dicocokkan sebagai SUBSTRING (bukan word boundary) — hindari token pendek
- * yang bisa false-positive (contoh: "tas" cocok di "investasi", "mart" di "martabak").
+ * Keyword dicocokkan sebagai SUBSTRING (bukan word boundary) — disengaja agar bentuk
+ * majemuk tetap terdeteksi (mis. "didik" di "pendidikan", "langganan" di "berlangganan").
+ * Karena itu hindari token pendek yang bisa false-positive (mis. "shop" cocok di
+ * "workshop" — diganti "shopping"/"toko"; "tas" cocok di "investasi").
  */
 
 export interface MerchantCategoryDef {
@@ -149,7 +151,7 @@ export const MERCHANT_CATEGORY_DEFS: MerchantCategoryDef[] = [
     keywords: [
       "belanja", "supermarket", "minimarket", "hypermart", "transmart", "lottemart",
       "alfamart", "indomaret", "pasar", "warung", "shopee", "tokopedia", "lazada",
-      "blibli", "tiktok shop", "marketplace", "shop", "grosir",
+      "blibli", "tiktok shop", "marketplace", "shopping", "toko", "grosir",
     ],
   },
   {

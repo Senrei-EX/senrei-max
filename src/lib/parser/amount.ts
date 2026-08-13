@@ -64,9 +64,14 @@ export function extractAmount(textLower: string): AmountResult {
 
   // Pattern 5: Any plain number > 100 (excluding model numbers like 365, 200gb, years)
   const sanitizedText = textLower.replace(/\b(?:microsoft\s*365|office\s*365|iphone\s*\d{1,2}|galaxy\s*s\d{1,2}|s24|s25|s26|icloud\s*\d+gb|\d+gb|\d+tb)\b/gi, "");
-  const plainMatches = sanitizedText.match(/\b\d+\b/g);
+  // Nomor telepon/akun bukan nominal: deret >= 10 digit atau diawali 0 (08xx).
+  // Jika ada token mirip telepon, jangan ambil angka polos sama sekali.
+  const hasPhoneLikeToken = /\b0\d{3,}\b/.test(sanitizedText);
+  const plainMatches = hasPhoneLikeToken ? null : sanitizedText.match(/\b\d+\b/g);
   if (plainMatches) {
     const validNum = plainMatches.find(numStr => {
+      if (numStr.length >= 10) return false;
+      if (numStr.startsWith("0")) return false;
       const val = parseInt(numStr, 10);
       return val > 100 && val !== 2026 && val !== 2025 && val !== 2024;
     });

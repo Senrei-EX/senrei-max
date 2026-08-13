@@ -182,6 +182,18 @@ async function runParserTests() {
   assert("TokpedCard 4: Belanja tetap bukan CC", t39.isCcPayment.value === false, `Got: ${t39.isCcPayment.value}`);
   assert("TokpedCard 4: Funding Tokped Card", t39.fundingSource.value === "BRI Tokopedia Card", `Got: ${t39.fundingSource.value}`);
 
+  // --- BATCH 9C: PAKET 4 REGRESSIONS (PHONE, TOPUP, UTILITY, PAIDCARD FALLBACK) ---
+  const t40 = parseTransaction("transfer 081234567890");
+  assert("Paket4 1: Nomor HP tidak jadi nominal", t40.amount.value === 0, `Got: ${t40.amount.value}`);
+  const t41 = parseTransaction("transfer ke 081234567890 100rb");
+  assert("Paket4 2: Nomor HP diabaikan saat ada nominal", t41.amount.value === 100000, `Got: ${t41.amount.value}`);
+  const t42 = parseTransaction("topup gopay 50k bca");
+  assert("Paket4 3: Topup e-wallet bukan Tabungan", t42.category.value === TransactionCategory.Keinginan, `Got: ${t42.category.value}`);
+  const t43 = parseTransaction("pulsa 50k bca");
+  assert("Paket4 4: Pulsa kategori Tetap", t43.category.value === TransactionCategory.Tetap, `Got: ${t43.category.value}`);
+  const t44 = parseTransaction("bayar tagihan kredivo 300k");
+  assert("Paket4 5: PaidCardId dari nama kartu di teks", t44.paidCardId.value === "Kredivo", `Got: ${t44.paidCardId.value}`);
+
   // --- BATCH 10: GAZETTEER SSOT INTEGRITY ---
   const ids = MERCHANT_GAZETTEER.map((e) => e.id);
   const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);
