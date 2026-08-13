@@ -222,7 +222,7 @@ export default function TransactionForm({
   const paidCardId = draft.paidCardId || "SPayLater";
   const transactionDate = draft.transactionDate || formatDateForInput(Date.now());
   const paymentAmountIntent = (draft.paymentAmountIntent as any) || "FULL_OUTSTANDING";
-  const isFixedExpense = Boolean(draft.category === "Tetap (Tagihan & Langganan)");
+  const isFixedExpense = Boolean(draft.category === TransactionCategory.Tetap);
 
   const setTransactionDate = (v: string) => transactionDraftStore.setField("transactionDate", v, "MANUAL");
   const setDescription = (v: string) => transactionDraftStore.setField("description", v || null, "MANUAL");
@@ -261,13 +261,17 @@ export default function TransactionForm({
       ? (snapshot.description || `Pelunasan ${snapshot.paidCardId}`) 
       : (snapshot.description || "").trim();
       
+    const normalizedCategory = String(snapshot.category || "").toLowerCase().startsWith("tetap")
+      ? TransactionCategory.Tetap
+      : (String(snapshot.category || "").toLowerCase() as TransactionCategory);
+
     if (!finalDesc || snapshot.amount === null || snapshot.amount <= 0) return;
-    if (snapshot.category === "Tabungan" && !allocationLink) {
+    if (normalizedCategory === TransactionCategory.Tabungan && !allocationLink) {
       alert("Pilih target alokasi tabungan terlebih dahulu.");
       return;
     }
 
-    const isTabungan = snapshot.category === "Tabungan";
+    const isTabungan = normalizedCategory === TransactionCategory.Tabungan;
     
     let finalStageLink: string | undefined = undefined;
     let finalGoalLink: number | undefined = undefined;
@@ -288,7 +292,7 @@ export default function TransactionForm({
     else if (snapshot.paymentMethodDetail === "E-Wallet") primaryPaymentMethod = PaymentMethod.EWallet;
     else if (snapshot.paymentMethodDetail === "PayLater") primaryPaymentMethod = PaymentMethod.BNPL;
 
-    const activity = getDynamicActivityFromCategory(snapshot.merchantCategory || "Umum", (snapshot.category as any) || TransactionCategory.Kebutuhan, snapshot.isCcPayment);
+    const activity = getDynamicActivityFromCategory(snapshot.merchantCategory || "Umum", normalizedCategory, snapshot.isCcPayment);
 
     const selectedDate = new Date(snapshot.transactionDate || formatDateForInput(Date.now()));
 
@@ -297,13 +301,13 @@ export default function TransactionForm({
       timestamp: selectedDate.getTime(),
       description: finalDesc,
       amount: Number(snapshot.amount),
-      category: (snapshot.category as any) || TransactionCategory.Kebutuhan,
+      category: normalizedCategory,
       paymentMethod: primaryPaymentMethod,
       stageLink: finalStageLink,
       goalLink: finalGoalLink,
       subCategory: isTabungan ? finalSubCategory : undefined,
       investmentType: isTabungan && finalSubCategory === "investasi" ? investmentType : undefined,
-      isFixedExpense: snapshot.category === "Tetap (Tagihan & Langganan)",
+      isFixedExpense: normalizedCategory === TransactionCategory.Tetap,
       isInstallment: !snapshot.isCcPayment && (snapshot.paymentMethodDetail === "Credit Card" || snapshot.paymentMethodDetail === "PayLater") ? snapshot.isInstallment : undefined,
       tenor: !snapshot.isCcPayment && (snapshot.paymentMethodDetail === "Credit Card" || snapshot.paymentMethodDetail === "PayLater") && snapshot.isInstallment && snapshot.tenor ? parseInt(String(snapshot.tenor), 10) : undefined,
       isCcPayment: snapshot.isCcPayment ? true : undefined,

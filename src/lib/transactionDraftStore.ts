@@ -184,7 +184,7 @@ export function createInitialDraft(seed?: Partial<TransactionDraft>): Transactio
     description: null,
     amount: null,
     amountSource: "UNRESOLVED",
-    category: "Kebutuhan",
+    category: TransactionCategory.Kebutuhan,
     paymentMethodDetail: "QRIS",
     fundingSourceId: "BCA",
     fundingSourceName: "🏦 BCA",
@@ -299,7 +299,7 @@ export const transactionDraftStore = {
       amount: null,
       amountSource: "UNRESOLVED",
       selectedBillId: null,
-      category: "Kebutuhan",
+      category: TransactionCategory.Kebutuhan,
       paymentMethodDetail: "Bank Transfer",
       fieldProvenance: {
         ...currentDraft.fieldProvenance,
