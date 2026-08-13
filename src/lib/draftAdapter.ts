@@ -95,6 +95,8 @@ export function mapParserResultToDraftPatch(
   const paidCardId = isCcPayment ? (parsed.paidCardId.value || "SPayLater") : null;
   const paidCardName = paidCardId;
   const paidCardQuery = isCcPayment ? (parsed.paidCardQuery || paidCardId) : null;
+  // S7: intent periode tagihan (bulan lalu/tagihan depan) diteruskan ke draft
+  const billingPeriodIntent = isCcPayment ? ((parsed.billingPeriodIntent as any) || "CURRENT_DUE") : null;
 
   return {
     inputMode: "AI_PARSER",
@@ -118,6 +120,7 @@ export function mapParserResultToDraftPatch(
     paidCardId,
     paidCardName,
     paidCardQuery,
+    billingPeriodIntent,
     rawInput: parsed.rawInput,
     parsedTimeMs: parsed.parseTimeMs,
   };

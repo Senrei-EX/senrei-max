@@ -156,6 +156,8 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
     const catStr = String(o?.category || parsed.category.value).toLowerCase();
     if (catStr === "kebutuhan") finalCategory = TransactionCategory.Kebutuhan;
     else if (catStr === "tabungan") finalCategory = TransactionCategory.Tabungan;
+    // S19: kategori "tetap" (tagihan rutin) harus dipertahankan, bukan jatuh ke Keinginan
+    else if (catStr === "tetap") finalCategory = TransactionCategory.Tetap;
 
     const isTabungan = finalCategory === TransactionCategory.Tabungan;
 
@@ -192,6 +194,8 @@ export default function AITransactionInput({ onParsedResult, activeStageId }: AI
       tenor: parsed.tenor.value,
       isCcPayment: parsed.isCcPayment.value,
       paidCardId: parsed.paidCardId.value,
+      // S7: intent periode tagihan hasil parse diteruskan ke draft form
+      billingPeriodIntent: (parsed as any).billingPeriodIntent || "CURRENT_DUE",
       source: "ai_parsed" as const,
       rawInput: text,
       aiDetails: {

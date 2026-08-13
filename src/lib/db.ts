@@ -108,37 +108,40 @@ export async function learnMerchantCorrection(input: {
   paymentMethodDetail?: string;
   fundingSource?: string;
 }): Promise<void> {
-  const existing = await db.merchantCorrections.get(input.key);
-  const same = (a?: string, b?: string) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
-  const amountSame = (a?: number, b?: number) => Math.round((a || 0) / 100) === Math.round((b || 0) / 100);
+  // S4: get→put dalam satu transaksi agar aman terhadap pemanggil konkuren
+  await db.transaction("rw", [db.merchantCorrections], async () => {
+    const existing = await db.merchantCorrections.get(input.key);
+    const same = (a?: string, b?: string) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+    const amountSame = (a?: number, b?: number) => Math.round((a || 0) / 100) === Math.round((b || 0) / 100);
 
-  const base = existing
-    ? {
-        item: same(input.item, existing.item) ? existing.item : input.item,
-        itemCount: same(input.item, existing.item) ? (existing.itemCount || 1) + 1 : 1,
-        amount: amountSame(input.amount, existing.amount) ? existing.amount : input.amount,
-        amountCount: amountSame(input.amount, existing.amount) ? (existing.amountCount || 1) + 1 : 1,
-        paymentMethodDetail: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? existing.paymentMethodDetail : input.paymentMethodDetail,
-        pmCount: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? (existing.pmCount || 1) + 1 : 1,
-        fundingSource: same(input.fundingSource, existing.fundingSource) ? existing.fundingSource : input.fundingSource,
-        fundingCount: same(input.fundingSource, existing.fundingSource) ? (existing.fundingCount || 1) + 1 : 1,
-      }
-    : {
-        item: input.item,
-        itemCount: input.item ? 1 : undefined,
-        amount: input.amount,
-        amountCount: input.amount ? 1 : undefined,
-        paymentMethodDetail: input.paymentMethodDetail,
-        pmCount: input.paymentMethodDetail ? 1 : undefined,
-        fundingSource: input.fundingSource,
-        fundingCount: input.fundingSource ? 1 : undefined,
-      };
+    const base = existing
+      ? {
+          item: same(input.item, existing.item) ? existing.item : input.item,
+          itemCount: same(input.item, existing.item) ? (existing.itemCount || 1) + 1 : 1,
+          amount: amountSame(input.amount, existing.amount) ? existing.amount : input.amount,
+          amountCount: amountSame(input.amount, existing.amount) ? (existing.amountCount || 1) + 1 : 1,
+          paymentMethodDetail: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? existing.paymentMethodDetail : input.paymentMethodDetail,
+          pmCount: same(input.paymentMethodDetail, existing.paymentMethodDetail) ? (existing.pmCount || 1) + 1 : 1,
+          fundingSource: same(input.fundingSource, existing.fundingSource) ? existing.fundingSource : input.fundingSource,
+          fundingCount: same(input.fundingSource, existing.fundingSource) ? (existing.fundingCount || 1) + 1 : 1,
+        }
+      : {
+          item: input.item,
+          itemCount: input.item ? 1 : undefined,
+          amount: input.amount,
+          amountCount: input.amount ? 1 : undefined,
+          paymentMethodDetail: input.paymentMethodDetail,
+          pmCount: input.paymentMethodDetail ? 1 : undefined,
+          fundingSource: input.fundingSource,
+          fundingCount: input.fundingSource ? 1 : undefined,
+        };
 
-  await db.merchantCorrections.put({
-    key: input.key,
-    correctedCount: (existing?.correctedCount || 0) + 1,
-    updatedAt: Date.now(),
-    ...base,
+    await db.merchantCorrections.put({
+      key: input.key,
+      correctedCount: (existing?.correctedCount || 0) + 1,
+      updatedAt: Date.now(),
+      ...base,
+    });
   });
 }
 
@@ -618,62 +621,6 @@ export async function syncStagesProgress() {
 /**
  * Quick access helpers for dashboard statistics
  */
-export async function getDashboardStats() {
-  const profile = await db.userProfile.get("current");
-  if (!profile) return null;
-
-  const stages = await db.stages.orderBy("order").toArray();
-  
-  const today = new Date();
-  const cycleDay = today.getDate();
-  const totalDaysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
-
-  // Only load current month's transactions using timestamp index
-  const monthTxs = await db.transactions.where("timestamp").above(firstOfMonth).toArray();
-  
-  let spentKebutuhan = 0;
-  let spentKeinginan = 0;
-  let savedTabungan = 0;
-
-  for (const tx of monthTxs) {
-    if (tx.category === TransactionCategory.Kebutuhan) spentKebutuhan += tx.amount;
-    else if (tx.category === TransactionCategory.Keinginan) spentKeinginan += tx.amount;
-    else if (tx.category === TransactionCategory.Tabungan) savedTabungan += tx.amount;
-  }
-
-  // Allocations (e.g. standard rule 50-30-20 of income)
-  const allocatedKebutuhan = Math.round(profile.incomeMonthly * 0.5);
-  const allocatedKeinginan = Math.round(profile.incomeMonthly * 0.3);
-  const allocatedTabungan = Math.round(profile.incomeMonthly * 0.2);
-
-  // Active stage
-  const activeStage = stages.find((s) => s.status === "active") || stages[0];
-
-  return {
-    profile,
-    stages,
-    cycleDay,
-    cycleLength: totalDaysInMonth,
-    categories: {
-      kebutuhan: {
-        spent: spentKebutuhan,
-        allocated: allocatedKebutuhan,
-      },
-      keinginan: {
-        spent: spentKeinginan,
-        allocated: allocatedKeinginan,
-      },
-      tabungan: {
-        spent: savedTabungan,
-        allocated: allocatedTabungan,
-        activeStageId: activeStage?.id || "dana_darurat",
-        activeStageName: activeStage?.name || "Dana Darurat",
-      }
-    }
-  };
-}
-
 // T10: guard reentrancy — jangan pernah ada dua run processAutoSubscriptions tumpang tindih
 // (React StrictMode double-mount, atau trigger dari perubahan transactions saat run pertama jalan).
 let autoSubProcessing = false;

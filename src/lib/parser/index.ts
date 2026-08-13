@@ -46,6 +46,8 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
       paidCardId: { value: undefined, reason: "Memori pengguna", confidence: 1.0 },
       isBillPayment: { value: false, reason: "Memori pengguna", confidence: 1.0 },
       billType: { value: null, reason: "Memori pengguna", confidence: 1.0 },
+      billingPeriodIntent: null,
+      paymentAmountIntent: null,
       rawInput,
       parseTimeMs: Math.round(performance.now() - startTime),
     };
@@ -149,6 +151,9 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
     tenor: instRes.tenor,
     isCcPayment: ccRes.isCcPayment,
     paidCardId: ccRes.paidCardId,
+    // S7: terusan intent periode tagihan dari deteksi CC → draft → resolver
+    billingPeriodIntent: ccRes.billingPeriodIntent || null,
+    paymentAmountIntent: ccRes.paymentAmountIntent || null,
     isBillPayment: billRes.isBillPayment,
     billType: billRes.billType,
     confidence,

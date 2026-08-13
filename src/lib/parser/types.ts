@@ -69,6 +69,8 @@ export interface ParsedTransaction {
   isCcPayment: ReasonedField<boolean>;
   paidCardId: ReasonedField<string | undefined>;
   paidCardQuery?: string | null;
+  billingPeriodIntent?: string | null;
+  paymentAmountIntent?: string | null;
   isBillPayment: ReasonedField<boolean>;
   billType: ReasonedField<BillType | null>;
   confidence?: any;

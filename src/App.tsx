@@ -2,7 +2,7 @@ import { CC_PAYLATER_IDS, CC_PAYLATER_CONFIG } from "./lib/paymentRegistry";
 import { triggerHaptic } from "./lib/haptics";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, syncStagesProgress, getDashboardStats, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, verifyPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
+import { db, syncStagesProgress, INITIAL_STAGES, calculateStageTargets, processAutoSubscriptions, migrateExistingTransactionActivities, hashPin, verifyPin, getMonthlyInstallmentCommitment, getActiveInstallmentPlans, settleInstallmentEarly, addSubscription, updateSubscription, deleteSubscription, addGoal, updateGoal, deleteGoal } from "./lib/db";
 import { addExpense, addInstallmentPlan, addDebtPayment, updateTransaction, deleteTransaction } from "./lib/transactionService";
 import { ThemeProvider, useTheme } from "./lib/ThemeContext";
 import { UserProfile, Transaction, Stage, TransactionCategory, Goal, MoneyPersonality, PaymentMethod } from "./types";

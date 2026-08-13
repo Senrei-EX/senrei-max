@@ -206,13 +206,52 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
   });
 }
 
+/**
+ * S9: Rekomputasi paidCycles semua plan cicilan sebuah kartu dari sisa transaksi
+ * pelunasan yang valid — mirror logika addDebtPayment (1 pembayaran >= monthlyAmount
+ * menutup 1 siklus, plan dengan paidCycles terkecil didahulukan). Dipakai saat
+ * transaksi pelunasan diedit/dihapus agar progress plan tidak macet.
+ */
+async function recomputeInstallmentProgress(cardId: string | null | undefined): Promise<void> {
+  if (!cardId) return;
+  const plans = await db.installmentPlans.filter((p) => p.cardId === cardId).toArray();
+  if (plans.length === 0) return;
+
+  for (const plan of plans) {
+    plan.paidCycles = 0;
+    plan.status = "active";
+    await db.installmentPlans.update(plan.id, { paidCycles: 0, status: "active" });
+  }
+
+  const payments = await db.transactions
+    .filter((t) => t.isCcPayment === true && t.paidCardId === cardId)
+    .sortBy("timestamp");
+
+  for (const tx of payments) {
+    if (!tx.amount || tx.amount <= 0) continue;
+    const candidates = plans
+      .filter((p) => tx.amount >= (p.monthlyAmount || 0) && (p.paidCycles || 0) < p.tenor)
+      .sort((a, b) => (a.paidCycles || 0) - (b.paidCycles || 0));
+    if (candidates.length === 0) continue;
+    const plan = candidates[0];
+    const paidCycles = Math.min(plan.tenor, (plan.paidCycles || 0) + 1);
+    plan.paidCycles = paidCycles;
+    plan.status = paidCycles >= plan.tenor ? "completed" : "active";
+    await db.installmentPlans.update(plan.id, { paidCycles, status: plan.status });
+  }
+}
+
 /** Update transaksi existing (edit). */
 export async function updateTransaction(updatedTx: Transaction): Promise<void> {
   if (updatedTx.id === undefined) {
     throw new Error("ID transaksi tidak ditemukan untuk melakukan pembaruan.");
   }
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
+  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
+    const oldTx = await db.transactions.get(updatedTx.id);
     await db.transactions.put(updatedTx);
+    // S9: rollback/rekomputasi progress cicilan jika pelunasan CC berubah/dihapus
+    if (oldTx?.isCcPayment) await recomputeInstallmentProgress(oldTx.paidCardId);
+    if (updatedTx.isCcPayment) await recomputeInstallmentProgress(updatedTx.paidCardId);
     try {
       await learnHabitMemory(updatedTx);
     } catch (e) {
@@ -222,10 +261,13 @@ export async function updateTransaction(updatedTx: Transaction): Promise<void> {
   });
 }
 
-/** Hapus transaksi + rollback efek (stages). Atomic. */
+/** Hapus transaksi + rollback efek (stages + progress cicilan). Atomic. */
 export async function deleteTransaction(id: number): Promise<void> {
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
+  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
+    const oldTx = await db.transactions.get(id);
     await db.transactions.delete(id);
+    // S9: pembayaran terhapus → siklus plan mundur
+    if (oldTx?.isCcPayment) await recomputeInstallmentProgress(oldTx.paidCardId);
     await syncStagesProgress();
   });
 }

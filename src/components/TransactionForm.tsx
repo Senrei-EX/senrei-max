@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, getPersonalFundingInstances, getMonthlyInstallmentCommitment, getCardOutstanding, getStatementInfo } from "../lib/db";
 import { TransactionCategory, PaymentMethod, Stage, Goal } from "../types";
@@ -126,12 +126,19 @@ export default function TransactionForm({
   const [billResolution, setBillResolution] = useState<BillResolutionResult | null>(null);
   const [isLoadingBill, setIsLoadingBill] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false); // T12: cegah double-submit
+  // S10: token urutan request — response kartu lama yang tiba belakangan diabaikan
+  const billReqSeqRef = useRef(0);
 
   const loadResolvedBill = async (cardId: string, intent: PaymentAmountIntent = (draft.paymentAmountIntent as any) || "FULL_OUTSTANDING") => {
+    const reqId = ++billReqSeqRef.current;
     setIsLoadingBill(true);
     const reqRev = draft.revision;
     try {
-      const res = await resolveCardBill({ paidCardId: cardId });
+      const res = await resolveCardBill({
+        paidCardId: cardId,
+        billingPeriodIntent: (draft.billingPeriodIntent as any) || "CURRENT_DUE",
+      });
+      if (reqId !== billReqSeqRef.current) return; // S10: stale response — kartu sudah diganti
       setBillResolution(res);
       if (res.resolutionStatus === "RESOLVED" && res.selectedBill) {
         transactionDraftStore.applyBillResolution({
@@ -151,9 +158,10 @@ export default function TransactionForm({
         transactionDraftStore.setField("description", desc, "SYSTEM_GENERATED");
       }
     } catch (e) {
+      if (reqId !== billReqSeqRef.current) return; // S10: stale — jangan tampilkan error lama
       console.error("Gagal memuat resolusi tagihan:", e);
     } finally {
-      setIsLoadingBill(false);
+      if (reqId === billReqSeqRef.current) setIsLoadingBill(false);
     }
   };
 
@@ -183,6 +191,7 @@ export default function TransactionForm({
           tenor: initialData.tenor ? (`${initialData.tenor} Bulan` as any) : null,
           isCcPayment: Boolean(initialData.isCcPayment),
           paidCardId: initialData.paidCardId || null,
+          billingPeriodIntent: (initialData.billingPeriodIntent as any) || null,
           transactionDate: formatDateForInput(initialData.timestamp || Date.now()),
         });
       } else {
@@ -199,6 +208,7 @@ export default function TransactionForm({
           tenor: initialData.tenor ? (`${initialData.tenor} Bulan` as any) : null,
           isCcPayment: Boolean(initialData.isCcPayment),
           paidCardId: initialData.paidCardId || null,
+          billingPeriodIntent: (initialData.billingPeriodIntent as any) || null,
           transactionDate: formatDateForInput(initialData.timestamp || Date.now()),
         });
       }
@@ -455,6 +465,7 @@ export default function TransactionForm({
                   value={paidCardId}
                   onChange={(v) => {
                     setPaidCardId(v);
+                    setBillResolution(null); // S10: bersihkan tagihan kartu lama
                     loadResolvedBill(v, paymentAmountIntent);
                   }}
                   buttonClassName="text-xs rounded-xl bg-slate-55 border border-[var(--border)] p-2.5 pr-8 text-[var(--text-primary)] font-medium"
