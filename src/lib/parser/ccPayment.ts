@@ -76,7 +76,8 @@ export function detectCCPayment(
   const hasPurchaseVerb = /\b(?:beli|belanja|order|pesan|checkout|cicil|pake|pakai)\b/i.test(textLower);
   
   // If text contains "bayar", check if it's "bayar [product/merchant]" vs "bayar [tagihan/paylater]"
-  const isBayarProduct = /\bbayar\s+(?!tagihan|billing|tunggakan|sisa|minimum|cicilan\s+jatuh\s+tempo|spaylater|gopaylater|gopay\s*later|kredivo|akulaku|indodana|traveloka\s+paylater|cc|kartu\s+kredit|visa|mastercard|tokopedia\s+card)[a-z0-9]+/i.test(textLower);
+  // T3: daftar negatif lengkap termasuk shopee paylater / shopeepaylater / ovo paylater.
+  const isBayarProduct = /\bbayar\s+(?!tagihan|billing|tunggakan|sisa|minimum|cicilan\s+jatuh\s+tempo|spaylater|shopeepaylater|shopee\s+paylater|gopaylater|gopay\s*later|kredivo|akulaku|indodana|traveloka\s+paylater|ovo\s+paylater|cc|kartu\s+kredit|visa|mastercard|jcb|amex|tokopedia\s+card)[a-z0-9]+/i.test(textLower);
 
   // DECISION RULE:
   // If it has purchase verbs or pays a product/merchant, AND lacks explicit obligation keywords (tagihan/lunasi/tunggakan),
@@ -88,7 +89,9 @@ export function detectCCPayment(
   // 3b. Opsi 2: "tokopedia card 500k" / "bayar tokopedia card 500k" tanpa objek belanja
   // Nama kartu langsung diikuti nominal, ATAU "bayar" langsung diikuti nama kartu
   // -> dianggap pelunasan CC, bukan pembelian baru.
-  const CARD_NAME_PATTERN = "(?:cc|kartu\\s+kredit|visa|mastercard|jcb|amex|spaylater|gopay\\s*later|gopaylater|kredivo|akulaku|indodana|shopee\\s+paylater|traveloka\\s+paylater|ovo\\s+paylater|tokopedia\\s+card)";
+  // T9: hanya produk PayLater/CC bernama; istilah generik (cc/visa/mastercard) TIDAK
+  // mengaktifkan pelunasan — "bayar visa 500k" = bayar PAKAI visa, bukan melunasi tagihan.
+  const CARD_NAME_PATTERN = "(?:spaylater|shopeepaylater|shopee\\s+paylater|gopay\\s*later|gopaylater|kredivo|akulaku|indodana|traveloka\\s+paylater|ovo\\s+paylater|tokopedia\\s+card)";
   const isBareCardWithAmount =
     new RegExp(`\\b${CARD_NAME_PATTERN}\\s+(?:\\d+(?:[.,]\\d+)?\\s*(?:jt|juta|rb|ribu|k)\\b|\\d{3,})\\b`, "i").test(textLower) &&
     !hasPurchaseVerb &&

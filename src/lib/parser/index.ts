@@ -70,7 +70,10 @@ export function parseTransaction(text: string, ctx: ParserContext = {}): ParsedT
   );
 
   // 5. Funding Source Resolution
-  const fundingRes = resolveFundingSource(rawInput, ctx.userCards, ctx.preferredFunding);
+  const fundingRes = resolveFundingSource(rawInput, ctx.userCards, ctx.preferredFunding, {
+    isCcPayment: ccRes.isCcPayment.value,
+    paidCardId: ccRes.paidCardId.value,
+  });
 
   // 6. Payment Method Resolution
   const paymentRes = detectPaymentMethod(textLower, fundingRes.value, subRes.isSubscription.value, ctx.userCards);

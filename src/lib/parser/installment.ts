@@ -22,7 +22,10 @@ export function detectInstallment(textLower: string, isSubscription: boolean, is
     };
   }
 
-  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor)\b|\b\d+\s*(?:x|kali|bln|bulan)\b/i.test(textLower);
+  // T7: "Nx"/"N kali"/"N bulan" SAJA (mis. "beli kaos 2x", "bayar kos 3 bulan")
+  // bukan indikator cicilan — bisa berarti jumlah barang/durasi sewa.
+  // Cicilan hanya dipicu kata kunci cicil/cicilan/angsuran/tenor.
+  const isInstallmentKw = /\b(?:cicil|cicilan|angsuran|tenor)\b/i.test(textLower);
   if (!isInstallmentKw) {
     return {
       isInstallment: { value: false, reason: "Bukan cicilan belanja", confidence: 1.0 },

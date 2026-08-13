@@ -194,6 +194,18 @@ async function runParserTests() {
   const t44 = parseTransaction("bayar tagihan kredivo 300k");
   assert("Paket4 5: PaidCardId dari nama kartu di teks", t44.paidCardId.value === "Kredivo", `Got: ${t44.paidCardId.value}`);
 
+  // --- BATCH 9D: PAKET 5 REGRESSIONS (T3, T4, T7, T9) ---
+  const t45 = parseTransaction("bayar visa 500k");
+  assert("Paket5 1: 'bayar visa' bukan pelunasan CC", t45.isCcPayment.value === false, `Got: ${t45.isCcPayment.value}`);
+  const t46 = parseTransaction("bayar shopee paylater 200k");
+  assert("Paket5 2: bayar shopee paylater = CC", t46.isCcPayment.value === true, `Got: ${t46.isCcPayment.value}`);
+  assert("Paket5 2b: PaidCardId SPayLater", t46.paidCardId.value === "SPayLater", `Got: ${t46.paidCardId.value}`);
+  const t47 = parseTransaction("bayar tagihan spaylater 1.2jt via mandiri");
+  assert("Paket5 3: Funding pembayar Mandiri", t47.fundingSource.value === "Mandiri", `Got: ${t47.fundingSource.value}`);
+  assert("Paket5 3b: Metode bukan fallback QRIS", t47.paymentMethodDetail.value !== "QRIS", `Got: ${t47.paymentMethodDetail.value}`);
+  const t48 = parseTransaction("beli kaos 2x 150k tokopedia");
+  assert("Paket5 4: '2x' kuantitas bukan cicilan", t48.isInstallment.value === false, `Got: ${t48.isInstallment.value}`);
+
   // --- BATCH 10: GAZETTEER SSOT INTEGRITY ---
   const ids = MERCHANT_GAZETTEER.map((e) => e.id);
   const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);

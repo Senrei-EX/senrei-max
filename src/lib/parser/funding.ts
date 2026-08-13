@@ -1,10 +1,11 @@
 import { ReasonedField } from "./types";
-import { matchFundingSourceFromText, FundingSourceInstance, DEFAULT_FUNDING_SOURCES, FUNDING_CATEGORY_NAMES } from "../paymentRegistry";
+import { matchFundingSourceFromText, FundingSourceInstance, DEFAULT_FUNDING_SOURCES, FUNDING_CATEGORY_NAMES, CC_PAYLATER_IDS } from "../paymentRegistry";
 
 export function resolveFundingSource(
   text: string,
   userCards: FundingSourceInstance[] = [],
-  preferredFunding: string[] = []
+  preferredFunding: string[] = [],
+  ctx: { isCcPayment?: boolean; paidCardId?: string } = {}
 ): ReasonedField<string> {
   const textLower = text.toLowerCase();
   
@@ -15,6 +16,20 @@ export function resolveFundingSource(
       reason: "Pembayaran tunai/cash terdeteksi dari teks",
       confidence: 1.0,
     };
+  }
+
+  // 1b. T4: Saat pelunasan CC, sumber dana = akun/e-wallet PEMBAYAR (bukan kartu yang dibayar).
+  // Frasa "dari|via|pakai|pake|menggunakan + [bank/e-wallet]" paling eksplisit.
+  if (ctx.isCcPayment) {
+    const payerMatch = textLower.match(/\b(?:dari|via|pakai|pake|menggunakan)\s+(bca|mandiri|bni|bri|cimb(?:\s+niaga)?|permata|danamon|jago|seabank|blu|gopay|ovo|dana|shopeepay|linkaja|astrapay|sakuku|qris)\b/i);
+    if (payerMatch) {
+      const payerId = matchFundingSourceFromText(payerMatch[1], userCards) || "Cash Wallet";
+      return {
+        value: payerId,
+        reason: `Sumber dana pembayar "${payerId}" terdeteksi dari frasa '${payerMatch[0]}'`,
+        confidence: 1.0,
+      };
+    }
   }
 
   // 2. Check "dari [bank]" pattern for funding source (e.g. lunasi CC dari BCA)
@@ -45,11 +60,16 @@ export function resolveFundingSource(
   if (detected && detected !== "Cash Wallet") {
     const all = [...DEFAULT_FUNDING_SOURCES, ...userCards];
     const matchObj = all.find(s => s.id === detected);
-    return {
-      value: detected,
-      reason: `Sumber dana "${matchObj?.label || detected}" terdeteksi dari teks`,
-      confidence: 0.95,
-    };
+    // T4: saat pelunasan CC, jangan jadikan kartu kredit/PayLater (termasuk kartu yang dibayar)
+    // sebagai sumber dana — uang datang dari bank/e-wallet/tunai.
+    const isCreditLike = matchObj && (matchObj.category === FUNDING_CATEGORY_NAMES.CREDIT || matchObj.category === FUNDING_CATEGORY_NAMES.PAYLATER || CC_PAYLATER_IDS.includes(detected));
+    if (!(ctx.isCcPayment && isCreditLike)) {
+      return {
+        value: detected,
+        reason: `Sumber dana "${matchObj?.label || detected}" terdeteksi dari teks`,
+        confidence: 0.95,
+      };
+    }
   }
 
   // 3. User preferred bank account if available
