@@ -280,6 +280,8 @@ export async function getCardOutstanding(cardId: string): Promise<number> {
   const txs = await db.transactions
     .filter((tx) => {
       if (tx.isInstallment) return false; // cicilan di-handle dari installment_plan
+      // Pembayaran tagihan kartu ini wajib lolos filter agar bisa mengurangi outstanding
+      if (tx.isCcPayment === true && tx.paidCardId === cardId) return true;
       if (tx.aiDetails?.fundingSource !== cardId) return false;
       if (tx.timestamp < start || tx.timestamp >= end) return false;
       return true;

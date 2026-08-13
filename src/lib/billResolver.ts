@@ -151,6 +151,8 @@ export async function resolveCardBill(input: BillResolverInput): Promise<BillRes
   const regularTxs = await db.transactions
     .filter((tx) => {
       if (tx.isInstallment) return false;
+      // Pembayaran tagihan kartu ini wajib lolos filter agar bisa mengurangi tagihan
+      if (tx.isCcPayment === true && tx.paidCardId === paidCardId) return true;
       if (tx.aiDetails?.fundingSource !== paidCardId) return false;
       if (tx.timestamp < start || tx.timestamp >= end) return false;
       return true;

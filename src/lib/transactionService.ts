@@ -51,24 +51,6 @@ export async function addExpense(txData: SaveTxInput): Promise<void> {
     } as Transaction;
     await db.transactions.add(newTx);
 
-    // If this is a Credit Card / PayLater Bill Payment (isCcPayment = true):
-    // Increment paidCycles for active installment plans on this card
-    if (txData.isCcPayment && txData.paidCardId) {
-      const activePlans = await db.installmentPlans
-        .where("status")
-        .equals("active")
-        .filter((p) => p.cardId === txData.paidCardId)
-        .toArray();
-
-      for (const plan of activePlans) {
-        if (plan.id) {
-          const paidCycles = Math.min(plan.tenor, (plan.paidCycles || 0) + 1);
-          const status = paidCycles >= plan.tenor ? "completed" : "active";
-          await db.installmentPlans.update(plan.id, { paidCycles, status });
-        }
-      }
-    }
-
     // Auto-Register Subscription
     const isSubscriptionType = txData.isFixedExpense || txData.aiDetails?.merchantChannel === "Subscription";
     if (isSubscriptionType && !txData.isCcPayment) {
@@ -186,12 +168,30 @@ export async function addDebtPayment(txData: SaveTxInput): Promise<void> {
   }
 
   const finalTimestamp = txData.timestamp || Date.now();
-  await db.transaction("rw", [db.transactions, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
+  await db.transaction("rw", [db.transactions, db.installmentPlans, db.userProfile, db.aiOverrides, db.stages, db.goals, db.merchantCorrections], async () => {
     await db.transactions.add({
       ...txData,
       timestamp: finalTimestamp,
       source: txData.source || "manual",
     } as Transaction);
+
+    // Siklus cicilan: pembayaran yang >= monthlyAmount menutup 1 siklus.
+    // Pilih plan aktif dengan paidCycles terkecil (tertua didahulukan).
+    if (txData.isCcPayment && txData.paidCardId) {
+      const activePlans = await db.installmentPlans
+        .where("status")
+        .equals("active")
+        .filter((p) => p.cardId === txData.paidCardId && (p.paidCycles || 0) < p.tenor)
+        .toArray();
+      activePlans.sort((a, b) => (a.paidCycles || 0) - (b.paidCycles || 0));
+      const plan = activePlans[0];
+      if (plan && plan.id && txData.amount >= (plan.monthlyAmount || 0)) {
+        const paidCycles = Math.min(plan.tenor, (plan.paidCycles || 0) + 1);
+        const status = paidCycles >= plan.tenor ? "completed" : "active";
+        await db.installmentPlans.update(plan.id, { paidCycles, status });
+      }
+    }
+
     try {
       await saveAiOverride(txData);
     } catch (e) {
